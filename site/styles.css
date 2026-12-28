@@ -1145,6 +1145,21 @@ body {
   .hero {
     padding-top: 42px;
   }
+  .hero-kicker {
+    border-radius: 14px;
+    padding: 8px 14px;
+    gap: 4px 6px;
+    font-size: 11px;
+  }
+  .hero-kicker .live-dot,
+  .hero-kicker .kicker-sep {
+    display: none;
+  }
+  .author-pill-inline {
+    flex-basis: 100%;
+    justify-content: center;
+    margin-top: 2px;
+  }
   .stats-strip,
   .card-grid-4,
   .card-grid-2,
