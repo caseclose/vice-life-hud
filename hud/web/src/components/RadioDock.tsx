@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
+import { localizeAmbient, localizeStation, useLang } from '../i18n';
 import {
   AMBIENT_CHANNELS,
   AmbientKind,
@@ -147,6 +148,7 @@ function getEmbedHeight(source: CustomAudioSource): number {
 }
 
 export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
+  const { lang, t } = useLang();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const usedFallbackRef = useRef<boolean>(false);
@@ -219,9 +221,12 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     const byRegion = regionFilter === 'all' ? FM_STATIONS : FM_STATIONS.filter((s) => s.region === regionFilter);
     const q = fmQuery.trim().toLowerCase();
     if (!q) return byRegion;
-    return byRegion.filter((s) =>
-      `${s.freq} ${s.name} ${s.city} ${s.zh} ${s.vibe} ${s.bitrate || ''}`.toLowerCase().includes(q)
-    );
+    return byRegion.filter((s) => {
+      const en = localizeStation(s, 'en');
+      return `${s.freq} ${s.name} ${s.city} ${s.zh} ${s.vibe} ${en.city} ${en.tag} ${en.vibe} ${s.bitrate || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
   }, [regionFilter, fmQuery]);
 
   // Cleanup all audio, MediaSession handlers & object URLs on unmount
@@ -711,18 +716,20 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
   // Now playing summary for mini-bar & MediaSession
   const nowPlaying = useMemo(() => {
     if (activeKind === 'fm') {
+      const loc = localizeStation(currentStation, lang);
       return {
         badge: `${currentStation.freq} FM`,
         title: currentStation.name,
-        sub: `${currentStation.city} · ${currentStation.vibe}`,
+        sub: `${loc.city} · ${loc.vibe}`,
         accent: currentStation.accent,
       };
     }
     if (activeKind === 'ambient' && currentAmbient) {
+      const loc = localizeAmbient(currentAmbient, lang);
       return {
         badge: currentAmbient.code,
-        title: currentAmbient.name,
-        sub: currentAmbient.desc,
+        title: loc.name,
+        sub: loc.desc,
         accent: currentAmbient.accent,
       };
     }
@@ -730,46 +737,52 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
       return {
         badge: PLATFORM_LABELS[activeEmbedSource.platform],
         title: activeEmbedSource.title,
-        sub: '后台保活播放中 · 切换页面不中断',
+        sub: t('Playing in background · persists across tabs', '后台保活播放中 · 切换页面不中断'),
         accent: 'var(--accent)',
       };
     }
     if (activeKind === 'stream' && activeStreamSource) {
       return {
-        badge: '直链',
+        badge: t('STREAM', '直链'),
         title: activeStreamSource.title,
-        sub: '自定义音频流',
+        sub: t('Custom audio stream', '自定义音频流'),
         accent: 'var(--primary)',
       };
     }
     if (activeKind === 'local' && currentLocalTrack) {
       return {
-        badge: `本地 ${localIndex + 1}/${localTracks.length}`,
+        badge: t(`LOCAL ${localIndex + 1}/${localTracks.length}`, `本地 ${localIndex + 1}/${localTracks.length}`),
         title: currentLocalTrack.name,
-        sub: '设备本地播放列表',
+        sub: t('Device local playlist', '设备本地播放列表'),
         accent: 'var(--good)',
       };
     }
     if (rainOverlay) {
       return {
-        badge: '雨声叠底',
-        title: '离线雨声伴随中',
-        sub: '可随时叠加任意 FM 电台或歌单',
+        badge: t('RAIN LAYER', '雨声叠底'),
+        title: t('Offline rain ambiance active', '离线雨声伴随中'),
+        sub: t('Layer over any FM station or playlist anytime', '可随时叠加任意 FM 电台或歌单'),
         accent: '#38bdf8',
       };
     }
     if (focusRunning || focusCompletedMin !== null) {
       return {
-        badge: '专注电台',
-        title: focusCompletedMin !== null ? `已完成 ${focusCompletedMin} 分钟专注` : '专注计时进行中',
-        sub: '点此展开计时面板或搭配背景电台',
+        badge: t('FOCUS', '专注电台'),
+        title:
+          focusCompletedMin !== null
+            ? t(`Completed ${focusCompletedMin}m deep focus`, `已完成 ${focusCompletedMin} 分钟专注`)
+            : t('Focus countdown running', '专注计时进行中'),
+        sub: t('Tap to open timer or pair with background radio', '点此展开计时面板或搭配背景电台'),
         accent: 'var(--gold)',
       };
     }
     return {
       badge: `${currentStation.freq} FM`,
-      title: 'VICE FM 待机',
-      sub: '点击任意电台、离线白噪音或歌单开启伴随播放',
+      title: t('VICE FM Standby', 'VICE FM 待机'),
+      sub: t(
+        'Pick any live station, offline ambient synth, or playlist to start',
+        '点击任意电台、离线白噪音或歌单开启伴随播放'
+      ),
       accent: 'var(--primary)',
     };
   }, [
@@ -781,9 +794,11 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     currentStation,
     focusCompletedMin,
     focusRunning,
+    lang,
     localIndex,
     localTracks.length,
     rainOverlay,
+    t,
   ]);
 
   // Sync MediaSession lock-screen metadata & explicit play/pause controls
@@ -1112,10 +1127,13 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   </span>
                   <div style={{ minWidth: 0 }}>
                     <div className="card-title" style={{ fontSize: 15 }}>
-                      VICE FM // 全局伴随电台
+                      {t('VICE FM // COMPANION RADIO', 'VICE FM // 全局伴随电台')}
                     </div>
                     <div className="card-sub">
-                      切 Tab / 关抽屉不中断 · 支持北美欧洲直播、离线氛围、VIP 歌单与本地音频
+                      {t(
+                        'Persists across tabs · 49 live FM stations, offline ambient synth, playlists & local audio',
+                        '切 Tab / 关抽屉不中断 · 支持北美欧洲直播、离线氛围、VIP 歌单与本地音频'
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1147,7 +1165,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       <span className="radio-now-title">{nowPlaying.title}</span>
                     </div>
                     <div className="radio-now-sub">
-                      {statusMsg || (status === 'loading' ? '正在调频连接音频流...' : nowPlaying.sub)}
+                      {statusMsg || (status === 'loading' ? t('Tuning live audio stream...', '正在调频连接音频流...') : nowPlaying.sub)}
                     </div>
                   </div>
                 </div>
@@ -1161,7 +1179,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           onClick={() => setDeckTab('custom')}
                         >
                           <Disc3 size={13} />
-                          <span>前往内嵌</span>
+                          <span>{t('Open Embed', '前往内嵌')}</span>
                         </button>
                       )}
                       <button
@@ -1170,7 +1188,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         onClick={stopEmbed}
                       >
                         <X size={13} />
-                        <span>停止内嵌</span>
+                        <span>{t('Stop Embed', '停止内嵌')}</span>
                       </button>
                     </>
                   ) : (
@@ -1179,8 +1197,8 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         type="button"
                         className="btn btn-icon btn-sm"
                         onClick={() => stepTrack(-1)}
-                        title="上一频道"
-                        aria-label="上一频道"
+                        title={t('Previous station', '上一频道')}
+                        aria-label={t('Previous station', '上一频道')}
                       >
                         <SkipBack size={14} />
                       </button>
@@ -1190,14 +1208,14 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         onClick={togglePlayPause}
                       >
                         {isPlayingOrLoading ? <Pause size={14} /> : <Play size={14} />}
-                        <span>{isPlayingOrLoading ? '暂停' : '播放'}</span>
+                        <span>{isPlayingOrLoading ? t('Pause', '暂停') : t('Play', '播放')}</span>
                       </button>
                       <button
                         type="button"
                         className="btn btn-icon btn-sm"
                         onClick={() => stepTrack(1)}
-                        title="下一频道"
-                        aria-label="下一频道"
+                        title={t('Next station', '下一频道')}
+                        aria-label={t('Next station', '下一频道')}
                       >
                         <SkipForward size={14} />
                       </button>
@@ -1213,7 +1231,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                     type="button"
                     className={`btn btn-icon btn-sm ${muted ? 'active-toggle' : ''}`}
                     onClick={() => setMuted((m) => !m)}
-                    title={muted ? '取消静音' : '静音'}
+                    title={muted ? t('Unmute', '取消静音') : t('Mute', '静音')}
                   >
                     {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                   </button>
@@ -1229,7 +1247,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       setVolume(v);
                       if (v > 0 && muted) setMuted(false);
                     }}
-                    aria-label="主音量"
+                    aria-label={t('Master volume', '主音量')}
                   />
                   <span className="radio-pct">{Math.round((muted ? 0 : volume) * 100)}%</span>
                 </div>
@@ -1239,10 +1257,10 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                     type="button"
                     className={`btn btn-sm ${rainOverlay ? 'btn-accent' : ''}`}
                     onClick={() => setRainOverlay((r) => !r)}
-                    title="在任意电台/音乐上叠加零流量离线雨声"
+                    title={t('Layer offline procedural rain over any station', '在任意电台/音乐上叠加零流量离线雨声')}
                   >
                     <CloudRain size={13} />
-                    <span>雨声叠底</span>
+                    <span>{t('Rain Layer', '雨声叠底')}</span>
                   </button>
                   {rainOverlay && (
                     <>
@@ -1254,7 +1272,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         step={0.05}
                         value={rainVol}
                         onChange={(e) => setRainVol(parseFloat(e.target.value))}
-                        aria-label="雨声叠底音量"
+                        aria-label={t('Rain layer volume', '雨声叠底音量')}
                       />
                       <span className="radio-pct">{Math.round(rainVol * 100)}%</span>
                     </>
@@ -1263,7 +1281,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
               </div>
 
               {/* 4 Switchable Mode Tabs */}
-              <div className="radio-mode-tabs" role="tablist" aria-label="电台功能模式">
+              <div className="radio-mode-tabs" role="tablist" aria-label={t('Radio modes', '电台功能模式')}>
                 <button
                   type="button"
                   role="tab"
@@ -1272,7 +1290,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   onClick={() => setDeckTab('fm')}
                 >
                   <Radio size={13} />
-                  <span>FM 电台</span>
+                  <span>{t('FM Radio', 'FM 电台')}</span>
                 </button>
                 <button
                   type="button"
@@ -1282,7 +1300,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   onClick={() => setDeckTab('ambient')}
                 >
                   <Sparkles size={13} />
-                  <span>离线氛围</span>
+                  <span>{t('Offline Ambient', '离线氛围')}</span>
                 </button>
                 <button
                   type="button"
@@ -1292,7 +1310,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   onClick={() => setDeckTab('custom')}
                 >
                   <Headphones size={13} />
-                  <span>歌单 / VIP / 本地</span>
+                  <span>{t('Playlists / Local', '歌单 / VIP / 本地')}</span>
                 </button>
                 <button
                   type="button"
@@ -1303,7 +1321,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                 >
                   <Timer size={13} />
                   <span>
-                    专注电台
+                    {t('Focus Timer', '专注电台')}
                     {focusRunning ? ` ${formatCountdown(focusRemainingSec)}` : ''}
                   </span>
                 </button>
@@ -1318,28 +1336,28 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       className={`btn btn-sm ${regionFilter === 'all' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('all')}
                     >
-                      全部 ({regionCounts.all})
+                      {t(`All (${regionCounts.all})`, `全部 (${regionCounts.all})`)}
                     </button>
                     <button
                       type="button"
                       className={`btn btn-sm ${regionFilter === 'na' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('na')}
                     >
-                      🇺🇸 北美 ({regionCounts.na})
+                      🇺🇸 {t(`North America (${regionCounts.na})`, `北美 (${regionCounts.na})`)}
                     </button>
                     <button
                       type="button"
                       className={`btn btn-sm ${regionFilter === 'eu' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('eu')}
                     >
-                      🇪🇺 欧洲 ({regionCounts.eu})
+                      🇪🇺 {t(`Europe (${regionCounts.eu})`, `欧洲 (${regionCounts.eu})`)}
                     </button>
                     <button
                       type="button"
                       className={`btn btn-sm ${regionFilter === 'asia' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('asia')}
                     >
-                      🌏 亚太 ({regionCounts.asia})
+                      🌏 {t(`APAC (${regionCounts.asia})`, `亚太 (${regionCounts.asia})`)}
                     </button>
                     <button
                       type="button"
@@ -1358,15 +1376,18 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         className="input radio-fm-search"
                         value={fmQuery}
                         onChange={(e) => setFmQuery(e.target.value)}
-                        placeholder="搜台名 / 城市 / 风格（爵士、巴黎、320k、港乐…）"
-                        aria-label="筛选电台"
+                        placeholder={t(
+                          'Search station / city / genre (Jazz, Paris, 320k, Synth...)',
+                          '搜台名 / 城市 / 风格（爵士、巴黎、320k、港乐…）'
+                        )}
+                        aria-label={t('Filter stations', '筛选电台')}
                       />
                       {fmQuery && (
                         <button
                           type="button"
                           className="radio-fm-clear"
                           onClick={() => setFmQuery('')}
-                          aria-label="清空筛选"
+                          aria-label={t('Clear search', '清空筛选')}
                         >
                           <X size={12} />
                         </button>
@@ -1381,16 +1402,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         const picked = candidates[Math.floor(Math.random() * candidates.length)];
                         if (picked) playFmStation(picked);
                       }}
-                      title="在当前分区随机切换一个电台"
+                      title={t('Tune a random station in current region', '在当前分区随机切换一个电台')}
                     >
                       <Shuffle size={13} />
-                      <span>随机切台</span>
+                      <span>{t('Shuffle', '随机切台')}</span>
                     </button>
                   </div>
 
                   {visibleStations.length === 0 ? (
                     <div className="muted-gap" style={{ marginTop: 4 }}>
-                      当前筛选下没有匹配的电台，试试清空关键词或切回「全部」。
+                      {t('No stations match your search. Clear filter or switch to All.', '当前筛选下没有匹配的电台，试试清空关键词或切回「全部」。')}
                     </div>
                   ) : (
                     <div className="radio-station-grid">
@@ -1398,6 +1419,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         const isCur = activeKind === 'fm' && stationId === st.id;
                         const isLive = isCur && (status === 'playing' || status === 'loading');
                         const isHiRes = st.bitrate === '320k' || st.bitrate === '256k';
+                        const loc = localizeStation(st, lang);
                         return (
                           <button
                             key={st.id}
@@ -1421,18 +1443,18 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                                   </span>
                                 )}
                               </span>
-                              <span className="pill pill-muted">{st.zh}</span>
+                              <span className="pill pill-muted">{loc.tag}</span>
                             </div>
                             <div className="radio-station-name">{st.name}</div>
                             <div className="radio-station-meta">
-                              <span>{st.city}</span>
+                              <span>{loc.city}</span>
                               {isCur && (
                                 <span className="radio-station-state">
-                                  {status === 'loading' ? '缓冲中' : status === 'playing' ? 'ON AIR' : '已暂停'}
+                                  {status === 'loading' ? t('BUFFERING', '缓冲中') : status === 'playing' ? 'ON AIR' : t('PAUSED', '已暂停')}
                                 </span>
                               )}
                             </div>
-                            <div className="radio-station-vibe">{st.vibe}</div>
+                            <div className="radio-station-vibe">{loc.vibe}</div>
                           </button>
                         );
                       })}
@@ -1445,12 +1467,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
               {deckTab === 'ambient' && (
                 <div className="radio-tab-body">
                   <div className="muted-gap" style={{ marginTop: 0, marginBottom: 10 }}>
-                    纯 Web Audio API 实时合成，0 流量消耗、断网/地铁/高铁均可用。支持叠加顶部「雨声叠底」。
+                    {t(
+                      'Pure Web Audio API procedural synthesis · zero bandwidth, works offline on flights or subways. Stack with Rain Layer above.',
+                      '纯 Web Audio API 实时合成，0 流量消耗、断网/地铁/高铁均可用。支持叠加顶部「雨声叠底」。'
+                    )}
                   </div>
                   <div className="radio-station-grid">
                     {AMBIENT_CHANNELS.map((ch) => {
                       const isCur = activeKind === 'ambient' && ambientId === ch.id;
                       const isLive = isCur && status === 'playing';
+                      const loc = localizeAmbient(ch, lang);
                       return (
                         <button
                           key={ch.id}
@@ -1462,11 +1488,11 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           <div className="radio-station-top">
                             <span className="radio-station-freq">{ch.code}</span>
                             <span className={`pill ${isLive ? 'pill-good' : 'pill-muted'}`}>
-                              {isLive ? '合成中' : '离线可用'}
+                              {isLive ? t('ACTIVE', '合成中') : t('OFFLINE', '离线可用')}
                             </span>
                           </div>
-                          <div className="radio-station-name">{ch.name}</div>
-                          <div className="radio-station-vibe">{ch.desc}</div>
+                          <div className="radio-station-name">{loc.name}</div>
+                          <div className="radio-station-vibe">{loc.desc}</div>
                         </button>
                       );
                     })}

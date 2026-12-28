@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, RefreshCw } from 'lucide-react';
-import { api, AuthSession, setApiFeedbackHandler } from './api';
+import { ArrowLeft, ChevronDown, ChevronUp, Clock, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react';
+import { api, AuthSession, IS_DEMO_MODE, resetDemoSandbox, setApiFeedbackHandler } from './api';
 import { EvidenceDrawer } from './components/EvidenceDrawer';
 import { LoginGate } from './components/LoginGate';
 import { MarkdownModal } from './components/MarkdownModal';
@@ -9,6 +9,7 @@ import { RadioDock } from './components/RadioDock';
 import { ToastBanner } from './components/ToastBanner';
 import { MobileBottomNav, TopBar } from './components/TopBar';
 import { VivoImportModal } from './components/VivoImportModal';
+import { ATTR_EN_LABELS, useLang } from './i18n';
 import { playHudSound } from './sound';
 import { CodexTab } from './tabs/CodexTab';
 import { FinanceTab } from './tabs/FinanceTab';
@@ -27,13 +28,13 @@ function readLS<T extends string>(key: string, fallback: T): T {
 }
 
 function initPrivacy(): boolean {
+  if (IS_DEMO_MODE) return false;
   try {
     const saved = localStorage.getItem('hud_privacy');
     if (saved !== null) return saved === '1';
   } catch {
     // ignore
   }
-  // On mobile viewports, default to privacy blur on first visit to prevent shoulder-surfing
   return typeof window !== 'undefined' && window.innerWidth <= 768;
 }
 
@@ -59,7 +60,6 @@ function formatBeijingTime(iso: string | null | undefined, variant: 'short' | 'f
     const mi = get('minute');
     return variant === 'full' ? `${y}-${mo}-${da} ${h}:${mi}` : `${mo}-${da} ${h}:${mi}`;
   } catch {
-    // Fallback via UTC+8 offset
     const bj = new Date(d.getTime() + 8 * 3600 * 1000);
     const y = bj.getUTCFullYear();
     const mo = String(bj.getUTCMonth() + 1).padStart(2, '0');
@@ -71,10 +71,11 @@ function formatBeijingTime(iso: string | null | undefined, variant: 'short' | 'f
 }
 
 export default function App() {
+  const { lang, t } = useLang();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [state, setState] = useState<HudState | null>(null);
   const [err, setErr] = useState('');
-  const [sseConnected, setSseConnected] = useState(false);
+  const [sseConnected, setSseConnected] = useState(IS_DEMO_MODE);
   const [syncing, setSyncing] = useState(false);
   const lastSyncRef = useRef<number>(0);
 
@@ -94,7 +95,6 @@ export default function App() {
   const [vitalErr, setVitalErr] = useState('');
   const [toasts, setToasts] = useState<ToastPayload[]>([]);
 
-  // Apply style & mode to <html> + sync theme-color meta for PWA status bar
   useEffect(() => {
     document.documentElement.setAttribute('data-style', style);
     document.documentElement.setAttribute('data-mode', mode);
@@ -113,11 +113,11 @@ export default function App() {
   }, [style, mode, privacy, soundOn]);
 
   const pushToast = useCallback(
-    (t: ToastPayload) => {
+    (itemIn: ToastPayload) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const item = { ...t, id };
+      const item = { ...itemIn, id };
       setToasts((prev) => [item, ...prev].slice(0, 4));
-      playHudSound(t.kind, soundOn);
+      playHudSound(itemIn.kind, soundOn);
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((x) => x.id !== id));
       }, 4800);
@@ -125,7 +125,6 @@ export default function App() {
     [soundOn]
   );
 
-  // Wire cloud mutation toasts + 401 auto-lock handler
   useEffect(() => {
     setApiFeedbackHandler(({ toast, level_ups, unauthorized }) => {
       if (unauthorized) {
@@ -139,31 +138,36 @@ export default function App() {
           pushToast({
             kind: 'levelup',
             headline: `LEVEL UP! ${lu.code} → LV.${lu.level}`,
-            detail: `${lu.zh} 突破新等级 · 长期复利已入账`,
+            detail:
+              lang === 'en'
+                ? `${ATTR_EN_LABELS[lu.dim] || lu.code} reached a new level · Compounding progress logged`
+                : `${lu.zh} 突破新等级 · 长期复利已入账`,
           });
         }
       }
     });
     return () => setApiFeedbackHandler(null);
-  }, [pushToast]);
+  }, [pushToast, lang]);
 
-  const loadState = useCallback(async (forceRefresh = false) => {
-    setSyncing(true);
-    setErr('');
-    try {
-      const next = await api.getState(forceRefresh);
-      setState(next);
-      lastSyncRef.current = Date.now();
-    } catch (e: any) {
-      if (!e.authRequired) {
-        setErr(e.message || '无法连接 HUD 服务');
+  const loadState = useCallback(
+    async (forceRefresh = false) => {
+      setSyncing(true);
+      setErr('');
+      try {
+        const next = await api.getState(forceRefresh);
+        setState(next);
+        lastSyncRef.current = Date.now();
+      } catch (e: any) {
+        if (!e.authRequired) {
+          setErr(e.message || t('Unable to connect to HUD server', '无法连接 HUD 服务'));
+        }
+      } finally {
+        setSyncing(false);
       }
-    } finally {
-      setSyncing(false);
-    }
-  }, []);
+    },
+    [t]
+  );
 
-  // Step 1: Check session mode (local vs cloud)
   useEffect(() => {
     api
       .getSession()
@@ -174,14 +178,16 @@ export default function App() {
         }
       })
       .catch(() => {
-        // Fallback for older local server without /api/auth/session
         setSession({ mode: 'local', auth_required: false, authenticated: true, configured: true });
         loadState(false);
       });
   }, [loadState]);
 
-  // Step 2a: Local mode -> live SSE file watcher
   useEffect(() => {
+    if (IS_DEMO_MODE) {
+      setSseConnected(true);
+      return;
+    }
     if (!session || session.mode !== 'local' || !session.authenticated) return;
     const es = new EventSource('/api/events/stream');
     es.addEventListener('connected', () => setSseConnected(true));
@@ -195,7 +201,10 @@ export default function App() {
             pushToast({
               kind: 'levelup',
               headline: `LEVEL UP! ${lu.code} → LV.${lu.level}`,
-              detail: `${lu.zh} 突破新等级 · 长期复利已入账`,
+              detail:
+                lang === 'en'
+                  ? `${ATTR_EN_LABELS[lu.dim] || lu.code} reached a new level`
+                  : `${lu.zh} 突破新等级 · 长期复利已入账`,
             });
           }
         }
@@ -205,11 +214,10 @@ export default function App() {
     });
     es.onerror = () => setSseConnected(false);
     return () => es.close();
-  }, [session, pushToast]);
+  }, [session, pushToast, lang]);
 
-  // Step 2b: Cloud mode -> gentle refresh when returning to app after >30s
   useEffect(() => {
-    if (!session || session.mode !== 'cloud' || !session.authenticated) return;
+    if (IS_DEMO_MODE || !session || session.mode !== 'cloud' || !session.authenticated) return;
     const onVisible = () => {
       if (document.visibilityState === 'visible' && Date.now() - lastSyncRef.current > 30_000) {
         loadState(true);
@@ -220,7 +228,9 @@ export default function App() {
   }, [session, loadState]);
 
   const handleUnlocked = () => {
-    setSession((prev) => (prev ? { ...prev, authenticated: true } : { mode: 'cloud', auth_required: true, authenticated: true, configured: true }));
+    setSession((prev) =>
+      prev ? { ...prev, authenticated: true } : { mode: 'cloud', auth_required: true, authenticated: true, configured: true }
+    );
     loadState(true);
   };
 
@@ -239,11 +249,23 @@ export default function App() {
     setQuickOpen(true);
   };
 
+  const handleResetDemo = () => {
+    const fresh = resetDemoSandbox();
+    if (fresh) {
+      setState(fresh);
+      pushToast({
+        kind: 'xp',
+        headline: t('Demo sandbox reset', '演示沙盒已重置'),
+        detail: t('Restored initial synthetic Alex profile', '已恢复初始虚构示例数据'),
+      });
+    }
+  };
+
   if (!session) {
     return (
       <div className="login-shell">
         <div className="hud-card" style={{ textAlign: 'center', padding: 36, color: 'var(--ink-dim)' }}>
-          正在连接 VICE LIFE HUD...
+          {t('Connecting to VICE LIFE HUD...', '正在连接 VICE LIFE HUD...')}
         </div>
       </div>
     );
@@ -272,6 +294,36 @@ export default function App() {
 
   return (
     <div className="hud-shell">
+      {IS_DEMO_MODE && (
+        <div className="demo-sandbox-bar">
+          <div className="demo-sandbox-left">
+            <span className="pill pill-accent">LIVE SANDBOX</span>
+            <span>
+              {t(
+                '100% synthetic demo data (Alex) · Edits stay in browser memory · All 49 VICE FM stations play live',
+                '100% 虚构示例数据 (Alex) · 所有操作仅存于当前浏览器内存 · 49 台 VICE FM 支持实时收听'
+              )}
+            </span>
+          </div>
+          <div className="demo-sandbox-actions">
+            <button type="button" className="btn btn-sm" onClick={handleResetDemo}>
+              <RotateCcw size={12} /> {t('Reset', '重置')}
+            </button>
+            <a className="btn btn-sm" href={`../?lang=${lang}`}>
+              <ArrowLeft size={12} /> {t('Project Home', '返回主页')}
+            </a>
+            <a
+              className="btn btn-sm btn-primary"
+              href="https://github.com/caseclose/vice-life-hud"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub <ExternalLink size={12} />
+            </a>
+          </div>
+        </div>
+      )}
+
       <TopBar
         tab={tab}
         onTab={setTab}
@@ -303,10 +355,14 @@ export default function App() {
           >
             <span className="freshness-main">
               <Clock size={12} />
-              <span className="freshness-label">最新内容更新：{contentUpdatedShort}</span>
+              <span className="freshness-label">
+                {t(`Content updated: ${contentUpdatedShort}`, `最新内容更新：${contentUpdatedShort}`)}
+              </span>
             </span>
             <span className="freshness-right">
-              <span className="freshness-build-badge">页面构建：{buildTimeText}</span>
+              <span className="freshness-build-badge">
+                {t(`Built: ${buildTimeText}`, `页面构建：${buildTimeText}`)}
+              </span>
               <span className="freshness-chevron" aria-hidden="true">
                 {freshnessOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </span>
@@ -317,7 +373,9 @@ export default function App() {
             <div className="freshness-detail">
               <div className="freshness-detail-grid">
                 <div className="freshness-detail-item">
-                  <span className="freshness-detail-k">my-life 最新内容</span>
+                  <span className="freshness-detail-k">
+                    {t('Life Repo Content', '主仓最新内容')}
+                  </span>
                   <span className="freshness-detail-v">
                     <span>{myLifeUpdatedFull}</span>
                     {state.freshness?.my_life_sha && (
@@ -326,14 +384,16 @@ export default function App() {
                   </span>
                 </div>
                 <div className="freshness-detail-item">
-                  <span className="freshness-detail-k">personal-finance 最新内容</span>
+                  <span className="freshness-detail-k">
+                    {t('Finance Repo Content', '财务仓最新内容')}
+                  </span>
                   <span className="freshness-detail-v">
                     <span>
                       {state.freshness?.finance_updated_at
                         ? financeUpdatedFull
                         : state.repos.personal_finance_connected
-                        ? '已连接（无记录）'
-                        : '未连接'}
+                        ? t('Connected (no timestamp)', '已连接（无记录）')
+                        : t('Not connected', '未连接')}
                     </span>
                     {state.freshness?.finance_sha && (
                       <code className="freshness-sha">{state.freshness.finance_sha}</code>
@@ -341,16 +401,16 @@ export default function App() {
                   </span>
                 </div>
                 <div className="freshness-detail-item">
-                  <span className="freshness-detail-k">前端站点构建</span>
+                  <span className="freshness-detail-k">{t('Frontend Build', '前端站点构建')}</span>
                   <span className="freshness-detail-v">{buildTimeText}</span>
                 </div>
                 <div className="freshness-detail-item">
-                  <span className="freshness-detail-k">最近拉取刷新</span>
+                  <span className="freshness-detail-k">{t('Last Synced', '最近拉取刷新')}</span>
                   <span className="freshness-detail-v">{lastFetchedFull}</span>
                 </div>
               </div>
               <div className="freshness-detail-foot">
-                <span className="card-sub">时区口径：北京时间 (UTC+8)</span>
+                <span className="card-sub">{t('Timezone: UTC+8', '时区口径：北京时间 (UTC+8)')}</span>
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
@@ -358,7 +418,7 @@ export default function App() {
                   onClick={() => loadState(true)}
                 >
                   <RefreshCw size={12} className={syncing ? 'spin-icon' : ''} />
-                  <span>{syncing ? '同步中...' : '立即同步'}</span>
+                  <span>{syncing ? t('Syncing...', '同步中...') : t('Sync Now', '立即同步')}</span>
                 </button>
               </div>
             </div>
@@ -370,18 +430,16 @@ export default function App() {
 
       {err && (
         <div className="hud-card" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}>
-          加载失败：{err}
-          {session.mode === 'local' ? (
+          {t('Failed to load:', '加载失败：')} {err}
+          {session.mode === 'local' && !IS_DEMO_MODE ? (
             <>
-              。请确认已运行 <code>./tools/start_hud.sh</code>。
+              {' '}
+              {t('Make sure you started ', '。请确认已运行 ')}
+              <code>./tools/start_hud.sh</code>.
             </>
           ) : (
-            <button
-              className="btn btn-sm"
-              style={{ marginLeft: 10 }}
-              onClick={() => loadState(true)}
-            >
-              重试同步
+            <button className="btn btn-sm" style={{ marginLeft: 10 }} onClick={() => loadState(true)}>
+              {t('Retry Sync', '重试同步')}
             </button>
           )}
         </div>
@@ -389,7 +447,7 @@ export default function App() {
 
       {!state && !err && (
         <div className="hud-card" style={{ textAlign: 'center', padding: 48, color: 'var(--ink-dim)' }}>
-          正在装载 VICE LIFE HUD 与双仓数据...
+          {t('Loading VICE LIFE HUD & dual-repo state...', '正在装载 VICE LIFE HUD 与双仓数据...')}
         </div>
       )}
 

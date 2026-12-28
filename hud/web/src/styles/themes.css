@@ -2832,3 +2832,41 @@ body::before {
     font-size: 38px;
   }
 }
+
+.demo-sandbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.demo-sandbox-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.demo-sandbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .demo-sandbox-bar {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
+

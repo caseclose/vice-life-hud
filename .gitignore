@@ -7,9 +7,11 @@
 .obsidian/workspace*
 .trash/
 dashboard/
+_site/
 .workbuddy/
 hud/web/node_modules/
 hud/web/dist/
+hud/web/public/demo-bundle.json
 hud/.runtime/
 .vercel/
 .env

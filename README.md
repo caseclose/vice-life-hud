@@ -2,145 +2,149 @@
 
 # VICE LIFE HUD
 
-**本地优先、Git 驱动、AI 原生协作的实时人生控制台与个人操作系统模板**
+**A Local-First, Git-Backed, AI-Native Real-Time Life Console & Personal OS Template**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-00f0ff.svg)](./LICENSE)
-[![Local-First](https://img.shields.io/badge/Architecture-Local--First%20Git-ff2a85.svg)](#双仓隐私与本地优先架构)
-[![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#云端私有-pwa-部署)
-[![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#vice-fm-全局伴随电台)
+[![Live Website](https://img.shields.io/badge/Website-caseclose.github.io%2Fvice--life--hud-00f0ff.svg)](https://caseclose.github.io/vice-life-hud/)
+[![Interactive Sandbox](https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20HUD-ff2e93.svg)](https://caseclose.github.io/vice-life-hud/demo/?lang=en)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ef2a4.svg)](./LICENSE)
+[![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#cloud-private-pwa-deployment)
+[![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#key-features)
 
-**简体中文** | [English](./README.en.md)
+**English** | [简体中文](./README.zh-CN.md)
+
+[🌐 **Project Homepage**](https://caseclose.github.io/vice-life-hud/) · [▶ **Try Live Interactive Sandbox**](https://caseclose.github.io/vice-life-hud/demo/?lang=en)
 
 </div>
 
-> **脱敏与隐私声明**：本仓库内置的所有角色（`Alex` / `@alex`）、日记、决策、事件流与 `sample-finance/` 财务快照均为 **100% 虚构示例数据**，仅供开箱体验与二次定制。**在你写入任何真实个人记录前，请务必先新建或克隆到自己的 Private（私有）仓库。**
+> **Privacy & Synthetic Data Notice**: All profiles (`Alex` / `@alex`), journal entries, decisions, behavioral events, and `sample-finance/` CSV snapshots included in this repository are **100% synthetic fictional demo data**. **Before recording any real personal or financial data, fork or clone into your own Private GitHub repository.**
 
 <p align="center">
-  <img src="./docs/screenshots/desktop-vice-dark.png" alt="VICE LIFE HUD - Vice Neon Dark Theme" width="100%" />
+  <a href="https://caseclose.github.io/vice-life-hud/demo/?lang=en">
+    <img src="./docs/screenshots/en/desktop-vice-dark.png" alt="VICE LIFE HUD - Vice Neon Dark Theme (English)" width="100%" />
+  </a>
 </p>
 
 <details>
-<summary><b>查看更多界面预览：书房浅色主题 / 财务护城河看板 / 360px 移动端 VICE FM 电台</b></summary>
+<summary><b>More Previews: Warm Study Light Theme / Finance Pulse / 360px Mobile VICE FM</b></summary>
 
-#### 书房（Warm Study · 浅色护眼）
+#### Warm Study (Light Mode)
 <p align="center">
-  <img src="./docs/screenshots/desktop-study-light.png" alt="VICE LIFE HUD - Study Light Theme" width="100%" />
+  <img src="./docs/screenshots/en/desktop-study-light.png" alt="VICE LIFE HUD - Warm Study Light Theme (English)" width="100%" />
 </p>
 
-#### Finance Pulse · 财务护城河与自由缓冲模拟器
+#### Finance Pulse & Runway Simulator
 <p align="center">
-  <img src="./docs/screenshots/desktop-finance.png" alt="VICE LIFE HUD - Finance Pulse" width="100%" />
+  <img src="./docs/screenshots/en/desktop-finance.png" alt="VICE LIFE HUD - Finance Pulse (English)" width="100%" />
 </p>
 
-#### 360px 移动端 PWA · VICE FM 49 台全球伴随电台
+#### 360px Mobile PWA · VICE FM (49 Live Global Stations)
 <p align="center">
-  <img src="./docs/screenshots/mobile-vice-fm.png" alt="VICE LIFE HUD - Mobile VICE FM 360px" width="360" />
+  <img src="./docs/screenshots/en/mobile-vice-fm.png" alt="VICE LIFE HUD - Mobile VICE FM 360px (English)" width="360" />
 </p>
 
 </details>
 
 ---
 
-## 为什么做 VICE LIFE HUD？
+## Philosophy
 
-市面上大多数个人管理系统要么锁死在专有云数据库里，要么把“打卡”做成令人焦虑的绩效考核。**VICE LIFE HUD** 反其道而行：
+Most personal dashboards lock your life history inside proprietary SaaS databases or turn habit tracking into guilt-inducing streak anxiety. **VICE LIFE HUD** takes a different approach:
 
-1. **纯文本 Git 作为唯一真相源（Zero Database）**：日记是 Markdown，行为流水是只追加的 JSONL，财务明细是只追加的 CSV。你可以用任何编辑器或 AI Coding Agent（Cursor / Claude Code / Codex 等）直接读写，永久带得走。
-2. **反焦虑的游戏化设计（Anti-Burnout Gamification）**：
-   - **缺记录绝不扣分**，只奖励真实发生过的正向行动；
-   - 引入 **Overload Wanted（过载警星）** 监测连续熬夜、高压信号与缺乏纯体验，提醒你先恢复精力而不是硬卷；
-   - 每一条属性分数都可以点击展开 **透明计算公式 + 原始证据路径**。
-3. **本地实时 + 云端私有 PWA 双模式**：
-   - 本地由**零依赖 Python 标准库（HTTP + SSE）**实时监听文件变动（毫秒推送，无需 `pip install`）；
-   - 云端由 Cloudflare Pages Functions（或 Vercel / Docker）通过 **口令 + HttpOnly Cookie + Fine-Grained GitHub Token** 直接读写你的私有仓库，支持并发 CAS 防覆盖与手机端离线壳安装。
-4. **财务双仓物理隔离**：人生记录与敏感财务明细可拆分为两个独立私有仓库，主仓绝不存放银行卡号、完整凭证或明文流水。
-
----
-
-## 核心特性
-
-- **六维角色属性（Six-Axis Attributes）**：`PHYSIQUE`（体格精力）、`CRAFT`（专业硬实力）、`COMMS`（表达协作）、`DISCIPLINE`（纪律自控）、`BONDS`（关系与体验）、`RUNWAY`（财务护城河），XP 规则全部在 `metrics/config.json` 中自定义。
-- **Daily Vitals + 一键涨条**：今日喝水（一键 `+1杯 / +250ml`）、起立（一键 `+1次`）、步数、睡眠、运动、体重、24h 冷静消费刹车、纯体验、表达实战、关系互动，并支持穿戴设备 JSON/CSV 导入。
-- **Finance Pulse 财务护城河**：自动对接独立财务仓（本地演示默认指向 `sample-finance/`），计算总资产、防守流动性、**自由缓冲月数（Runway Simulator 滑块试算）**、月度娱乐硬顶血条、24h 冷静省钱统计、投资纪律核验，并内置 **一键隐私模糊（Boss Mode）**。
-- **VICE FM 全局伴随电台**：
-  - 精选 **49 个实测高清直连 FM 直播流**（🇺🇸 北美 20 台 + 🇪🇺 欧洲 15 台 + 🌏 亚太 7 台 + 🌴 Vice 7 台），带码率徽章、关键词秒搜与随机切台；
-  - 内置 **4 路纯 Web Audio API 离线氛围白噪音** + **独立雨声叠底**；
-  - 支持网易云 / QQ 音乐 / Spotify / Apple Music 歌单直达与本地音频文件播放 + 专注倒计时。
-- **6 套视觉主题引擎**：`Vice 霓虹` / `Tactical HUD` / `温润书房` × `深色 / 浅色` 一键切换，完整适配 360px 窄屏移动端 PWA。
-- **真实新鲜度遥测条**：顶部实时展示双仓最近一次真实内容更新时间与前端构建时间。
-- **AI Agent 原生协作规范**：内置 `AGENTS.md`、决策回填检查（`tools/check_backfill.py`）、AI 建议台账核验（`tools/check_advice.py`）与静态离线看板兜底（`tools/build_dashboard.py`）。
+1. **Plain-Text Git as Single Source of Truth (Zero Database)**: Journals are Markdown, actions are append-only JSONL, and financial snapshots are append-only CSV. Edit with any text editor, sync via Git, and collaborate directly with AI coding agents (Cursor, Claude Code, Codex, etc.).
+2. **Anti-Burnout Gamification**:
+   - **Missing logs never penalize you** — only real actions earn XP;
+   - **Overload Wanted Stars** detect consecutive sleep debt, stress signals, and lack of unhurried leisure, nudging you to recover rather than burn out;
+   - Every attribute bar opens a **transparent formula & raw file evidence modal**.
+3. **Dual Execution Modes (Local Real-Time + Cloud Private PWA)**:
+   - Locally: Zero-dependency Python stdlib (`ThreadingHTTPServer` + SSE) watches your repo files and pushes live state updates in milliseconds (no `pip install` needed);
+   - In the Cloud: Cloudflare Pages Functions (or Vercel / Docker) authenticates via **Passphrase + HMAC HttpOnly Cookie** and reads/writes your private repos over the GitHub API with optimistic concurrency protection.
+4. **Dual-Repo Financial Isolation**: Keep sensitive net-worth snapshots and expense logs in a separate private `personal-finance` repository so your main life repo never holds raw account balances or card details.
 
 ---
 
-## 1 分钟本地极速体验
+## Key Features
 
-> 环境要求：Python 3.10+、Node.js 18+（仅首次构建前端需要）
+- **Bilingual UI (`EN / 中文`)**: Switch interface language on the fly in the top bar (defaults to English, remembers your choice).
+- **Six-Axis RPG Attributes**: `PHYSIQUE`, `CRAFT`, `COMMS`, `DISCIPLINE`, `BONDS`, and `RUNWAY`, fully configurable in `metrics/config.json`.
+- **Daily Vitals & One-Tap Logging**: Hydration (`+1 Cup / +250 ml`), Standing breaks (`+1x`), Steps, Sleep, Workouts, Weight, 24-Hour Impulse Cooling-Off Brakes, Pure Leisure Experiences, Presentations, Social Bonds, plus wearable JSON/CSV import.
+- **Finance Pulse (Optional Dual-Repo)**: Connects to your private finance repo (or `./sample-finance` out of the box) to compute Net Worth, Defensive Liquidity, interactive **Freedom Runway Simulator**, Monthly Leisure Hard Cap, Cooling-Off Savings, DCA discipline checks, and one-tap **Privacy / Boss Blur Mode**.
+- **VICE FM Companion Radio**:
+  - **49 curated HD live FM streams** (🇺🇸 North America 20, 🇪🇺 Europe 15, 🌏 APAC 7, 🌴 Vice 7) with bitrate badges, instant bilingual search, and shuffle;
+  - **4 offline Web Audio API ambient generators** + independent **Rain Layer**;
+  - Quick launchers for NetEase / QQ Music / Spotify / Apple Music playlists, local audio file playback, and a built-in Focus Timer.
+- **6 Visual Themes**: 3 Palettes (`Vice Neon`, `Tactical HUD`, `Warm Study`) × `Dark` / `Light`, tested down to `360px` mobile viewports with zero horizontal overflow.
+- **Real-Time Freshness Bar**: Displays the exact latest content update timestamp across both repos alongside the frontend build time.
+- **AI Agent Native Workflow**: Ships with [`AGENTS.md`](./AGENTS.md), decision backfill checker (`tools/check_backfill.py`), AI advice ledger auditor (`tools/check_advice.py`), and an offline single-file HTML fallback builder (`tools/build_dashboard.py`).
+
+---
+
+## 1-Minute Local Quick Start
+
+> Prerequisites: Python 3.10+, Node.js 18+ (only required for the initial frontend build; zero `pip install` needed)
 
 ```bash
 git clone https://github.com/caseclose/vice-life-hud.git
 cd vice-life-hud
 
-# 1) 首次安装前端依赖并构建（约 15 秒）
+# 1) Install frontend dependencies and build (~15s)
 cd hud/web && npm ci && npm run build && cd ../..
 
-# 2) 一键启动实时 HUD（默认监听 http://127.0.0.1:8765）
+# 2) Launch the local real-time HUD (default: http://127.0.0.1:8765)
 ./tools/start_hud.sh
 ```
 
-打开 `http://127.0.0.1:8765`，即可直接体验包含虚构角色 `Alex`、全套模拟财务数据（`./sample-finance`）和 49 台 VICE FM 电台的完整看板。
+Visit `http://127.0.0.1:8765` to explore the full interactive dashboard powered by fictional demo data (`Alex`) and `./sample-finance`.
 
-### 常用本地脚本
+### Utility CLI Commands
 
 ```bash
-./tools/start_hud.sh --background          # 后台常驻运行
-./tools/start_hud.sh --rebuild --restart   # 重新构建前端并重启
-./tools/start_hud.sh --port 8766 --no-open # 指定端口且不自动开浏览器
+./tools/start_hud.sh --background          # Run in background
+./tools/start_hud.sh --rebuild --restart   # Rebuild frontend & restart
+./tools/start_hud.sh --port 8766 --no-open # Custom port without opening browser
 
-python3 tools/check_advice.py              # 检查 AI 建议台账是否有超期未复盘项
-python3 tools/check_backfill.py            # 检查 decisions/ 决策是否到了回填月份
-python3 tools/build_dashboard.py           # 生成单文件离线静态兜底页 dashboard/index.html
+python3 tools/check_advice.py              # Audit open entries in thoughts/AI建议台账.md
+python3 tools/check_backfill.py            # Check due decision retrospectives in decisions/
+python3 tools/build_dashboard.py           # Build offline static dashboard/index.html
 ```
 
 ---
 
-## 定制成你自己的私有 Life OS
+## Making It Your Private Life OS
 
-**强烈建议不要直接公开推送你的真实生活数据！** 推荐按以下 3 步切到私有仓库：
-
-1. 在 GitHub 上新建一个 **Private** 仓库（例如 `<your-handle>/my-life`），将本仓库推送过去（或使用 GitHub 的 *Use this template*）。
-2. 编辑 `metrics/config.json`：替换 `profile`（姓名、座右铭）、调整 `missions` 主线任务与 `xp_rules`，并清空/替换 `journal/`、`decisions/`、`thoughts/`、`metrics/events-2026.jsonl` 中的示例文件。
-3. **（强烈推荐）拆分独立私有财务仓**：
-   - 新建第二个 **Private** 仓库 `<your-handle>/personal-finance`，将 `sample-finance/` 目录结构拷贝过去并填入你的真实 CSV 快照；
-   - 在 `metrics/config.json` 中将 `personal_finance_path` 改为 `"../personal-finance"`（或通过环境变量 `HUD_FINANCE_DIR=/path/to/personal-finance` 指定），删除主仓中的 `sample-finance/`。
+1. Create a **Private** GitHub repository (e.g., `<your-handle>/my-life`) and push this template to it.
+2. Customize `metrics/config.json` (profile, missions, XP rules, monthly targets) and replace the sample files in `journal/`, `decisions/`, `thoughts/`, and `metrics/events-2026.jsonl`.
+3. **(Recommended) Separate Your Finance Repo**:
+   - Create a second **Private** repo `<your-handle>/personal-finance` using `sample-finance/` as your schema template;
+   - Point `personal_finance_path` in `metrics/config.json` to `"../personal-finance"` (or set `HUD_FINANCE_DIR`), then remove `sample-finance/` from your main repo.
 
 ---
 
-## 云端私有 PWA 部署
+## Cloud Private PWA Deployment
 
-云端模式下，前端与接口通过 **口令 + 签名 HttpOnly Cookie** 保护，后端仅在鉴权通过后使用你配置的 Fine-Grained GitHub Token 读写你的私有仓库。仓库本身**绝不存放任何密钥或明文财务数据**。
+No secrets or raw financial data are ever committed. Cloud deployments lock all `/api/*` endpoints behind a passphrase + HMAC-signed HttpOnly session cookie, then proxy reads/writes to your private GitHub repositories.
 
-### 方案 A：Cloudflare Pages（推荐 · 零冷启动全球边缘）
+### Option A: Cloudflare Pages (Recommended · Zero Cold Start)
 
-1. 在 Cloudflare Dashboard 创建 Pages 项目并连接你的私有仓库：
+1. Connect your private repository in Cloudflare Pages:
    - **Build command**: `cd hud/web && npm ci && npm run build`
    - **Build output directory**: `hud/web/dist`
-   - Cloudflare 会自动识别根目录 `functions/api/[[path]].ts`。
-2. 在 **Settings → Environment variables** 配置加密变量（参考 `.env.example`）：
+   - Cloudflare automatically deploys `functions/api/[[path]].ts`.
+2. Add encrypted environment variables (see `.env.example`):
 
-| 变量名 | 必填 | 说明 |
+| Variable | Required | Description |
 | :--- | :---: | :--- |
-| `HUD_GITHUB_TOKEN` | 是 | GitHub Fine-Grained PAT（仅授权你的私有主仓 & 可选财务仓的 `Contents: Read & Write`） |
-| `HUD_MYLIFE_REPO` | 是 | 你的私有主仓，格式 `owner/my-life` |
-| `HUD_FINANCE_REPO` | 否 | 可选独立私有财务仓，格式 `owner/personal-finance`（留空则单仓纯生活模式运行） |
-| `HUD_PASSWORD` | 是 | 登录口令（建议 `openssl rand -base64 24`；也可改用 `HUD_PASSWORD_SHA256` 存哈希） |
-| `HUD_SESSION_SECRET` | 推荐 | Cookie HMAC-SHA256 签名密钥（建议 `openssl rand -hex 32`） |
-| `HUD_BRANCH` | 否 | 目标分支，默认 `main` |
-| `HUD_TZ_OFFSET_HOURS` | 否 | 时区偏移小时数，默认 `8`（UTC+8） |
+| `HUD_GITHUB_TOKEN` | Yes | GitHub Fine-Grained PAT (`Contents: Read & Write` scoped strictly to your private repos) |
+| `HUD_MYLIFE_REPO` | Yes | Private life repository (`owner/my-life`) |
+| `HUD_FINANCE_REPO` | No | Optional private finance repository (`owner/personal-finance`); omit for single-repo mode |
+| `HUD_PASSWORD` | Yes | Login passphrase (e.g., `openssl rand -base64 24`; or use `HUD_PASSWORD_SHA256`) |
+| `HUD_SESSION_SECRET` | Recommended | HMAC-SHA256 session signing secret (e.g., `openssl rand -hex 32`) |
+| `HUD_BRANCH` | No | Target branch (default: `main`) |
+| `HUD_TZ_OFFSET_HOURS` | No | Timezone offset in hours (default: `8` for UTC+8) |
 
-### 方案 B：Vercel / Render / Docker
+### Option B: Vercel / Render / Docker
 
-- **Vercel**：根目录已内置 `vercel.json` + `api/index.py`（纯标准库 Python Serverless），连接仓库后配置上述相同环境变量即可。
-- **Render / Docker**：根目录已内置 `render.yaml` 与 `Dockerfile`，支持一键容器部署：
+- **Vercel**: Ready out of the box with `vercel.json` + `api/index.py` (zero-dependency Python stdlib serverless). Configure the same environment variables above.
+- **Render / Docker**: Ready with `render.yaml` and `Dockerfile`:
   ```bash
   docker build -t vice-life-hud .
   docker run -p 8080:8080 --env-file .env vice-life-hud
@@ -148,39 +152,30 @@ python3 tools/build_dashboard.py           # 生成单文件离线静态兜底�
 
 ---
 
-## 双仓隐私与本地优先架构
+## Architecture & Directory Layout
 
 ```text
-vice-life-hud/                  # 你的私有主仓（或开源模板）
-├── AGENTS.md                   # AI Coding Agent 协作协议（追加优先、事实分层、不编造）
+vice-life-hud/
+├── AGENTS.md                   # AI Agent collaboration protocol (append-only, fact-grounded)
+├── site/                       # Official GitHub Pages landing page (EN/ZH synced)
 ├── metrics/
-│   ├── config.json             # 角色档案、任务节点、XP 规则、预算红线与财务仓路径
-│   └── events-2026.jsonl       # 结构化行为事件流（只追加、幂等日汇总 ID）
-├── journal/YYYY/               # 每日复盘 Markdown
-├── decisions/                  # 重大决策记录 + 回填日期（tools/check_backfill.py 自动提醒）
-├── thoughts/                   # 长期思考 + AI建议台账.md（tools/check_advice.py 自动审计）
-├── growth/ & values/ & work/   # 里程碑、个人原则与工作笔记
-├── sample-finance/             # 开源演示用虚构 CSV（个人使用请迁移到独立 Private 财务仓）
+│   ├── config.json             # Profile, missions, XP rules, guardrails, finance path
+│   └── events-2026.jsonl       # Append-only behavioral event stream
+├── journal/YYYY/               # Daily Markdown reflections
+├── decisions/                  # Decision logs with retrospective backfill dates
+├── thoughts/                   # Essays & AI advice tracking ledger
+├── growth/ & values/ & work/   # Milestones, principles, and career notes
+├── sample-finance/             # Fictional CSV demo data (move to a private repo for real use)
 ├── hud/
-│   ├── server/                 # Python 零依赖本地实时服务（ThreadingHTTPServer + SSE 文件监听）
-│   └── web/                    # React 18 + TypeScript + Vite + Recharts PWA
-├── functions/                  # Cloudflare Pages Functions (TypeScript 边缘双仓引擎)
-├── api/                        # Vercel Serverless 入口
-└── tools/                      # start_hud.sh / build_dashboard.py / check_*.py
+│   ├── server/                 # Zero-dependency Python stdlib local backend (HTTP + SSE)
+│   └── web/                    # React 18 + TypeScript + Vite + Recharts PWA (EN/ZH + Demo mode)
+├── functions/                  # Cloudflare Pages Functions edge backend (TypeScript)
+├── api/                        # Vercel Python serverless entry
+└── tools/                      # CLI utilities, demo exporter & launcher script
 ```
-
----
-
-## AI Agent 协作方式
-
-如果你使用 Cursor、Claude Code、Codex 等 AI 工具，仓库根目录的 [`AGENTS.md`](./AGENTS.md) 已经写好了完整协作规则：
-
-- 聊天中提到运动、睡眠、喝水、起立、24h 冷静消费刹车或阶段复盘时，Agent 会自动按规范追加到 `metrics/events-YYYY.jsonl` 与对应 Markdown；
-- 区分**客观事实 / 个人想法 / 未执行计划 / AI 建议**，重要建议自动登记到 `thoughts/AI建议台账.md`，拒绝无依据推测；
-- 财务明细仅落库独立私有财务仓，主仓只留脱敏行为事件。
 
 ---
 
 ## License
 
-基于 [MIT License](./LICENSE) 开源。欢迎 Fork、魔改并打造属于你自己的私有 Life OS。
+Released under the [MIT License](./LICENSE). Fork it, adapt it, and build your own private Life OS.

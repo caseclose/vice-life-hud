@@ -1,0 +1,73 @@
+name: Deploy GitHub Pages (Homepage + Live Sandbox)
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages'
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'hud/web/package-lock.json'
+
+      - name: Export synthetic demo bundle for interactive sandbox
+        run: python3 tools/export_demo_data.py --out hud/web/public/demo-bundle.json
+
+      - name: Install & build static Demo HUD (/demo/)
+        working-directory: hud/web
+        env:
+          VITE_DEMO_MODE: '1'
+          VITE_BASE: '/vice-life-hud/demo/'
+        run: |
+          npm ci
+          npm run build
+
+      - name: Assemble GitHub Pages site artifact
+        run: |
+          rm -rf _site
+          mkdir -p _site/demo _site/screenshots
+          cp -r site/* _site/
+          cp -r docs/screenshots/en _site/screenshots/en
+          cp -r docs/screenshots/zh _site/screenshots/zh
+          cp hud/web/public/icon.svg _site/icon.svg
+          cp hud/web/public/icon-192.png _site/icon-192.png
+          cp -r hud/web/dist/* _site/demo/
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

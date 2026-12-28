@@ -1,4 +1,9 @@
+import { demoApi, resetDemoSandbox } from './demoApi';
 import { HudState, ToastPayload } from './types';
+
+export const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === '1';
+
+export { resetDemoSandbox };
 
 export interface AuthSession {
   mode: 'local' | 'cloud';
@@ -30,6 +35,12 @@ export function setApiFeedbackHandler(fn: FeedbackHandler | null) {
   feedbackHandler = fn;
 }
 
+function emitFeedback(data: any) {
+  if (feedbackHandler && data && (data.toast || (Array.isArray(data.level_ups) && data.level_ups.length > 0))) {
+    feedbackHandler({ toast: data.toast, level_ups: data.level_ups });
+  }
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: 'same-origin',
@@ -42,15 +53,19 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
       feedbackHandler({ unauthorized: true });
     }
     throw new ApiError(
-      data.error || `请求失败 (${res.status})`,
+      data.error || `Request failed (${res.status})`,
       res.status,
       Boolean(data.auth_required || res.status === 401)
     );
   }
-  if (feedbackHandler && (data.toast || (Array.isArray(data.level_ups) && data.level_ups.length > 0))) {
-    feedbackHandler({ toast: data.toast, level_ups: data.level_ups });
-  }
+  emitFeedback(data);
   return data as T;
+}
+
+async function runDemo<T>(promise: Promise<T>): Promise<T> {
+  const data = await promise;
+  emitFeedback(data);
+  return data;
 }
 
 export interface PostEventPayload {
@@ -69,7 +84,7 @@ export interface PostEventPayload {
   meta?: Record<string, any>;
 }
 
-export const api = {
+const liveApi = {
   getSession: () => request<AuthSession>('/api/auth/session'),
   login: (password: string, remember = true) =>
     request<{ ok: boolean; authenticated: boolean; mode: string }>('/api/auth/login', {
@@ -143,9 +158,33 @@ export const api = {
   getGitStatus: () => request<any>('/api/git/status'),
 };
 
+const wrappedDemoApi: typeof liveApi = {
+  getSession: () => runDemo(demoApi.getSession()),
+  login: () => runDemo(demoApi.login()),
+  logout: () => runDemo(demoApi.logout()),
+  getState: (refresh = false) => runDemo(demoApi.getState(refresh)),
+  getDoc: (path: string) => runDemo(demoApi.getDoc(path)),
+  postEvent: (payload: PostEventPayload) => runDemo(demoApi.postEvent(payload)),
+  postEventsBatch: (events: Array<Record<string, any>>) => runDemo(demoApi.postEventsBatch(events)),
+  toggleMissionStep: (mission_id: string, step_id: string) =>
+    runDemo(demoApi.toggleMissionStep(mission_id, step_id)),
+  addMission: (payload: Record<string, any>) => runDemo(demoApi.addMission(payload)),
+  updateAdvice: (index: number, state: string, feedback: string) =>
+    runDemo(demoApi.updateAdvice(index, state, feedback)),
+  patchBaselines: (payload: Record<string, any>) => runDemo(demoApi.patchBaselines(payload)),
+  addFinanceAccount: (payload: Record<string, any>) => runDemo(demoApi.addFinanceAccount(payload)),
+  addFinanceInvestment: (payload: Record<string, any>) => runDemo(demoApi.addFinanceInvestment(payload)),
+  addFinanceExpense: (payload: Record<string, any>) => runDemo(demoApi.addFinanceExpense(payload)),
+  importVivoExport: () => runDemo(demoApi.importVivoExport()),
+  importKeepSync: () => runDemo(demoApi.importKeepSync()),
+  getGitStatus: () => runDemo(demoApi.getGitStatus()),
+};
+
+export const api = IS_DEMO_MODE ? wrappedDemoApi : liveApi;
+
 export function fmtMoney(val: number, privacy: boolean, digits = 0): string {
   if (privacy) return '¥ ••••••';
-  return '¥' + val.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return '¥' + val.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export function fmtShortMoney(val: number, privacy: boolean): string {

@@ -9,6 +9,7 @@ const buildTime = `${beijingNow.getUTCFullYear()}-${String(beijingNow.getUTCMont
 ).padStart(2, '0')}`;
 
 export default defineConfig({
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   define: {
     __HUD_BUILD_TIME__: JSON.stringify(buildTime),

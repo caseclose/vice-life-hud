@@ -17,10 +17,11 @@ import {
   Sparkles,
   Watch,
 } from 'lucide-react';
-import { api, fmtMoney, fmtShortMoney } from '../api';
+import { api, fmtMoney } from '../api';
 import { CoreRing, WantedStars } from '../components/CoreRing';
 import { QuickPresetId } from '../components/QuickLogModal';
 import { StatBar } from '../components/StatBar';
+import { fmtShortMoneyLang, localizeText, useLang } from '../i18n';
 import { playHudSound } from '../sound';
 import { AttributeStat, HudState, TabId } from '../types';
 
@@ -55,6 +56,7 @@ export const StatusTab: React.FC<Props> = ({
   onGoTab,
   onOpenDoc,
 }) => {
+  const { lang, t } = useLang();
   const { profile, cores, attributes, missions, finance, live_feed } = state;
   const activeMissions = missions.filter((m) => !m.is_completed).slice(0, 4);
   const gb = finance.game_budget;
@@ -92,12 +94,12 @@ export const StatusTab: React.FC<Props> = ({
         onUpdated(res.state);
       } else if (res && res.state) {
         onUpdated(res.state);
-        onVitalErrChange(res.message || '该记录已存在，未重复写入');
+        onVitalErrChange(res.message || t('Entry already exists (skipped duplicate)', '该记录已存在，未重复写入'));
       } else {
-        onVitalErrChange('快捷记录返回状态异常，请稍后重试');
+        onVitalErrChange(t('Unexpected response, please retry', '快捷记录返回状态异常，请稍后重试'));
       }
     } catch (e: any) {
-      onVitalErrChange(e?.message || '快捷记录失败，请稍后重试');
+      onVitalErrChange(e?.message || t('Quick log failed, please retry', '快捷记录失败，请稍后重试'));
     } finally {
       onBusyVitalChange(null);
     }
@@ -110,19 +112,29 @@ export const StatusTab: React.FC<Props> = ({
         {/* Character Card */}
         <section className="hud-card">
           <div className="char-header">
-            <div className="char-avatar">{(profile.name || 'C').slice(0, 1).toUpperCase()}</div>
+            <div className="char-avatar">{(profile.name || 'A').slice(0, 1).toUpperCase()}</div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <div className="char-name">{profile.name}</div>
                 <span className="pill pill-gold">LV.{profile.level}</span>
               </div>
-              <div className="char-rank">{profile.rank_title}</div>
+              <div className="char-rank">{localizeText(profile.rank_title, lang)}</div>
               <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>{profile.subtitle}</div>
             </div>
           </div>
 
           <div style={{ marginTop: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 11.5, fontFamily: 'var(--font-mono)', marginBottom: 4 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '2px 8px',
+                fontSize: 11.5,
+                fontFamily: 'var(--font-mono)',
+                marginBottom: 4,
+              }}
+            >
               <span style={{ color: 'var(--ink-dim)' }}>OVERALL XP · {profile.total_xp}</span>
               <span style={{ color: 'var(--primary)' }}>
                 {profile.current_level_xp}/{profile.next_level_xp} ({profile.progress_pct}%)
@@ -139,7 +151,7 @@ export const StatusTab: React.FC<Props> = ({
             </div>
           </div>
 
-          {profile.motto && <div className="char-motto">“{profile.motto}”</div>}
+          {profile.motto && <div className="char-motto">“{localizeText(profile.motto, lang)}”</div>}
 
           {/* Wanted Level Bar */}
           <div
@@ -151,19 +163,38 @@ export const StatusTab: React.FC<Props> = ({
               border: `1px solid ${cores.wanted.stars >= 3 ? 'var(--danger)' : 'var(--border)'}`,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: 12.5, fontWeight: 800, letterSpacing: '0.07em' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '4px 8px',
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 12.5,
+                  fontWeight: 800,
+                  letterSpacing: '0.07em',
+                }}
+              >
                 OVERLOAD WANTED
               </span>
               <WantedStars stars={cores.wanted.stars} />
             </div>
-            <div style={{ fontSize: 11.5, color: 'var(--ink-dim)', marginTop: 4 }}>{cores.wanted.status}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--ink-dim)', marginTop: 4 }}>
+              {localizeText(cores.wanted.status, lang)}
+            </div>
             {cores.wanted.triggers.length > 0 && (
               <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                {cores.wanted.triggers.slice(0, 3).map((t, i) => (
+                {cores.wanted.triggers.slice(0, 3).map((tr, i) => (
                   <div key={i} style={{ fontSize: 11.5, color: 'var(--ink-dim)' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--gold)', marginRight: 5 }}>{t.delta}</span>
-                    {t.reason}
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--gold)', marginRight: 5 }}>
+                      {tr.delta}
+                    </span>
+                    {localizeText(tr.reason, lang)}
                   </div>
                 ))}
               </div>
@@ -171,7 +202,7 @@ export const StatusTab: React.FC<Props> = ({
             {cores.wanted.stars > 0 && (
               <div style={{ marginTop: 8 }}>
                 <button className="btn btn-sm btn-accent" onClick={() => onQuickPreset('freeroam_exp')}>
-                  <Sparkles size={12} /> 记录一次放松 / 消星 (-1★)
+                  <Sparkles size={12} /> {t('Log Pure Rest / Clear Star (-1★)', '记录一次放松 / 消星 (-1★)')}
                 </button>
               </div>
             )}
@@ -182,7 +213,7 @@ export const StatusTab: React.FC<Props> = ({
             {cores.buffs.map((b) => (
               <span key={b.id} className={`buff-chip ${b.kind}`} title={b.desc}>
                 {b.kind === 'buff' ? <Flame size={11} /> : b.kind === 'debuff' ? <AlertTriangle size={11} /> : null}
-                {b.label}
+                {localizeText(b.label, lang)}
               </span>
             ))}
           </div>
@@ -191,26 +222,36 @@ export const StatusTab: React.FC<Props> = ({
         {/* Core Rings Card */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">CORE HUD · 近 7/14 天状态</h3>
+            <h3 className="card-title">{t('CORE HUD · 7/14-DAY PULSE', 'CORE HUD · 近 7/14 天状态')}</h3>
             <span className="card-sub">{state.today}</span>
           </div>
           <div className="core-rings-row">
             <CoreRing
               value={cores.stamina.score}
               label="STAMINA"
-              sub={cores.stamina.avg_sleep_7d ? `睡 ${cores.stamina.avg_sleep_7d}h` : '待补睡眠'}
+              sub={
+                cores.stamina.avg_sleep_7d
+                  ? t(`Sleep ${cores.stamina.avg_sleep_7d}h`, `睡 ${cores.stamina.avg_sleep_7d}h`)
+                  : t('No sleep log', '待补睡眠')
+              }
               color="var(--good)"
             />
             <CoreRing
               value={Math.round(cores.stamina.workout_score)}
               label="WORKOUT"
-              sub={`7天 ${cores.stamina.workouts_7d}次/${cores.stamina.workout_mins_7d}m`}
+              sub={t(
+                `7d ${cores.stamina.workouts_7d}x / ${cores.stamina.workout_mins_7d}m`,
+                `7天 ${cores.stamina.workouts_7d}次/${cores.stamina.workout_mins_7d}m`
+              )}
               color="var(--primary)"
             />
             <CoreRing
               value={cores.freeroam.score}
               label="FREE ROAM"
-              sub={`14天 ${cores.freeroam.count_14d}次体验`}
+              sub={t(
+                `14d ${cores.freeroam.count_14d} leisure`,
+                `14天 ${cores.freeroam.count_14d}次体验`
+              )}
               color="var(--accent)"
             />
           </div>
@@ -218,42 +259,64 @@ export const StatusTab: React.FC<Props> = ({
 
           {cores.daily_habits && (
             <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2px 8px', marginBottom: 8 }}>
-                <span style={{ fontFamily: 'var(--font-display)', fontSize: 11.5, fontWeight: 800, letterSpacing: '0.06em', color: 'var(--ink-dim)' }}>
-                  DAILY VITALS · 今日喝水 / 起立 / 步数
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '2px 8px',
+                  marginBottom: 8,
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    letterSpacing: '0.06em',
+                    color: 'var(--ink-dim)',
+                  }}
+                >
+                  {t('DAILY VITALS · WATER / STAND / STEPS', 'DAILY VITALS · 今日喝水 / 起立 / 步数')}
                 </span>
-                <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>点一项更新 · 缺记录不扣分</span>
+                <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+                  {t('Tap to edit · No penalty for gaps', '点一项更新 · 缺记录不扣分')}
+                </span>
               </div>
               <div className="stack" style={{ gap: 6 }}>
                 {(
                   [
                     {
                       key: 'water' as const,
-                      label: '喝水',
+                      label: t('Water', '喝水'),
                       icon: <Droplets size={13} />,
                       stat: cores.daily_habits.water,
                       fmt: (v: number) => `${v} ml`,
                       tgt: `${cores.daily_habits.water.target} ml`,
-                      bumpLabel: '+1杯',
-                      bumpTitle: '喝一杯 (+250 ml)',
+                      bumpLabel: t('+1 Cup', '+1杯'),
+                      bumpTitle: t('Drink 1 cup (+250 ml)', '喝一杯 (+250 ml)'),
                     },
                     {
                       key: 'stand' as const,
-                      label: '起立',
+                      label: t('Stand', '起立'),
                       icon: <Activity size={13} />,
                       stat: cores.daily_habits.stand,
-                      fmt: (v: number) => `${v} 次`,
-                      tgt: `${cores.daily_habits.stand.target} 次`,
-                      bumpLabel: '+1次',
-                      bumpTitle: '起立一次 (+1 次)',
+                      fmt: (v: number) => (lang === 'en' ? `${v}x` : `${v} 次`),
+                      tgt: lang === 'en' ? `${cores.daily_habits.stand.target}x` : `${cores.daily_habits.stand.target} 次`,
+                      bumpLabel: t('+1x', '+1次'),
+                      bumpTitle: t('Log 1 stand break (+1)', '起立一次 (+1 次)'),
                     },
                     {
                       key: 'steps' as const,
-                      label: '步数',
+                      label: t('Steps', '步数'),
                       icon: <Footprints size={13} />,
                       stat: cores.daily_habits.steps,
-                      fmt: (v: number) => `${v.toLocaleString()} 步`,
-                      tgt: `${cores.daily_habits.steps.target.toLocaleString()} 步`,
+                      fmt: (v: number) => (lang === 'en' ? `${v.toLocaleString()}` : `${v.toLocaleString()} 步`),
+                      tgt:
+                        lang === 'en'
+                          ? `${cores.daily_habits.steps.target.toLocaleString()}`
+                          : `${cores.daily_habits.steps.target.toLocaleString()} 步`,
                       bumpLabel: null,
                       bumpTitle: null,
                     },
@@ -271,7 +334,10 @@ export const StatusTab: React.FC<Props> = ({
                         </span>
                         <span className="vital-val">
                           {item.stat.value != null ? item.fmt(item.stat.value) : '—'}
-                          <span className="vital-meta"> / {item.tgt} · 7天{item.stat.hits_7d}次</span>
+                          <span className="vital-meta">
+                            {' '}
+                            / {item.tgt} · {t(`7d ${item.stat.hits_7d} hit`, `7天${item.stat.hits_7d}次`)}
+                          </span>
                         </span>
                       </div>
                       <div className="bar-track" style={{ height: 4, marginTop: 6 }}>
@@ -311,35 +377,35 @@ export const StatusTab: React.FC<Props> = ({
         {/* Quick Actions Card */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">QUICK ACTIONS · 一键涨条</h3>
-            <span className="card-sub">写入即实时推送</span>
+            <h3 className="card-title">{t('QUICK ACTIONS · INSTANT XP', 'QUICK ACTIONS · 一键涨条')}</h3>
+            <span className="card-sub">{t('Real-time sync', '写入即实时推送')}</span>
           </div>
           <div className="quick-grid">
             <button className="quick-btn" onClick={() => onQuickPreset('workout')}>
-              <Dumbbell size={16} /> + 运动
+              <Dumbbell size={16} /> {t('+ Workout', '+ 运动')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('sleep')}>
-              <Moon size={16} /> + 睡眠
+              <Moon size={16} /> {t('+ Sleep', '+ 睡眠')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('body_measure')}>
-              <Scale size={16} /> + 体重
+              <Scale size={16} /> {t('+ Weight', '+ 体重')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('cooldown_saved')}>
-              <ShieldAlert size={16} /> + 24h刹车
+              <ShieldAlert size={16} /> {t('+ 24h Brake', '+ 24h刹车')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('freeroam_exp')}>
-              <Sparkles size={16} /> + 纯体验
+              <Sparkles size={16} /> {t('+ Leisure', '+ 纯体验')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('comms_impromptu')}>
-              <Mic size={16} /> + 汇报稳
+              <Mic size={16} /> {t('+ Comms Rep', '+ 汇报稳')}
             </button>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('bonds_moment')}>
-              <Heart size={13} /> + 关系互动
+              <Heart size={13} /> {t('+ Bonds', '+ 关系互动')}
             </button>
             <button className="btn btn-sm btn-accent" style={{ flex: 1 }} onClick={onOpenVivoImport}>
-              <Watch size={13} /> 导入 vivo GT2
+              <Watch size={13} /> {t('Import Wearable', '导入 vivo GT2')}
             </button>
           </div>
         </section>
@@ -350,8 +416,10 @@ export const StatusTab: React.FC<Props> = ({
         {/* Six-Axis Attributes */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">SIX-AXIS ATTRIBUTES · 六维角色属性</h3>
-            <span className="card-sub">点击任一属性查看透明公式与原始证据</span>
+            <h3 className="card-title">{t('SIX-AXIS ATTRIBUTES', 'SIX-AXIS ATTRIBUTES · 六维角色属性')}</h3>
+            <span className="card-sub">
+              {t('Click any bar for transparent formula & raw evidence', '点击任一属性查看透明公式与原始证据')}
+            </span>
           </div>
           <div className="stack" style={{ gap: 9 }}>
             {attributes.map((attr) => (
@@ -365,9 +433,9 @@ export const StatusTab: React.FC<Props> = ({
           {/* Active Missions Pulse */}
           <section className="hud-card">
             <div className="card-head">
-              <h3 className="card-title">ACTIVE MISSIONS · 主线推进</h3>
+              <h3 className="card-title">{t('ACTIVE MISSIONS', 'ACTIVE MISSIONS · 主线推进')}</h3>
               <button className="btn btn-sm" onClick={() => onGoTab('missions')}>
-                全部 <ArrowUpRight size={12} />
+                {t('All', '全部')} <ArrowUpRight size={12} />
               </button>
             </div>
             <div className="stack" style={{ gap: 10 }}>
@@ -384,11 +452,15 @@ export const StatusTab: React.FC<Props> = ({
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontWeight: 700, fontSize: 13 }}>{m.title}</span>
+                    <span style={{ fontWeight: 700, fontSize: 13 }}>{localizeText(m.title, lang)}</span>
                     {m.days_left !== null && (
                       <span className={`pill ${m.is_overdue || m.is_urgent ? 'pill-danger' : 'pill-gold'}`}>
                         <Clock size={10} />
-                        {m.days_left < 0 ? `逾期 ${-m.days_left}天` : m.days_left === 0 ? '今日DDL' : `剩 ${m.days_left}天`}
+                        {m.days_left < 0
+                          ? t(`${-m.days_left}d overdue`, `逾期 ${-m.days_left}天`)
+                          : m.days_left === 0
+                          ? t('Due today', '今日DDL')
+                          : t(`${m.days_left}d left`, `剩 ${m.days_left}天`)}
                       </span>
                     )}
                   </div>
@@ -414,39 +486,68 @@ export const StatusTab: React.FC<Props> = ({
           {/* Finance Pulse */}
           <section className="hud-card">
             <div className="card-head">
-              <h3 className="card-title">FINANCE PULSE · 财务护城河</h3>
+              <h3 className="card-title">{t('FINANCE PULSE', 'FINANCE PULSE · 财务护城河')}</h3>
               <button className="btn btn-sm" onClick={() => onGoTab('finance')}>
-                控制台 <ArrowUpRight size={12} />
+                {t('Console', '控制台')} <ArrowUpRight size={12} />
               </button>
             </div>
 
             <div className="grid-2-tight" style={{ marginBottom: 12 }}>
               <div style={{ padding: 10, borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', minWidth: 0 }}>
-                <div className="kpi-label">自由缓冲月数</div>
+                <div className="kpi-label">{t('Freedom Runway', '自由缓冲月数')}</div>
                 <div className="kpi-val" style={{ color: 'var(--good)', fontSize: 22 }}>
-                  {finance.runway.months.toFixed(1)} <span style={{ fontSize: 12 }}>月</span>
+                  {finance.runway.months.toFixed(1)}{' '}
+                  <span style={{ fontSize: 12 }}>{t('mo', '月')}</span>
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                  基准 ¥{finance.runway.monthly_essential_expense_cny.toLocaleString()}/月
-                  {!finance.runway.calibrated && ' (估)'}
+                  {t(
+                    `Base ¥${finance.runway.monthly_essential_expense_cny.toLocaleString()}/mo`,
+                    `基准 ¥${finance.runway.monthly_essential_expense_cny.toLocaleString()}/月`
+                  )}
+                  {!finance.runway.calibrated && t(' (est)', ' (估)')}
                 </div>
               </div>
 
               <div style={{ padding: 10, borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', minWidth: 0 }}>
-                <div className="kpi-label">总资产 ({finance.latest_date || '待录入'})</div>
+                <div className="kpi-label">
+                  {t(
+                    `Net Worth (${finance.latest_date || 'N/A'})`,
+                    `总资产 (${finance.latest_date || '待录入'})`
+                  )}
+                </div>
                 <div className="kpi-val" style={{ color: 'var(--primary)', fontSize: 20 }}>
-                  {privacy ? (finance.tier || 'MASKED') : fmtShortMoney(finance.total_assets, false)}
+                  {privacy ? finance.tier || 'MASKED' : fmtShortMoneyLang(finance.total_assets, false, lang)}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                  {finance.connected ? '双仓直连 personal-finance' : '未检测到财务仓'}
+                  {finance.connected
+                    ? t('Dual-repo synced', '双仓直连 personal-finance')
+                    : t('Finance repo not linked', '未检测到财务仓')}
                 </div>
               </div>
             </div>
 
             {/* Game Budget Blood Bar */}
-            <div style={{ padding: '10px 12px', borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', marginBottom: 6 }}>
-                <span style={{ fontSize: 12, fontWeight: 700 }}>本月游戏充值硬顶 ({gb.month})</span>
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius)',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '4px 8px',
+                  marginBottom: 6,
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 700 }}>
+                  {t(`Monthly Leisure Cap (${gb.month})`, `本月游戏充值硬顶 (${gb.month})`)}
+                </span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: gbColor, fontWeight: 800 }}>
                   {fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, false)}
                 </span>
@@ -454,18 +555,38 @@ export const StatusTab: React.FC<Props> = ({
               <div className="bar-track" style={{ height: 10 }}>
                 <div className="bar-fill" style={{ width: `${Math.min(100, gb.used_pct)}%`, background: gbColor }} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '3px 8px', fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>
-                <span>剩余可用 {fmtMoney(gb.remaining_cny, privacy)} ({Math.max(0, 100 - gb.used_pct).toFixed(0)}%)</span>
-                <span>24h 冷静已省 {fmtMoney(gb.cooldown_saved_total_cny, privacy)}</span>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '3px 8px',
+                  fontSize: 11,
+                  color: 'var(--ink-muted)',
+                  marginTop: 6,
+                }}
+              >
+                <span>
+                  {t(
+                    `Remaining ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`,
+                    `剩余可用 ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`
+                  )}
+                </span>
+                <span>
+                  {t(
+                    `24h brake saved ${fmtMoney(gb.cooldown_saved_total_cny, privacy)}`,
+                    `24h 冷静已省 ${fmtMoney(gb.cooldown_saved_total_cny, privacy)}`
+                  )}
+                </span>
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('game_topup')}>
-                记一笔游戏充值
+                {t('Log Leisure Spend', '记一笔游戏充值')}
               </button>
               <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('finance_dca')}>
-                + 记录一次定投
+                {t('+ Log Index DCA', '+ 记录一次定投')}
               </button>
             </div>
           </section>
@@ -474,9 +595,12 @@ export const StatusTab: React.FC<Props> = ({
         {/* Live Feed */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">LIVE FEED · 最近升级与动态证据流</h3>
+            <h3 className="card-title">{t('LIVE FEED · RECENT EVIDENCE', 'LIVE FEED · 最近升级与动态证据流')}</h3>
             <span className="card-sub">
-              累计 {profile.total_journals} 篇日记 · {profile.total_events} 条实时事件 · {profile.total_words.toLocaleString()} 字
+              {t(
+                `${profile.total_journals} journals · ${profile.total_events} events · ${profile.total_words.toLocaleString()} words`,
+                `累计 ${profile.total_journals} 篇日记 · ${profile.total_events} 条实时事件 · ${profile.total_words.toLocaleString()} 字`
+              )}
             </span>
           </div>
           <div className="stack" style={{ gap: 7 }}>
@@ -500,11 +624,19 @@ export const StatusTab: React.FC<Props> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                     <CheckCircle2 size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {item.title}
+                      <div
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 600,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {localizeText(item.title, lang)}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                        {item.date} · {item.source} {item.meta ? `· ${item.meta}` : ''}
+                        {item.date} · {item.source} {item.meta ? `· ${localizeText(item.meta, lang)}` : ''}
                       </div>
                     </div>
                   </div>

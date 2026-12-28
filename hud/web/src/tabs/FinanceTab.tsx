@@ -12,7 +12,8 @@ import {
   YAxis,
 } from 'recharts';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
-import { api, fmtMoney, fmtShortMoney } from '../api';
+import { api, fmtMoney } from '../api';
+import { FINANCE_CAT_EN, fmtShortMoneyLang, localizeText, useLang } from '../i18n';
 import { HudState } from '../types';
 
 const CANONICAL_CATS = ['银行存款', '支付宝', '微信', '现金', '理财', '基金', '股票', '其他'];
@@ -24,15 +25,14 @@ interface Props {
 }
 
 export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
+  const { lang, t } = useLang();
   const { finance, today } = state;
   const gb = finance.game_budget;
 
-  // Interactive Runway Simulator
   const [simExpense, setSimExpense] = useState<number>(finance.runway.monthly_essential_expense_cny);
   const simMonths = simExpense > 0 ? finance.defensive_liquid / simExpense : 0;
   const simStrictMonths = simExpense > 0 ? finance.strict_cash / simExpense : 0;
 
-  // Direct Append Forms
   const [formTab, setFormTab] = useState<'expense' | 'account' | 'invest'>('expense');
   const [fDate, setFDate] = useState(today);
   const [expCat, setExpCat] = useState('游戏充值');
@@ -63,6 +63,8 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
+  const catLabel = (c: string) => (lang === 'en' ? FINANCE_CAT_EN[c] || c : c);
+
   const saveRunwayExpense = async () => {
     setBusy(true);
     try {
@@ -71,7 +73,12 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
         monthly_essential_expense_calibrated: true,
       });
       onUpdated(res.state);
-      setMsg(`已校准月度必要支出为 ¥${simExpense.toLocaleString()}/月`);
+      setMsg(
+        t(
+          `Calibrated monthly essential baseline to ¥${simExpense.toLocaleString()}/mo`,
+          `已校准月度必要支出为 ¥${simExpense.toLocaleString()}/月`
+        )
+      );
     } catch (e: any) {
       setErr(e.message);
     } finally {
@@ -96,7 +103,12 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
           note: expNote.trim(),
         });
         onUpdated(res.state);
-        setMsg('已写入 personal-finance/data/expenses.csv 并同步更新游戏预算血条');
+        setMsg(
+          t(
+            'Appended to expenses.csv & synced monthly leisure budget bar',
+            '已写入 personal-finance/data/expenses.csv 并同步更新游戏预算血条'
+          )
+        );
         setExpItem('');
         setExpAmt('');
         setExpNote('');
@@ -112,7 +124,11 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
           note: accNote.trim(),
         });
         onUpdated(res.state);
-        setMsg(res.inserted ? '已追加到 personal-finance/data/accounts.csv 并重生成财务看板' : res.message || '跳过重复行');
+        setMsg(
+          res.inserted
+            ? t('Appended to accounts.csv & updated dashboard', '已追加到 personal-finance/data/accounts.csv 并重生成财务看板')
+            : res.message || t('Skipped duplicate row', '跳过重复行')
+        );
         if (res.inserted) {
           setAccBal('');
           setAccNote('');
@@ -129,10 +145,14 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
           currency: invCur,
           fx: parseFloat(invFx) || 1,
           is_dca: invDca,
-          note: invNote.trim() || (invDca ? '定投' : ''),
+          note: invNote.trim() || (invDca ? 'DCA' : ''),
         });
         onUpdated(res.state);
-        setMsg(res.inserted ? '已追加到 personal-finance/data/investments.csv 并实时联动看板' : res.message || '跳过重复行');
+        setMsg(
+          res.inserted
+            ? t('Appended to investments.csv & synced dashboard', '已追加到 personal-finance/data/investments.csv 并实时联动看板')
+            : res.message || t('Skipped duplicate row', '跳过重复行')
+        );
         if (res.inserted) {
           setInvVal('');
           setInvCost('');
@@ -140,13 +160,13 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
         }
       }
     } catch (ex: any) {
-      setErr(ex.message || '写入失败');
+      setErr(ex.message || t('Write failed', '写入失败'));
     } finally {
       setBusy(false);
     }
   };
 
-  const pnlColor = finance.total_pnl >= 0 ? '#E03131' : '#2F9E44';
+  const pnlColor = finance.total_pnl >= 0 ? (lang === 'en' ? 'var(--good)' : '#E03131') : lang === 'en' ? 'var(--danger)' : '#2F9E44';
   const gbColor = gb.status === 'danger' ? 'var(--danger)' : gb.status === 'warn' ? 'var(--gold)' : 'var(--good)';
 
   return (
@@ -154,42 +174,63 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
       {/* Top 4 KPI Tiles */}
       <div className="grid-4">
         <div className="hud-card">
-          <div className="kpi-label">总资产 ({finance.latest_date || '无快照'})</div>
+          <div className="kpi-label">
+            {t(`Net Worth (${finance.latest_date || 'N/A'})`, `总资产 (${finance.latest_date || '无快照'})`)}
+          </div>
           <div className="kpi-val" style={{ color: 'var(--primary)' }}>
             {privacy ? finance.tier || 'MASKED' : fmtMoney(finance.total_assets, false)}
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-            {finance.connected ? `已直连 personal-finance (${finance.snapshot_dates.length} 次快照)` : '未检测到 ../personal-finance'}
+            {finance.connected
+              ? t(
+                  `Connected to finance repo (${finance.snapshot_dates.length} snapshots)`,
+                  `已直连 personal-finance (${finance.snapshot_dates.length} 次快照)`
+                )
+              : t('Finance repo not connected', '未检测到 ../personal-finance')}
           </div>
         </div>
 
         <div className="hud-card">
-          <div className="kpi-label">防守流动性（现金 + T+0理财）</div>
+          <div className="kpi-label">
+            {t('Defensive Liquidity (Cash + T+0)', '防守流动性（现金 + T+0理财）')}
+          </div>
           <div className="kpi-val" style={{ color: 'var(--good)' }}>
             {fmtMoney(finance.defensive_liquid, privacy)}
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-            纯现金/活期 {fmtShortMoney(finance.strict_cash, privacy)}
+            {t('Strict cash', '纯现金/活期')} {fmtShortMoneyLang(finance.strict_cash, privacy, lang)}
           </div>
         </div>
 
         <div className="hud-card">
-          <div className="kpi-label">投资市值 / 累计盈亏</div>
+          <div className="kpi-label">{t('Investments / Total P&L', '投资市值 / 累计盈亏')}</div>
           <div className="kpi-val">{fmtMoney(finance.total_invest, privacy)}</div>
-          <div style={{ fontSize: 12, fontWeight: 700, color: pnlColor, marginTop: 4, fontFamily: 'var(--font-mono)' }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 700,
+              color: pnlColor,
+              marginTop: 4,
+              fontFamily: 'var(--font-mono)',
+            }}
+          >
             {privacy
               ? `${finance.total_pnl_pct >= 0 ? '+' : ''}${finance.total_pnl_pct}%`
-              : `${finance.total_pnl >= 0 ? '+' : ''}${fmtMoney(finance.total_pnl, false)} (${finance.total_pnl_pct >= 0 ? '+' : ''}${finance.total_pnl_pct}%)`}
+              : `${finance.total_pnl >= 0 ? '+' : ''}${fmtMoney(finance.total_pnl, false)} (${
+                  finance.total_pnl_pct >= 0 ? '+' : ''
+                }${finance.total_pnl_pct}%)`}
           </div>
         </div>
 
         <div className="hud-card">
-          <div className="kpi-label">自由缓冲月数（不上班可撑）</div>
+          <div className="kpi-label">
+            {t('Freedom Runway (Zero-Income Buffer)', '自由缓冲月数（不上班可撑）')}
+          </div>
           <div className="kpi-val" style={{ color: 'var(--gold)' }}>
-            {simMonths.toFixed(1)} <span style={{ fontSize: 14 }}>个月</span>
+            {simMonths.toFixed(1)} <span style={{ fontSize: 14 }}>{t('months', '个月')}</span>
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-            纯现金口径 {simStrictMonths.toFixed(1)} 个月
+            {t(`Strict cash: ${simStrictMonths.toFixed(1)} months`, `纯现金口径 ${simStrictMonths.toFixed(1)} 个月`)}
           </div>
         </div>
       </div>
@@ -198,16 +239,33 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
       <div className="grid-2">
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">RUNWAY SIMULATOR · 自由底气模拟器</h3>
-            <span className="pill pill-gold">{finance.runway.calibrated ? '已校准' : '待校准估算'}</span>
+            <h3 className="card-title">{t('RUNWAY SIMULATOR', 'RUNWAY SIMULATOR · 自由底气模拟器')}</h3>
+            <span className="pill pill-gold">
+              {finance.runway.calibrated ? t('Calibrated', '已校准') : t('Estimated', '待校准估算')}
+            </span>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--ink-dim)', marginBottom: 10 }}>
-            把裁员或裸辞焦虑变成具体数字：防守流动资产 ÷ 月度必要生活支出。拖动下方滑块实时测算：
+            {t(
+              'Turn vague career anxiety into concrete numbers: Defensive Liquidity ÷ Monthly Essential Burn. Drag to simulate:',
+              '把裁员或裸辞焦虑变成具体数字：防守流动资产 ÷ 月度必要生活支出。拖动下方滑块实时测算：'
+            )}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', marginBottom: 6 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 700 }}>假设月度必要支出</span>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '4px 8px',
+              marginBottom: 6,
+            }}
+          >
+            <span style={{ fontSize: 12.5, fontWeight: 700 }}>{t('Monthly Essential Burn', '假设月度必要支出')}</span>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 800, color: 'var(--primary)' }}>
-              ¥{simExpense.toLocaleString()} / 月 → 可撑 {simMonths.toFixed(1)} 个月
+              {t(
+                `¥${simExpense.toLocaleString()}/mo → ${simMonths.toFixed(1)} months`,
+                `¥${simExpense.toLocaleString()} / 月 → 可撑 ${simMonths.toFixed(1)} 个月`
+              )}
             </span>
           </div>
           <input
@@ -219,35 +277,84 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
             onChange={(e) => setSimExpense(Number(e.target.value))}
             style={{ width: '100%', accentColor: 'var(--primary)' }}
           />
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-            <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>范围 ¥1,500 ~ ¥15,000</span>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginTop: 10,
+            }}
+          >
+            <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+              {t('Range ¥1,500 – ¥15,000', '范围 ¥1,500 ~ ¥15,000')}
+            </span>
             <button className="btn btn-primary btn-sm" disabled={busy} onClick={saveRunwayExpense}>
-              保存为我的基准月支出
+              {t('Save Monthly Baseline', '保存为我的基准月支出')}
             </button>
           </div>
         </section>
 
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">FOUR GATES · 本月游戏充值血条 ({gb.month})</h3>
-            <span className={`pill ${gb.status === 'danger' ? 'pill-danger' : gb.status === 'warn' ? 'pill-gold' : 'pill-good'}`}>
-              已用 {gb.used_pct}%
+            <h3 className="card-title">
+              {t(`FOUR GATES · LEISURE HARD CAP (${gb.month})`, `FOUR GATES · 本月游戏充值血条 (${gb.month})`)}
+            </h3>
+            <span
+              className={`pill ${
+                gb.status === 'danger' ? 'pill-danger' : gb.status === 'warn' ? 'pill-gold' : 'pill-good'
+              }`}
+            >
+              {t(`${gb.used_pct}% used`, `已用 ${gb.used_pct}%`)}
             </span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 13.5, fontWeight: 800, marginBottom: 8 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '4px 8px',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 13.5,
+              fontWeight: 800,
+              marginBottom: 8,
+            }}
+          >
             <span style={{ color: gbColor }}>{fmtMoney(gb.spent_cny, privacy)}</span>
-            <span style={{ color: 'var(--ink-muted)' }}>硬顶 ¥{gb.cap_cny.toLocaleString()} / 月（不滚存）</span>
+            <span style={{ color: 'var(--ink-muted)' }}>
+              {t(`Hard Cap ¥${gb.cap_cny.toLocaleString()}/mo (No rollover)`, `硬顶 ¥${gb.cap_cny.toLocaleString()} / 月（不滚存）`)}
+            </span>
           </div>
           <div className="bar-track" style={{ height: 14 }}>
             <div className="bar-fill" style={{ width: `${Math.min(100, gb.used_pct)}%`, background: gbColor }} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 8px', fontSize: 12, color: 'var(--ink-dim)', marginTop: 10 }}>
-            <span>本月剩余额度：{fmtMoney(gb.remaining_cny, privacy)}</span>
-            <span>24h 冷静期累计省下：{fmtMoney(gb.cooldown_saved_total_cny, privacy)}（{gb.cooldown_count} 次）</span>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '4px 8px',
+              fontSize: 12,
+              color: 'var(--ink-dim)',
+              marginTop: 10,
+            }}
+          >
+            <span>{t(`Remaining: ${fmtMoney(gb.remaining_cny, privacy)}`, `本月剩余额度：${fmtMoney(gb.remaining_cny, privacy)}`)}</span>
+            <span>
+              {t(
+                `24h cooling-off saved: ${fmtMoney(gb.cooldown_saved_total_cny, privacy)} (${gb.cooldown_count}x)`,
+                `24h 冷静期累计省下：${fmtMoney(gb.cooldown_saved_total_cny, privacy)}（${gb.cooldown_count} 次）`
+              )}
+            </span>
           </div>
           {gb.entries.length > 0 && (
             <div style={{ marginTop: 10, fontSize: 12, color: 'var(--ink-muted)' }}>
-              最近流水：{gb.entries.slice(0, 3).map((x) => `${x.date} ${x.item} ${fmtMoney(x.amount_cny, privacy)}`).join(' · ')}
+              {t('Recent:', '最近流水：')}{' '}
+              {gb.entries
+                .slice(0, 3)
+                .map((x) => `${x.date} ${localizeText(x.item, lang)} ${fmtMoney(x.amount_cny, privacy)}`)
+                .join(' · ')}
             </div>
           )}
         </section>
@@ -257,17 +364,17 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
       <div className="grid-2">
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">ALLOCATION · 资产结构分布</h3>
-            <span className="card-sub">与 personal-finance 口径 100% 一致</span>
+            <h3 className="card-title">{t('ALLOCATION · ASSET MIX', 'ALLOCATION · 资产结构分布')}</h3>
+            <span className="card-sub">{t('100% synced with finance CSVs', '与 personal-finance 口径 100% 一致')}</span>
           </div>
           <div className="alloc-grid">
             <div style={{ width: '100%', height: 220 }}>
               <ResponsiveContainer>
                 <PieChart>
                   <Pie
-                    data={finance.allocation.filter((x) => x.value > 0)}
+                    data={finance.allocation.filter((x) => x.value > 0).map((x) => ({ ...x, label: catLabel(x.category) }))}
                     dataKey="value"
-                    nameKey="category"
+                    nameKey="label"
                     innerRadius={55}
                     outerRadius={86}
                     paddingAngle={2}
@@ -281,21 +388,28 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
                   </Pie>
                   <Tooltip
                     formatter={(v: any) => (privacy ? '¥ ••••••' : fmtMoney(Number(v), false))}
-                    contentStyle={{ background: 'var(--bg-elev)', border: '1px solid var(--border-strong)', color: 'var(--ink)' }}
+                    contentStyle={{
+                      background: 'var(--bg-elev)',
+                      border: '1px solid var(--border-strong)',
+                      color: 'var(--ink)',
+                    }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             </div>
             <div className="stack" style={{ gap: 6 }}>
               {finance.allocation.map((a) => (
-                <div key={a.category} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5 }}>
+                <div
+                  key={a.category}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5 }}
+                >
                   <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                     <span style={{ width: 10, height: 10, borderRadius: 2, background: a.color }} />
-                    {a.category}
+                    {catLabel(a.category)}
                   </span>
                   <span style={{ fontFamily: 'var(--font-mono)' }}>
                     <strong>{a.pct === 0 && a.value > 0 ? '<0.1%' : `${a.pct}%`}</strong>{' '}
-                    <span style={{ color: 'var(--ink-muted)' }}>{fmtShortMoney(a.value, privacy)}</span>
+                    <span style={{ color: 'var(--ink-muted)' }}>{fmtShortMoneyLang(a.value, privacy, lang)}</span>
                   </span>
                 </div>
               ))}
@@ -305,12 +419,17 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
 
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">NET WORTH TREND · 总资产快照走势</h3>
-            <span className="card-sub">按账户前向填充，分批上传不掉数</span>
+            <h3 className="card-title">{t('NET WORTH TREND', 'NET WORTH TREND · 总资产快照走势')}</h3>
+            <span className="card-sub">
+              {t('Forward-filled per account · zero drop-offs', '按账户前向填充，分批上传不掉数')}
+            </span>
           </div>
           {finance.trend.length <= 1 ? (
             <div className="muted-gap">
-              目前有 {finance.trend.length} 个快照日（{finance.latest_date || '无'}）。通过下方表单或在 personal-finance 追加下一次月度快照后，这里会自动绘出总资产 / 现金 / 投资三线走势。
+              {t(
+                `Currently ${finance.trend.length} snapshot (${finance.latest_date || 'none'}). Append your next monthly snapshot below to render the trend curve.`,
+                `目前有 ${finance.trend.length} 个快照日（${finance.latest_date || '无'}）。通过下方表单或在 personal-finance 追加下一次月度快照后，这里会自动绘出走势。`
+              )}
             </div>
           ) : (
             <div style={{ width: '100%', height: 220 }}>
@@ -323,8 +442,24 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
                     formatter={(v: any) => (privacy ? '¥ ••••••' : fmtMoney(Number(v), false))}
                     contentStyle={{ background: 'var(--bg-elev)', border: '1px solid var(--border-strong)' }}
                   />
-                  <Area type="monotone" dataKey="total" name="总资产" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.22} strokeWidth={2.5} />
-                  <Area type="monotone" dataKey="invest" name="投资" stroke="var(--accent)" fill="var(--accent)" fillOpacity={0.14} strokeWidth={2} />
+                  <Area
+                    type="monotone"
+                    dataKey="total"
+                    name={t('Net Worth', '总资产')}
+                    stroke="var(--primary)"
+                    fill="var(--primary)"
+                    fillOpacity={0.22}
+                    strokeWidth={2.5}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="invest"
+                    name={t('Investments', '投资')}
+                    stroke="var(--accent)"
+                    fill="var(--accent)"
+                    fillOpacity={0.14}
+                    strokeWidth={2}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -341,19 +476,33 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
               fontSize: 12,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', marginBottom: 4 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '4px 8px',
+                marginBottom: 4,
+              }}
+            >
               <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
                 {finance.discipline.non_index_count === 0 ? (
                   <CheckCircle2 size={14} style={{ color: 'var(--good)' }} />
                 ) : (
                   <ShieldAlert size={14} style={{ color: 'var(--gold)' }} />
                 )}
-                投资纪律核验（只买美股宽基 · 定投不择时）
+                {t('Investment Discipline Audit (Broad Index · DCA)', '投资纪律核验（只买美股宽基 · 定投不择时）')}
               </span>
-              <span className="pill pill-primary">美股宽基占投资 {finance.discipline.us_index_pct_of_invest}%</span>
+              <span className="pill pill-primary">
+                {t(`Index Share ${finance.discipline.us_index_pct_of_invest}%`, `美股宽基占投资 ${finance.discipline.us_index_pct_of_invest}%`)}
+              </span>
             </div>
             <div style={{ color: 'var(--ink-dim)' }}>
-              美股宽基市值 {fmtShortMoney(finance.discipline.us_index_cny, privacy)} · 非宽基/历史留存标的 {finance.discipline.non_index_count} 只 · 已记定投 {finance.discipline.dca_count} 次
+              {t(
+                `Broad index ${fmtShortMoneyLang(finance.discipline.us_index_cny, privacy, lang)} · Non-index holdings ${finance.discipline.non_index_count} · DCA logged ${finance.discipline.dca_count}x`,
+                `美股宽基市值 ${fmtShortMoneyLang(finance.discipline.us_index_cny, privacy, lang)} · 非宽基/历史留存标的 ${finance.discipline.non_index_count} 只 · 已记定投 ${finance.discipline.dca_count} 次`
+              )}
             </div>
           </div>
         </section>
@@ -363,20 +512,34 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
       <section className="hud-card">
         <div className="card-head">
           <div>
-            <h3 className="card-title">DUAL-REPO SYNC · 直接记账写入 personal-finance</h3>
+            <h3 className="card-title">
+              {t('DUAL-REPO SYNC · APPEND TO FINANCE REPO', 'DUAL-REPO SYNC · 直接记账写入 personal-finance')}
+            </h3>
             <div className="card-sub">
-              遵守 personal-finance/AGENTS.md 红线（只追加、原币+fx、幂等查重、自动重生成 README 与 SVG 图表，并实时刷新本看板）
+              {t(
+                'Append-only CSV with native currency + fx, idempotent deduplication, and zero raw amounts committed to your main life repo.',
+                '遵守只追加、原币+fx、幂等查重红线，并实时刷新本看板，绝不将财务明文写入主仓。'
+              )}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button className={`btn btn-sm ${formTab === 'expense' ? 'btn-primary' : ''}`} onClick={() => setFormTab('expense')}>
-              + 游戏充值 / 支出
+            <button
+              className={`btn btn-sm ${formTab === 'expense' ? 'btn-primary' : ''}`}
+              onClick={() => setFormTab('expense')}
+            >
+              {t('+ Leisure / Expense', '+ 游戏充值 / 支出')}
             </button>
-            <button className={`btn btn-sm ${formTab === 'account' ? 'btn-primary' : ''}`} onClick={() => setFormTab('account')}>
-              + 追加现金账户
+            <button
+              className={`btn btn-sm ${formTab === 'account' ? 'btn-primary' : ''}`}
+              onClick={() => setFormTab('account')}
+            >
+              {t('+ Cash Account', '+ 追加现金账户')}
             </button>
-            <button className={`btn btn-sm ${formTab === 'invest' ? 'btn-primary' : ''}`} onClick={() => setFormTab('invest')}>
-              + 追加投资持仓
+            <button
+              className={`btn btn-sm ${formTab === 'invest' ? 'btn-primary' : ''}`}
+              onClick={() => setFormTab('invest')}
+            >
+              {t('+ Investment', '+ 追加投资持仓')}
             </button>
           </div>
         </div>
@@ -385,24 +548,38 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
           {formTab === 'expense' && (
             <div className="grid-4">
               <div>
-                <label className="field-label">日期</label>
+                <label className="field-label">{t('Date', '日期')}</label>
                 <input className="input" type="date" value={fDate} onChange={(e) => setFDate(e.target.value)} required />
               </div>
               <div>
-                <label className="field-label">类别</label>
+                <label className="field-label">{t('Category', '类别')}</label>
                 <select className="select" value={expCat} onChange={(e) => setExpCat(e.target.value)}>
-                  <option value="游戏充值">游戏充值（计入1000元硬顶）</option>
-                  <option value="日常消费">日常消费</option>
-                  <option value="体验与放松">体验与放松</option>
+                  <option value="游戏充值">{t('Gaming / Leisure (Counts toward cap)', '游戏充值（计入1000元硬顶）')}</option>
+                  <option value="日常消费">{t('Daily Living', '日常消费')}</option>
+                  <option value="体验与放松">{t('Pure Experience', '体验与放松')}</option>
                 </select>
               </div>
               <div>
-                <label className="field-label">项目名</label>
-                <input className="input" value={expItem} onChange={(e) => setExpItem(e.target.value)} placeholder="如：游戏月卡 / 买断制游戏" required />
+                <label className="field-label">{t('Item', '项目名')}</label>
+                <input
+                  className="input"
+                  value={expItem}
+                  onChange={(e) => setExpItem(e.target.value)}
+                  placeholder={t('e.g., Indie Game / Monthly Pass', '如：游戏月卡 / 买断制游戏')}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">金额 (CNY)</label>
-                <input className="input" type="number" step="0.01" value={expAmt} onChange={(e) => setExpAmt(e.target.value)} placeholder="68" required />
+                <label className="field-label">{t('Amount (CNY)', '金额 (CNY)')}</label>
+                <input
+                  className="input"
+                  type="number"
+                  step="0.01"
+                  value={expAmt}
+                  onChange={(e) => setExpAmt(e.target.value)}
+                  placeholder="68"
+                  required
+                />
               </div>
             </div>
           )}
@@ -410,44 +587,84 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
           {formTab === 'account' && (
             <div className="grid-4">
               <div>
-                <label className="field-label">快照日期</label>
+                <label className="field-label">{t('Snapshot Date', '快照日期')}</label>
                 <input className="input" type="date" value={fDate} onChange={(e) => setFDate(e.target.value)} required />
               </div>
               <div>
-                <label className="field-label">类别 (8类规范)</label>
+                <label className="field-label">{t('Category', '类别 (8类规范)')}</label>
                 <select className="select" value={accCat} onChange={(e) => setAccCat(e.target.value)}>
                   {CANONICAL_CATS.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {catLabel(c)}
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="field-label">机构</label>
-                <input className="input" value={accInst} onChange={(e) => setAccInst(e.target.value)} placeholder="招商银行 / 支付宝" required />
+                <label className="field-label">{t('Institution', '机构')}</label>
+                <input
+                  className="input"
+                  value={accInst}
+                  onChange={(e) => setAccInst(e.target.value)}
+                  placeholder={t('Bank / Wallet', '招商银行 / 支付宝')}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">账户名（仅尾号）</label>
-                <input className="input" value={accName} onChange={(e) => setAccName(e.target.value)} placeholder="储蓄卡 6688 / 余额宝" required />
+                <label className="field-label">{t('Account (last 4 only)', '账户名（仅尾号）')}</label>
+                <input
+                  className="input"
+                  value={accName}
+                  onChange={(e) => setAccName(e.target.value)}
+                  placeholder={t('Checking 0001', '储蓄卡 6688 / 余额宝')}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">原币余额</label>
-                <input className="input" type="number" step="0.01" value={accBal} onChange={(e) => setAccBal(e.target.value)} required />
+                <label className="field-label">{t('Balance', '原币余额')}</label>
+                <input
+                  className="input"
+                  type="number"
+                  step="0.01"
+                  value={accBal}
+                  onChange={(e) => setAccBal(e.target.value)}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">币种</label>
-                <select className="select" value={accCur} onChange={(e) => { setAccCur(e.target.value); setAccFx(e.target.value === 'USD' ? '6.72' : e.target.value === 'HKD' ? '0.86' : '1'); }}>
+                <label className="field-label">{t('Currency', '币种')}</label>
+                <select
+                  className="select"
+                  value={accCur}
+                  onChange={(e) => {
+                    setAccCur(e.target.value);
+                    setAccFx(e.target.value === 'USD' ? '6.72' : e.target.value === 'HKD' ? '0.86' : '1');
+                  }}
+                >
                   <option value="CNY">CNY</option>
                   <option value="USD">USD</option>
                   <option value="HKD">HKD</option>
                 </select>
               </div>
               <div>
-                <label className="field-label">汇率 fx (1外币=?人民币)</label>
-                <input className="input" type="number" step="0.0001" value={accFx} onChange={(e) => setAccFx(e.target.value)} required />
+                <label className="field-label">{t('FX Rate', '汇率 fx')}</label>
+                <input
+                  className="input"
+                  type="number"
+                  step="0.0001"
+                  value={accFx}
+                  onChange={(e) => setAccFx(e.target.value)}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">备注</label>
-                <input className="input" value={accNote} onChange={(e) => setAccNote(e.target.value)} placeholder="选填" />
+                <label className="field-label">{t('Note', '备注')}</label>
+                <input
+                  className="input"
+                  value={accNote}
+                  onChange={(e) => setAccNote(e.target.value)}
+                  placeholder={t('Optional', '选填')}
+                />
               </div>
             </div>
           )}
@@ -455,41 +672,78 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
           {formTab === 'invest' && (
             <div className="grid-4">
               <div>
-                <label className="field-label">快照日期</label>
+                <label className="field-label">{t('Snapshot Date', '快照日期')}</label>
                 <input className="input" type="date" value={fDate} onChange={(e) => setFDate(e.target.value)} required />
               </div>
               <div>
-                <label className="field-label">类别</label>
+                <label className="field-label">{t('Category', '类别')}</label>
                 <select className="select" value={invCat} onChange={(e) => setInvCat(e.target.value)}>
-                  <option value="基金">基金</option>
-                  <option value="股票">股票</option>
-                  <option value="理财">理财</option>
+                  <option value="基金">{catLabel('基金')}</option>
+                  <option value="股票">{catLabel('股票')}</option>
+                  <option value="理财">{catLabel('理财')}</option>
                 </select>
               </div>
               <div>
-                <label className="field-label">渠道 / 券商</label>
-                <input className="input" value={invInst} onChange={(e) => setInvInst(e.target.value)} placeholder="支付宝 / 平安证券" required />
+                <label className="field-label">{t('Broker', '渠道 / 券商')}</label>
+                <input
+                  className="input"
+                  value={invInst}
+                  onChange={(e) => setInvInst(e.target.value)}
+                  placeholder={t('Demo Broker', '支付宝 / 券商')}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">标的名称</label>
-                <input className="input" value={invName} onChange={(e) => setInvName(e.target.value)} placeholder="纳斯达克100 ETF / QQQ" required />
+                <label className="field-label">{t('Holding Name', '标的名称')}</label>
+                <input
+                  className="input"
+                  value={invName}
+                  onChange={(e) => setInvName(e.target.value)}
+                  placeholder={t('Nasdaq-100 ETF / QQQ', '纳斯达克100 ETF / QQQ')}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">代码（选填）</label>
-                <input className="input" value={invCode} onChange={(e) => setInvCode(e.target.value)} placeholder="QQQ / 513100" />
+                <label className="field-label">{t('Ticker (optional)', '代码（选填）')}</label>
+                <input
+                  className="input"
+                  value={invCode}
+                  onChange={(e) => setInvCode(e.target.value)}
+                  placeholder="QQQ / VOO"
+                />
               </div>
               <div>
-                <label className="field-label">原币市值</label>
-                <input className="input" type="number" step="0.01" value={invVal} onChange={(e) => setInvVal(e.target.value)} required />
+                <label className="field-label">{t('Market Value', '原币市值')}</label>
+                <input
+                  className="input"
+                  type="number"
+                  step="0.01"
+                  value={invVal}
+                  onChange={(e) => setInvVal(e.target.value)}
+                  required
+                />
               </div>
               <div>
-                <label className="field-label">原币总成本（可选）</label>
-                <input className="input" type="number" step="0.01" value={invCost} onChange={(e) => setInvCost(e.target.value)} placeholder="市值 - 持有收益" />
+                <label className="field-label">{t('Cost Basis (optional)', '原币总成本（可选）')}</label>
+                <input
+                  className="input"
+                  type="number"
+                  step="0.01"
+                  value={invCost}
+                  onChange={(e) => setInvCost(e.target.value)}
+                />
               </div>
               <div className="form-grid">
                 <div>
-                  <label className="field-label">币种</label>
-                  <select className="select" value={invCur} onChange={(e) => { setInvCur(e.target.value); setInvFx(e.target.value === 'USD' ? '6.72' : e.target.value === 'HKD' ? '0.86' : '1'); }}>
+                  <label className="field-label">{t('Currency', '币种')}</label>
+                  <select
+                    className="select"
+                    value={invCur}
+                    onChange={(e) => {
+                      setInvCur(e.target.value);
+                      setInvFx(e.target.value === 'USD' ? '6.72' : e.target.value === 'HKD' ? '0.86' : '1');
+                    }}
+                  >
                     <option value="CNY">CNY</option>
                     <option value="USD">USD</option>
                     <option value="HKD">HKD</option>
@@ -497,25 +751,42 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
                 </div>
                 <div>
                   <label className="field-label">fx</label>
-                  <input className="input" type="number" step="0.0001" value={invFx} onChange={(e) => setInvFx(e.target.value)} />
+                  <input
+                    className="input"
+                    type="number"
+                    step="0.0001"
+                    value={invFx}
+                    onChange={(e) => setInvFx(e.target.value)}
+                  />
                 </div>
               </div>
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
             {formTab === 'invest' ? (
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: 'pointer' }}>
                 <input type="checkbox" checked={invDca} onChange={(e) => setInvDca(e.target.checked)} />
-                同时记为一次「按纪律定投」（Discipline +25 XP）
+                {t('Also record as Disciplined DCA (Discipline +25 XP)', '同时记为一次「按纪律定投」（Discipline +25 XP）')}
               </label>
             ) : (
               <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-                所有改动直接写回同级私有仓 personal-finance，不将金额明文写入 my-life git 历史
+                {t(
+                  'Writes strictly to your separate private finance repo — never exposes raw balances in your main life repo.',
+                  '所有改动直接写回独立私有财务仓，不将金额明文写入主仓 git 历史'
+                )}
               </span>
             )}
             <button className="btn btn-primary btn-sm" type="submit" disabled={busy}>
-              {busy ? '写入并重算中...' : '追加写入并实时更新'}
+              {busy ? t('Saving...', '写入并重算中...') : t('Append & Sync Live', '追加写入并实时更新')}
             </button>
           </div>
           {msg && <div style={{ color: 'var(--good)', fontSize: 12.5, fontWeight: 600 }}>{msg}</div>}
@@ -527,17 +798,19 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
       <div className="grid-2">
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">TOP HOLDINGS · 投资持仓明细</h3>
-            <span className="card-sub">共 {finance.top_holdings.length} 项</span>
+            <h3 className="card-title">{t('TOP HOLDINGS', 'TOP HOLDINGS · 投资持仓明细')}</h3>
+            <span className="card-sub">
+              {t(`${finance.top_holdings.length} positions`, `共 ${finance.top_holdings.length} 项`)}
+            </span>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="table-clean">
               <thead>
                 <tr>
-                  <th>标的</th>
-                  <th>渠道</th>
-                  <th>折人民币</th>
-                  <th>盈亏</th>
+                  <th>{t('Holding', '标的')}</th>
+                  <th>{t('Broker', '渠道')}</th>
+                  <th>{t('Value (CNY)', '折人民币')}</th>
+                  <th>{t('P&L', '盈亏')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -545,19 +818,29 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
                   <tr key={i}>
                     <td>
                       <div style={{ fontWeight: 600 }}>
-                        {h.name} {h.is_us_index && <span className="pill pill-primary">美股宽基</span>}
+                        {localizeText(h.name, lang)}{' '}
+                        {h.is_us_index && <span className="pill pill-primary">{t('US Index', '美股宽基')}</span>}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                        {h.code || h.category} · {h.currency}
+                        {h.code || catLabel(h.category)} · {h.currency}
                       </div>
                     </td>
-                    <td style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{h.institution}</td>
+                    <td style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{localizeText(h.institution, lang)}</td>
                     <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{fmtMoney(h.value, privacy)}</td>
                     <td
                       style={{
                         fontFamily: 'var(--font-mono)',
                         fontWeight: 700,
-                        color: h.pnl == null ? 'var(--ink-muted)' : h.pnl >= 0 ? '#E03131' : '#2F9E44',
+                        color:
+                          h.pnl == null
+                            ? 'var(--ink-muted)'
+                            : h.pnl >= 0
+                            ? lang === 'en'
+                              ? 'var(--good)'
+                              : '#E03131'
+                            : lang === 'en'
+                            ? 'var(--danger)'
+                            : '#2F9E44',
                       }}
                     >
                       {h.pnl_pct == null ? '—' : `${h.pnl_pct >= 0 ? '+' : ''}${h.pnl_pct}%`}
@@ -571,17 +854,19 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
 
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">ACCOUNTS · 现金与活期账户</h3>
-            <span className="card-sub">共 {finance.accounts.length} 个账户</span>
+            <h3 className="card-title">{t('ACCOUNTS · CASH & LIQUID', 'ACCOUNTS · 现金与活期账户')}</h3>
+            <span className="card-sub">
+              {t(`${finance.accounts.length} accounts`, `共 ${finance.accounts.length} 个账户`)}
+            </span>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="table-clean">
               <thead>
                 <tr>
-                  <th>机构 / 账户</th>
-                  <th>类别</th>
-                  <th>日期</th>
-                  <th>折人民币</th>
+                  <th>{t('Institution / Account', '机构 / 账户')}</th>
+                  <th>{t('Category', '类别')}</th>
+                  <th>{t('Date', '日期')}</th>
+                  <th>{t('Value (CNY)', '折人民币')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -589,12 +874,14 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
                   <tr key={i}>
                     <td>
                       <div style={{ fontWeight: 600 }}>
-                        {a.institution} · {a.name}
+                        {localizeText(a.institution, lang)} · {localizeText(a.name, lang)}
                       </div>
-                      {a.note && <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{a.note}</div>}
+                      {a.note && (
+                        <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{localizeText(a.note, lang)}</div>
+                      )}
                     </td>
                     <td>
-                      <span className="pill pill-muted">{a.category}</span>
+                      <span className="pill pill-muted">{catLabel(a.category)}</span>
                     </td>
                     <td style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5 }}>{a.date}</td>
                     <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{fmtMoney(a.value, privacy)}</td>

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en" data-style="vice" data-mode="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090710" />
+    <title>VICE LIFE HUD — Local-First, Git-Backed, AI-Native Life OS</title>
+    <meta
+      name="description"
+      content="A local-first, Git-backed, AI-native real-time Life Console & gamified Personal OS template with dual-repo finance privacy, 6 visual themes, and 49 live VICE FM global radio stations."
+    />
+    <meta property="og:title" content="VICE LIFE HUD — Local-First, Git-Backed, AI-Native Life OS" />
+    <meta
+      property="og:description"
+      content="Zero database. Anti-burnout RPG gamification. Dual-repo finance privacy. 49 live VICE FM stations. Try the interactive sandbox in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://caseclose.github.io/vice-life-hud/" />
+    <meta property="og:image" content="https://caseclose.github.io/vice-life-hud/screenshots/en/desktop-vice-dark.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+    <!-- Top Navigation -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="VICE LIFE HUD Home">
+          <span class="brand-badge">VICE LIFE</span>
+          <span class="brand-sub">HUD</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary">
+          <a href="#showcase" data-i18n="nav_preview">Preview</a>
+          <a href="#features" data-i18n="nav_features">Features</a>
+          <a href="#radio" data-i18n="nav_radio">VICE FM</a>
+          <a href="#architecture" data-i18n="nav_arch">Architecture</a>
+          <a href="#quickstart" data-i18n="nav_start">Quick Start</a>
+        </nav>
+
+        <div class="header-controls">
+          <div class="seg-switch" role="group" aria-label="Visual Theme">
+            <button type="button" data-theme-btn="vice" class="active">Vice</button>
+            <button type="button" data-theme-btn="tactical">HUD</button>
+            <button type="button" data-theme-btn="archive" data-i18n="theme_study">Study</button>
+          </div>
+
+          <button type="button" id="modeToggle" class="icon-btn" title="Toggle Dark / Light mode" aria-label="Toggle color mode">
+            <span id="modeIcon">☀</span>
+          </button>
+
+          <button type="button" id="langToggle" class="lang-btn" aria-label="Switch Language">
+            <span class="lang-code">中文</span>
+          </button>
+
+          <a
+            href="./demo/?lang=en"
+            class="btn btn-primary btn-sm demo-link"
+            data-i18n="cta_try_short"
+          >
+            ▶ Live Demo
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero container">
+        <div class="hero-kicker">
+          <span class="live-dot"></span>
+          <span data-i18n="hero_kicker">OPEN SOURCE · MIT LICENSE · ZERO DATABASE · EN / 中文</span>
+        </div>
+
+        <h1 class="hero-title" data-i18n-html="hero_title">
+          Your Life OS in <span class="grad-text">Plain-Text Git</span>.<br />
+          Played Like a Real-Time HUD.
+        </h1>
+
+        <p class="hero-desc" data-i18n="hero_desc">
+          Local-first, AI-agent native personal console powered by Markdown journals, append-only JSONL events, and an isolated private finance repo. Built for sustainable compounding — never streak anxiety.
+        </p>
+
+        <div class="hero-actions">
+          <a href="./demo/?lang=en" class="btn btn-primary btn-lg demo-link">
+            <span aria-hidden="true">▶</span>
+            <span data-i18n="cta_sandbox">Launch Live Interactive Sandbox</span>
+          </a>
+          <a
+            href="https://github.com/caseclose/vice-life-hud"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-outline btn-lg"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+              />
+            </svg>
+            <span data-i18n="cta_github">View on GitHub</span>
+          </a>
+        </div>
+
+        <div class="clone-bar">
+          <code id="cloneCmd">git clone https://github.com/caseclose/vice-life-hud.git && cd vice-life-hud</code>
+          <button type="button" id="copyClone" class="copy-btn" data-i18n="btn_copy">Copy</button>
+        </div>
+
+        <!-- Key Stats Strip -->
+        <div class="stats-strip">
+          <div class="stat-pill">
+            <strong>0</strong>
+            <span data-i18n="stat_db">Databases (100% Git)</span>
+          </div>
+          <div class="stat-pill">
+            <strong>49</strong>
+            <span data-i18n="stat_fm">Live HD FM Stations</span>
+          </div>
+          <div class="stat-pill">
+            <strong>6</strong>
+            <span data-i18n="stat_themes">Visual Themes</span>
+          </div>
+          <div class="stat-pill">
+            <strong>2-Repo</strong>
+            <span data-i18n="stat_privacy">Finance Privacy Isolation</span>
+          </div>
+          <div class="stat-pill">
+            <strong>0 pip</strong>
+            <span data-i18n="stat_python">Pure Python Stdlib Server</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Language-Synced Screenshot Showcase -->
+      <section id="showcase" class="section container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="show_eyebrow">LIVE PRODUCT GALLERY</span>
+          <h2 class="section-title" data-i18n="show_title">
+            Every Theme, Tab & Language — Ready Out of the Box
+          </h2>
+          <p class="section-sub" data-i18n="show_sub">
+            Switch between EN and 中文 in the top bar — every screenshot below automatically switches to the matching real UI capture.
+          </p>
+        </div>
+
+        <div class="gallery-tabs" role="tablist">
+          <button type="button" class="gallery-tab active" data-shot="vice" role="tab" aria-selected="true" data-i18n="shot_vice">
+            Vice Neon Dark
+          </button>
+          <button type="button" class="gallery-tab" data-shot="study" role="tab" aria-selected="false" data-i18n="shot_study">
+            Warm Study Light
+          </button>
+          <button type="button" class="gallery-tab" data-shot="finance" role="tab" aria-selected="false" data-i18n="shot_finance">
+            Finance Pulse & Runway
+          </button>
+          <button type="button" class="gallery-tab" data-shot="mobile" role="tab" aria-selected="false" data-i18n="shot_mobile">
+            360px Mobile · VICE FM
+          </button>
+        </div>
+
+        <div class="gallery-stage">
+          <div class="browser-chrome">
+            <span class="dot r"></span>
+            <span class="dot y"></span>
+            <span class="dot g"></span>
+            <span class="chrome-url" id="shotUrl">https://caseclose.github.io/vice-life-hud/demo/?lang=en</span>
+            <a href="./demo/?lang=en" class="chrome-open demo-link" data-i18n="shot_open">Open Live ↗</a>
+          </div>
+          <div class="stage-frame" id="stageFrame">
+            <img
+              id="stageImg"
+              src="./screenshots/en/desktop-vice-dark.png"
+              alt="VICE LIFE HUD Screenshot"
+              loading="eager"
+            />
+          </div>
+          <div class="stage-caption">
+            <span id="shotCaption"></span>
+            <span class="stage-hint" data-i18n="shot_hint">Click image to zoom · Synthetic Alex demo data</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Core Pillars -->
+      <section id="features" class="section container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="feat_eyebrow">WHY VICE LIFE HUD</span>
+          <h2 class="section-title" data-i18n="feat_title">Built for 20-Year Longevity, Not SaaS Lock-In</h2>
+        </div>
+
+        <div class="card-grid-4">
+          <article class="feature-card">
+            <div class="feature-icon">⌘</div>
+            <h3 data-i18n="f1_title">Plain-Text Git Truth</h3>
+            <p data-i18n="f1_desc">
+              Markdown journals, append-only JSONL behavioral events, and append-only CSV snapshots. Readable in any editor, diffable in Git, portable forever.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">★</div>
+            <h3 data-i18n="f2_title">Anti-Burnout Gamification</h3>
+            <p data-i18n="f2_desc">
+              Missing logs never penalize you. Overload Wanted Stars detect sleep debt and stress signals to nudge recovery, while every XP bar reveals its exact formula and raw file evidence.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">◈</div>
+            <h3 data-i18n="f3_title">Dual-Repo Financial Privacy</h3>
+            <p data-i18n="f3_desc">
+              Keep net-worth snapshots and expense logs in a separate private finance repo. Includes an interactive Freedom Runway Simulator, monthly leisure hard cap, and one-tap Boss Blur Mode.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">✦</div>
+            <h3 data-i18n="f4_title">AI-Agent Native (AGENTS.md)</h3>
+            <p data-i18n="f4_desc">
+              Ships with structured rules for Cursor, Claude Code & Codex: appends real habits from chat, separates facts from plans, audits AI advice in a ledger, and reminds due decision retrospectives.
+            </p>
+          </article>
+        </div>
+
+        <!-- Six-Axis RPG Attribute Preview -->
+        <div class="six-axis-box">
+          <div class="six-axis-head">
+            <div>
+              <h3 data-i18n="axis_title">Six-Axis RPG Attributes · Transparent Compounding</h3>
+              <p data-i18n="axis_sub">Customize XP weights, missions, and daily targets directly in metrics/config.json.</p>
+            </div>
+            <a href="./demo/?lang=en" class="btn btn-outline btn-sm demo-link" data-i18n="axis_try">
+              Inspect Live Formulas ↗
+            </a>
+          </div>
+          <div class="axis-grid">
+            <div class="axis-item" style="--ax: var(--dim-physique)">
+              <div class="axis-top"><strong>PHYSIQUE</strong><span data-i18n="ax_phy">Sleep · Workouts · Daily Vitals</span></div>
+              <div class="axis-bar"><span style="width: 72%"></span></div>
+            </div>
+            <div class="axis-item" style="--ax: var(--dim-craft)">
+              <div class="axis-top"><strong>CRAFT</strong><span data-i18n="ax_cra">Deep Work · Milestones · Shipping</span></div>
+              <div class="axis-bar"><span style="width: 84%"></span></div>
+            </div>
+            <div class="axis-item" style="--ax: var(--dim-comms)">
+              <div class="axis-top"><strong>COMMS</strong><span data-i18n="ax_com">Talks · Writing · Structured Clarity</span></div>
+              <div class="axis-bar"><span style="width: 58%"></span></div>
+            </div>
+            <div class="axis-item" style="--ax: var(--dim-discipline)">
+              <div class="axis-top"><strong>DISCIPLINE</strong><span data-i18n="ax_dis">24h Cooling-Off Brakes · Index DCA</span></div>
+              <div class="axis-bar"><span style="width: 90%"></span></div>
+            </div>
+            <div class="axis-item" style="--ax: var(--dim-bonds)">
+              <div class="axis-top"><strong>BONDS</strong><span data-i18n="ax_bon">Quality Time · Pure Leisure Roaming</span></div>
+              <div class="axis-bar"><span style="width: 66%"></span></div>
+            </div>
+            <div class="axis-item" style="--ax: var(--dim-runway)">
+              <div class="axis-top"><strong>RUNWAY</strong><span data-i18n="ax_run">Defensive Liquidity · Freedom Buffer</span></div>
+              <div class="axis-bar"><span style="width: 78%"></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICE FM Companion Radio Spotlight -->
+      <section id="radio" class="section container">
+        <div class="radio-spotlight">
+          <div class="radio-copy">
+            <span class="section-eyebrow" data-i18n="rad_eyebrow">BUILT-IN COMPANION AUDIO</span>
+            <h2 class="section-title" style="text-align: left" data-i18n="rad_title">
+              VICE FM — 49 Live Global Stations + Offline Ambient Synth
+            </h2>
+            <p class="radio-desc" data-i18n="rad_desc">
+              Stays alive as you switch across all 6 HUD tabs. Tune into curated ad-free streams from Seattle, New York, London, Paris, Berlin, and Tokyo — or layer procedural Web Audio rain over any channel with zero bandwidth.
+            </p>
+            <div class="radio-badges">
+              <span class="chip">🇺🇸 <span data-i18n="reg_na">North America · 20</span></span>
+              <span class="chip">🇪🇺 <span data-i18n="reg_eu">Europe · 15</span></span>
+              <span class="chip">🌏 <span data-i18n="reg_ap">Asia-Pacific · 7</span></span>
+              <span class="chip">🌴 <span data-i18n="reg_vc">Vice Synthwave · 7</span></span>
+              <span class="chip">🌧 <span data-i18n="reg_amb">4 Offline Synths + Rain Layer</span></span>
+              <span class="chip">⏱ <span data-i18n="reg_foc">Focus Timer (+CRAFT XP)</span></span>
+            </div>
+            <div style="margin-top: 20px">
+              <a href="./demo/?lang=en" class="btn btn-primary demo-link" data-i18n="rad_cta">
+                ▶ Open Sandbox & Play VICE FM Live
+              </a>
+            </div>
+          </div>
+
+          <div class="radio-cards">
+            <div class="st-card" style="--st: #ff7a45">
+              <div class="st-top"><span>90.3 FM</span><em>160k</em></div>
+              <strong>KEXP Seattle</strong>
+              <small>Seattle · USA · Indie Rock & Live Sessions</small>
+            </div>
+            <div class="st-card" style="--st: #2ef2a4">
+              <div class="st-top"><span>95.5 FM</span><em>320k</em></div>
+              <strong>Radio Paradise Main</strong>
+              <small>California · Ad-Free Audiophile Mix</small>
+            </div>
+            <div class="st-card" style="--st: #ffb84d">
+              <div class="st-top"><span>89.9 FM</span><em>128k</em></div>
+              <strong>TSF Jazz Paris</strong>
+              <small>Paris · France · Golden Parisian Jazz</small>
+            </div>
+            <div class="st-card" style="--st: #ff2e93">
+              <div class="st-top"><span>98.3 FM</span><em>320k</em></div>
+              <strong>VICE NIGHTRIDE</strong>
+              <small>Synthwave · 80s Miami Outrun Cruise</small>
+            </div>
+            <div class="st-card" style="--st: #38bdf8">
+              <div class="st-top"><span>100.6 FM</span><em>320k</em></div>
+              <strong>FluxFM Berlin</strong>
+              <small>Berlin · Germany · Indie & Avant Electro</small>
+            </div>
+            <div class="st-card" style="--st: #a78bfa">
+              <div class="st-top"><span>78.9 FM</span><em>128k</em></div>
+              <strong>Shonan Beach FM</strong>
+              <small>Shonan · Japan · Coastal Jazz & City Pop</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dual-Mode Architecture & Deployment -->
+      <section id="architecture" class="section container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="arch_eyebrow">DUAL EXECUTION MODES</span>
+          <h2 class="section-title" data-i18n="arch_title">Run Locally in Seconds — Or Deploy Your Private Cloud PWA</h2>
+        </div>
+
+        <div class="card-grid-2">
+          <div class="arch-card">
+            <div class="arch-badge" data-i18n="m1_badge">MODE A · LOCAL REAL-TIME</div>
+            <h3 data-i18n="m1_title">Zero-Dependency Python Stdlib + SSE</h3>
+            <p data-i18n="m1_desc">
+              Binds strictly to <code>127.0.0.1:8765</code>. Watches both your main repo and optional sibling <code>../personal-finance</code> directory, pushing instant Server-Sent Events whenever you or your AI agent edits a file.
+            </p>
+            <ul class="check-list">
+              <li data-i18n="m1_l1">Zero <code>pip install</code> required (pure Python 3.10+ stdlib)</li>
+              <li data-i18n="m1_l2">Instant millisecond live reload across all tabs</li>
+              <li data-i18n="m1_l3">Offline single-file HTML fallback via <code>build_dashboard.py</code></li>
+            </ul>
+          </div>
+
+          <div class="arch-card">
+            <div class="arch-badge accent" data-i18n="m2_badge">MODE B · CLOUD PRIVATE PWA</div>
+            <h3 data-i18n="m2_title">Cloudflare Pages / Vercel / Render / Docker</h3>
+            <p data-i18n="m2_desc">
+              Zero personal data baked into the frontend bundle. Locks all APIs behind a passphrase + HMAC-SHA256 HttpOnly cookie, then reads/writes your private GitHub repos via Fine-Grained PAT with optimistic concurrency retry.
+            </p>
+            <ul class="check-list">
+              <li data-i18n="m2_l1">Zero-cold-start Cloudflare Pages Functions edge backend (TypeScript)</li>
+              <li data-i18n="m2_l2">Installable 360px mobile PWA with one-tap Water / Stand logging</li>
+              <li data-i18n="m2_l3">Works with single-repo or optional dual-repo <code>HUD_FINANCE_REPO</code></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Start & Cloud Env Vars -->
+      <section id="quickstart" class="section container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="qs_eyebrow">1-MINUTE SETUP</span>
+          <h2 class="section-title" data-i18n="qs_title">Clone, Build, Launch — Zero Config Required</h2>
+        </div>
+
+        <div class="card-grid-2">
+          <div class="code-card">
+            <div class="code-head">
+              <span data-i18n="qs_local_head">Local Quick Start (Includes Synthetic Demo Data)</span>
+              <button type="button" class="copy-mini" data-copy-target="localSnippet" data-i18n="btn_copy">Copy</button>
+            </div>
+            <pre id="localSnippet"><code>git clone https://github.com/caseclose/vice-life-hud.git
+cd vice-life-hud
+
+# 1. Build frontend once (~15s)
+cd hud/web && npm ci && npm run build && cd ../..
+
+# 2. Launch real-time HUD at http://127.0.0.1:8765
+./tools/start_hud.sh</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-head">
+              <span data-i18n="qs_cloud_head">Cloudflare Pages / Vercel / Docker Secrets (.env.example)</span>
+              <button type="button" class="copy-mini" data-copy-target="cloudSnippet" data-i18n="btn_copy">Copy</button>
+            </div>
+            <pre id="cloudSnippet"><code>HUD_GITHUB_TOKEN=github_pat_...      # Scoped to your private repos
+HUD_MYLIFE_REPO=owner/my-life        # Required private life repo
+HUD_FINANCE_REPO=owner/personal-finance  # Optional finance repo
+HUD_PASSWORD=your-strong-passphrase  # Or HUD_PASSWORD_SHA256
+HUD_SESSION_SECRET=32-char-random    # HMAC cookie signing secret
+HUD_BRANCH=main                      # Default branch</code></pre>
+          </div>
+        </div>
+
+        <div class="privacy-callout">
+          <strong data-i18n="priv_title">Privacy First Reminder:</strong>
+          <span data-i18n="priv_body">
+            All data in this public repository (`Alex @alex`, sample journals, and `sample-finance/*.csv`) is 100% synthetic. Before writing your own real records, always create a Private repository for your life log and a separate Private repository for finance.
+          </span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <span class="brand-badge">VICE LIFE HUD</span>
+          <p class="footer-note" data-i18n="footer_note">
+            Released under the MIT License · Local-first, Git-backed, AI-native Personal OS Template.
+          </p>
+        </div>
+        <div class="footer-links">
+          <a href="./demo/?lang=en" class="demo-link" data-i18n="footer_demo">Live Sandbox</a>
+          <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/caseclose/vice-life-hud/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
+          <a href="https://github.com/caseclose/vice-life-hud/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">中文文档</a>
+          <a href="https://github.com/caseclose/vice-life-hud/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Screenshot Lightbox Modal -->
+    <div id="lightbox" class="lightbox" aria-hidden="true">
+      <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Close zoom">✕</button>
+      <img id="lightboxImg" src="" alt="Zoomed screenshot" />
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
