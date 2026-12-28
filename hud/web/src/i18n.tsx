@@ -174,14 +174,20 @@ export function localizeText(raw: string | null | undefined, lang: HudLang): str
   const trigNoLeisure = s.match(/^近14天暂无纯体验记录/);
   if (trigNoLeisure) return 'No pure leisure experience logged in the past 14 days';
 
-  const feedWater = s.match(/^今日喝水\s*([\d,]+)\s*ml（?达标）?$/);
+  const feedWater = s.match(/^今日喝水\s*([\d,]+)\s*ml(?:（达标）)?$/);
   if (feedWater) return `Hydration ${feedWater[1]} ml${s.includes('达标') ? ' (Goal hit)' : ''}`;
 
-  const feedStand = s.match(/^今日起立\s*(\d+)\s*次（?达标）?$/);
+  const feedStand = s.match(/^今日起立\s*(\d+)\s*次(?:（达标）)?$/);
   if (feedStand) return `Stand breaks ${feedStand[1]}x${s.includes('达标') ? ' (Goal hit)' : ''}`;
 
-  const feedSteps = s.match(/^今日步数\s*([\d,]+)\s*步（?达标）?$/);
+  const feedSteps = s.match(/^今日步数\s*([\d,]+)\s*步(?:（达标）)?$/);
   if (feedSteps) return `Daily steps ${feedSteps[1]}${s.includes('达标') ? ' (Goal hit)' : ''}`;
+
+  const metaCount = s.match(/^(\d+)次$/);
+  if (metaCount) return `${metaCount[1]}x`;
+
+  const metaWords = s.match(/^(\d+)\s*字$/);
+  if (metaWords) return `${metaWords[1]} words`;
 
   const feedJournal = s.match(/^日记\s*·\s*(\d{4}-\d{2}-\d{2})/);
   if (feedJournal) return `Journal · ${feedJournal[1]}`;
