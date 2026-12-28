@@ -8,8 +8,12 @@
       nav_arch: 'Architecture',
       nav_start: 'Quick Start',
       theme_study: 'Study',
+      cta_star_short: 'Star',
+      cta_star_hero: 'Star on GitHub',
       cta_try_short: '▶ Live Demo',
-      hero_kicker: 'OPEN SOURCE · MIT LICENSE · ZERO DATABASE · EN / 中文',
+      hero_kicker: 'OPEN SOURCE · MIT LICENSE · ZERO DATABASE',
+      by_prefix: 'by',
+      crafted_by: 'Crafted by',
       hero_title:
         'Your Life OS in <span class="grad-text">Plain-Text Git</span>.<br />Played Like a Real-Time HUD.',
       hero_desc:
@@ -106,8 +110,12 @@
       nav_arch: '双模式架构',
       nav_start: '快速开始',
       theme_study: '书房',
+      cta_star_short: 'Star',
+      cta_star_hero: '点个 Star 支持',
       cta_try_short: '▶ 在线体验',
-      hero_kicker: 'MIT 开源 · 零数据库 · 本地 + 云端 PWA · 中英双语',
+      hero_kicker: 'MIT 开源 · 零数据库 · 本地 + 云端 PWA',
+      by_prefix: '作者',
+      crafted_by: '作者',
       hero_title:
         '用<span class="grad-text">纯文本 Git</span> 打造个人操作系统，<br />像实时游戏 HUD 一样掌控人生。',
       hero_desc:
@@ -350,4 +358,37 @@
 
   applyTheme();
   applyLang();
+
+  // Fetch live GitHub star count (gracefully skipped if rate-limited or offline)
+  (async function loadStarCount() {
+    const CACHE_KEY = 'vice_gh_stars_v1';
+    const showCount = (n) => {
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return;
+      const text = n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+      document.querySelectorAll('[data-star-count]').forEach((el) => {
+        el.textContent = text;
+        el.hidden = false;
+      });
+    };
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+      if (cached && Date.now() - cached.ts < 600_000) {
+        showCount(cached.count);
+        return;
+      }
+    } catch {}
+    try {
+      const res = await fetch('https://api.github.com/repos/caseclose/vice-life-hud', {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.stargazers_count === 'number') {
+        showCount(data.stargazers_count);
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ count: data.stargazers_count, ts: Date.now() }));
+        } catch {}
+      }
+    } catch {}
+  })();
 })();

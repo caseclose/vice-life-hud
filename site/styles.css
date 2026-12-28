@@ -319,6 +319,60 @@ body {
   color: var(--primary);
 }
 
+.star-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border));
+  background: color-mix(in srgb, var(--gold) 10%, var(--bg-elev));
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.star-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--gold) 24%, transparent);
+}
+
+.star-icon {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.star-count,
+.star-count-lg {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  color: var(--gold);
+}
+
+.star-count-lg {
+  font-size: 12.5px;
+  padding: 2px 8px;
+}
+
+.btn-star {
+  background: color-mix(in srgb, var(--gold) 12%, var(--bg-elev));
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--gold) 52%, transparent);
+}
+
+.btn-star:hover {
+  border-color: var(--gold);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -375,6 +429,8 @@ body {
 .hero-kicker {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
@@ -384,6 +440,68 @@ body {
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
+  color: var(--primary);
+}
+
+.kicker-sep {
+  color: var(--ink-muted);
+}
+
+.author-pill-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  transition: color 0.14s ease;
+}
+
+.author-pill-inline:hover {
+  color: var(--primary);
+}
+
+.author-pill-inline img,
+.author-badge img {
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  object-fit: cover;
+  display: block;
+}
+
+.footer-brand-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.author-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px 4px 5px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--ink-dim);
+  text-decoration: none;
+  font-size: 12.5px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.author-badge strong {
+  color: var(--ink);
+}
+
+.author-badge:hover {
+  border-color: var(--border-strong);
+  color: var(--primary);
+}
+
+.author-badge:hover strong {
   color: var(--primary);
 }
 
@@ -1009,9 +1127,19 @@ body {
 
 @media (max-width: 640px) {
   .header-inner {
-    gap: 8px;
+    gap: 6px;
+  }
+  .brand-sub {
+    display: none;
   }
   .seg-switch {
+    display: none;
+  }
+  .star-btn {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .star-btn [data-i18n='cta_star_short'] {
     display: none;
   }
   .hero {

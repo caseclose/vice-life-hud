@@ -178,6 +178,8 @@ vice-life-hud/                  # 你的私有主仓（或开源模板）
 
 ---
 
-## License
+## 作者与协议
 
-基于 [MIT License](./LICENSE) 开源。欢迎 Fork、魔改并打造属于你自己的私有 Life OS。
+由 [**@caseclose**](https://github.com/caseclose) 设计与维护 · 基于 [MIT License](./LICENSE) 开源。
+
+如果这个项目对你有启发，欢迎在 [GitHub](https://github.com/caseclose/vice-life-hud) 点个 **★ Star** 支持！欢迎 Fork、魔改并打造属于你自己的私有 Life OS。

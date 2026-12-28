@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp, Clock, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Clock, ExternalLink, RefreshCw, RotateCcw, Star } from 'lucide-react';
 import { api, AuthSession, IS_DEMO_MODE, resetDemoSandbox, setApiFeedbackHandler } from './api';
 import { EvidenceDrawer } from './components/EvidenceDrawer';
 import { LoginGate } from './components/LoginGate';
@@ -318,7 +318,7 @@ export default function App() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              GitHub <ExternalLink size={12} />
+              <Star size={12} /> {t('Star on GitHub', 'Star 支持')} <ExternalLink size={12} />
             </a>
           </div>
         </div>

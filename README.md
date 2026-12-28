@@ -176,6 +176,8 @@ vice-life-hud/
 
 ---
 
-## License
+## Author & License
 
-Released under the [MIT License](./LICENSE). Fork it, adapt it, and build your own private Life OS.
+Crafted by [**@caseclose**](https://github.com/caseclose) · Released under the [MIT License](./LICENSE).
+
+If you find this project helpful, consider giving it a **★ Star** on [GitHub](https://github.com/caseclose/vice-life-hud)! Fork it, adapt it, and build your own private Life OS.
