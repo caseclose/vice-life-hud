@@ -1,0 +1,114 @@
+import React from 'react';
+import { FileText, X } from 'lucide-react';
+import { AttributeStat } from '../types';
+
+export const EvidenceDrawer: React.FC<{
+  attr: AttributeStat | null;
+  onClose: () => void;
+  onOpenDoc: (path: string) => void;
+}> = ({ attr, onClose, onOpenDoc }) => {
+  if (!attr) return null;
+
+  return (
+    <div className="drawer-backdrop" onClick={onClose}>
+      <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="card-head">
+          <div>
+            <div className="card-title" style={{ fontSize: 18 }}>
+              {attr.code} · {attr.zh}
+            </div>
+            <div className="card-sub">{attr.desc}</div>
+          </div>
+          <button className="btn btn-icon" onClick={onClose} aria-label="关闭">
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="hud-card" style={{ marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <div>
+              <div className="kpi-label">当前等级（永久累计，不掉级）</div>
+              <div className="kpi-val" style={{ color: 'var(--primary)' }}>
+                LV.{attr.level}
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ fontSize: 13, fontWeight: 700 }}>
+                {attr.current_level_xp} / {attr.next_level_xp} XP
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                历史总经验 {attr.total_xp} XP · 近 30 天 +{attr.recent_30d_xp}
+              </div>
+            </div>
+          </div>
+          <div className="bar-track" style={{ marginTop: 10 }}>
+            <div className="bar-fill" style={{ width: `${attr.progress_pct}%`, background: 'var(--primary)' }} />
+          </div>
+        </div>
+
+        <div className="hud-card" style={{ marginBottom: 14 }}>
+          <div className="card-title" style={{ marginBottom: 8, fontSize: 12.5 }}>
+            透明计分公式
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--ink-dim)' }}>
+            {attr.formula_lines.map((line, i) => (
+              <li key={i} style={{ marginBottom: 4 }}>
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="card-title" style={{ marginBottom: 10, fontSize: 12.5 }}>
+          真实证据溯源（共 {attr.evidence.length} 条）
+        </div>
+        {attr.evidence.length === 0 ? (
+          <div className="muted-gap">
+            目前还没有本维度的真实行动记录。点右上角「+ 记一笔」或聊完天顺手记录，立刻就能看到第一条证据和经验条上涨。
+          </div>
+        ) : (
+          <div className="stack" style={{ gap: 8 }}>
+            {attr.evidence.map((item) => {
+              const isMd = item.evidence && item.evidence.endsWith('.md');
+              return (
+                <div
+                  key={item.id}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius)',
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>{item.title}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <span>{item.date}</span>
+                      <span>来源: {item.source}</span>
+                      {isMd && (
+                        <button
+                          className="btn btn-sm"
+                          style={{ padding: '1px 6px', fontSize: 11 }}
+                          onClick={() => onOpenDoc(item.evidence)}
+                        >
+                          <FileText size={11} /> 原文
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <span className="pill pill-good" style={{ flexShrink: 0 }}>
+                    +{item.xp} XP
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

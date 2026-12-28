@@ -1,0 +1,520 @@
+import React from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  Droplets,
+  Dumbbell,
+  Flame,
+  Footprints,
+  Heart,
+  Mic,
+  Moon,
+  Scale,
+  ShieldAlert,
+  Sparkles,
+  Watch,
+} from 'lucide-react';
+import { api, fmtMoney, fmtShortMoney } from '../api';
+import { CoreRing, WantedStars } from '../components/CoreRing';
+import { QuickPresetId } from '../components/QuickLogModal';
+import { StatBar } from '../components/StatBar';
+import { playHudSound } from '../sound';
+import { AttributeStat, HudState, TabId } from '../types';
+
+interface Props {
+  state: HudState;
+  privacy: boolean;
+  soundOn: boolean;
+  busyVital: 'water' | 'stand' | null;
+  vitalErr: string;
+  onBusyVitalChange: (next: 'water' | 'stand' | null) => void;
+  onVitalErrChange: (err: string) => void;
+  onUpdated: (state: HudState) => void;
+  onSelectAttr: (attr: AttributeStat) => void;
+  onQuickPreset: (preset: QuickPresetId) => void;
+  onOpenVivoImport: () => void;
+  onGoTab: (tab: TabId) => void;
+  onOpenDoc: (path: string) => void;
+}
+
+export const StatusTab: React.FC<Props> = ({
+  state,
+  privacy,
+  soundOn,
+  busyVital,
+  vitalErr,
+  onBusyVitalChange,
+  onVitalErrChange,
+  onUpdated,
+  onSelectAttr,
+  onQuickPreset,
+  onOpenVivoImport,
+  onGoTab,
+  onOpenDoc,
+}) => {
+  const { profile, cores, attributes, missions, finance, live_feed } = state;
+  const activeMissions = missions.filter((m) => !m.is_completed).slice(0, 4);
+  const gb = finance.game_budget;
+  const gbColor =
+    gb.status === 'danger' ? 'var(--danger)' : gb.status === 'warn' ? 'var(--gold)' : 'var(--good)';
+
+  const handleQuickVitalBump = async (kind: 'water' | 'stand') => {
+    if (busyVital || !cores.daily_habits) return;
+    onBusyVitalChange(kind);
+    onVitalErrChange('');
+    try {
+      const payload =
+        kind === 'water'
+          ? {
+              date: state.today,
+              dim: 'physique',
+              type: 'water',
+              delta: 250,
+              unit: 'ml',
+              note: '',
+              source: 'hud_quick',
+            }
+          : {
+              date: state.today,
+              dim: 'physique',
+              type: 'stand',
+              delta: 1,
+              unit: '次',
+              note: '',
+              source: 'hud_quick',
+            };
+      const res = await api.postEvent(payload);
+      if (res && res.ok && res.state && res.inserted !== false) {
+        playHudSound('xp', soundOn);
+        onUpdated(res.state);
+      } else if (res && res.state) {
+        onUpdated(res.state);
+        onVitalErrChange(res.message || '该记录已存在，未重复写入');
+      } else {
+        onVitalErrChange('快捷记录返回状态异常，请稍后重试');
+      }
+    } catch (e: any) {
+      onVitalErrChange(e?.message || '快捷记录失败，请稍后重试');
+    } finally {
+      onBusyVitalChange(null);
+    }
+  };
+
+  return (
+    <div className="grid-status">
+      {/* ================================================= LEFT COLUMN */}
+      <div className="stack">
+        {/* Character Card */}
+        <section className="hud-card">
+          <div className="char-header">
+            <div className="char-avatar">{(profile.name || 'C').slice(0, 1).toUpperCase()}</div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div className="char-name">{profile.name}</div>
+                <span className="pill pill-gold">LV.{profile.level}</span>
+              </div>
+              <div className="char-rank">{profile.rank_title}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>{profile.subtitle}</div>
+            </div>
+          </div>
+
+          <div style={{ marginTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 11.5, fontFamily: 'var(--font-mono)', marginBottom: 4 }}>
+              <span style={{ color: 'var(--ink-dim)' }}>OVERALL XP · {profile.total_xp}</span>
+              <span style={{ color: 'var(--primary)' }}>
+                {profile.current_level_xp}/{profile.next_level_xp} ({profile.progress_pct}%)
+              </span>
+            </div>
+            <div className="bar-track">
+              <div
+                className="bar-fill"
+                style={{
+                  width: `${profile.progress_pct}%`,
+                  background: 'linear-gradient(90deg, var(--primary), var(--accent))',
+                }}
+              />
+            </div>
+          </div>
+
+          {profile.motto && <div className="char-motto">“{profile.motto}”</div>}
+
+          {/* Wanted Level Bar */}
+          <div
+            style={{
+              marginTop: 14,
+              padding: '10px 12px',
+              borderRadius: 'var(--radius)',
+              background: cores.wanted.stars >= 3 ? 'var(--danger-soft)' : 'var(--bg-subtle)',
+              border: `1px solid ${cores.wanted.stars >= 3 ? 'var(--danger)' : 'var(--border)'}`,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px' }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: 12.5, fontWeight: 800, letterSpacing: '0.07em' }}>
+                OVERLOAD WANTED
+              </span>
+              <WantedStars stars={cores.wanted.stars} />
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--ink-dim)', marginTop: 4 }}>{cores.wanted.status}</div>
+            {cores.wanted.triggers.length > 0 && (
+              <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                {cores.wanted.triggers.slice(0, 3).map((t, i) => (
+                  <div key={i} style={{ fontSize: 11.5, color: 'var(--ink-dim)' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--gold)', marginRight: 5 }}>{t.delta}</span>
+                    {t.reason}
+                  </div>
+                ))}
+              </div>
+            )}
+            {cores.wanted.stars > 0 && (
+              <div style={{ marginTop: 8 }}>
+                <button className="btn btn-sm btn-accent" onClick={() => onQuickPreset('freeroam_exp')}>
+                  <Sparkles size={12} /> 记录一次放松 / 消星 (-1★)
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Active Buffs */}
+          <div className="buff-row">
+            {cores.buffs.map((b) => (
+              <span key={b.id} className={`buff-chip ${b.kind}`} title={b.desc}>
+                {b.kind === 'buff' ? <Flame size={11} /> : b.kind === 'debuff' ? <AlertTriangle size={11} /> : null}
+                {b.label}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {/* Core Rings Card */}
+        <section className="hud-card">
+          <div className="card-head">
+            <h3 className="card-title">CORE HUD · 近 7/14 天状态</h3>
+            <span className="card-sub">{state.today}</span>
+          </div>
+          <div className="core-rings-row">
+            <CoreRing
+              value={cores.stamina.score}
+              label="STAMINA"
+              sub={cores.stamina.avg_sleep_7d ? `睡 ${cores.stamina.avg_sleep_7d}h` : '待补睡眠'}
+              color="var(--good)"
+            />
+            <CoreRing
+              value={Math.round(cores.stamina.workout_score)}
+              label="WORKOUT"
+              sub={`7天 ${cores.stamina.workouts_7d}次/${cores.stamina.workout_mins_7d}m`}
+              color="var(--primary)"
+            />
+            <CoreRing
+              value={cores.freeroam.score}
+              label="FREE ROAM"
+              sub={`14天 ${cores.freeroam.count_14d}次体验`}
+              color="var(--accent)"
+            />
+          </div>
+          {cores.stamina.data_gap && <div className="muted-gap">{cores.stamina.data_gap}</div>}
+
+          {cores.daily_habits && (
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2px 8px', marginBottom: 8 }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: 11.5, fontWeight: 800, letterSpacing: '0.06em', color: 'var(--ink-dim)' }}>
+                  DAILY VITALS · 今日喝水 / 起立 / 步数
+                </span>
+                <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>点一项更新 · 缺记录不扣分</span>
+              </div>
+              <div className="stack" style={{ gap: 6 }}>
+                {(
+                  [
+                    {
+                      key: 'water' as const,
+                      label: '喝水',
+                      icon: <Droplets size={13} />,
+                      stat: cores.daily_habits.water,
+                      fmt: (v: number) => `${v} ml`,
+                      tgt: `${cores.daily_habits.water.target} ml`,
+                      bumpLabel: '+1杯',
+                      bumpTitle: '喝一杯 (+250 ml)',
+                    },
+                    {
+                      key: 'stand' as const,
+                      label: '起立',
+                      icon: <Activity size={13} />,
+                      stat: cores.daily_habits.stand,
+                      fmt: (v: number) => `${v} 次`,
+                      tgt: `${cores.daily_habits.stand.target} 次`,
+                      bumpLabel: '+1次',
+                      bumpTitle: '起立一次 (+1 次)',
+                    },
+                    {
+                      key: 'steps' as const,
+                      label: '步数',
+                      icon: <Footprints size={13} />,
+                      stat: cores.daily_habits.steps,
+                      fmt: (v: number) => `${v.toLocaleString()} 步`,
+                      tgt: `${cores.daily_habits.steps.target.toLocaleString()} 步`,
+                      bumpLabel: null,
+                      bumpTitle: null,
+                    },
+                  ]
+                ).map((item) => (
+                  <div key={item.key} className={`vital-row${item.stat.hit ? ' is-hit' : ''}`}>
+                    <button
+                      type="button"
+                      className="vital-main"
+                      onClick={() => onQuickPreset(item.key)}
+                    >
+                      <div className="vital-main-top">
+                        <span className={`vital-label${item.stat.hit ? ' is-hit' : ''}`}>
+                          {item.icon} {item.label}
+                        </span>
+                        <span className="vital-val">
+                          {item.stat.value != null ? item.fmt(item.stat.value) : '—'}
+                          <span className="vital-meta"> / {item.tgt} · 7天{item.stat.hits_7d}次</span>
+                        </span>
+                      </div>
+                      <div className="bar-track" style={{ height: 4, marginTop: 6 }}>
+                        <div
+                          className="bar-fill"
+                          style={{
+                            width: `${item.stat.pct}%`,
+                            background: item.stat.hit ? 'var(--good)' : 'var(--primary)',
+                          }}
+                        />
+                      </div>
+                    </button>
+                    {item.bumpLabel && (item.key === 'water' || item.key === 'stand') && (
+                      <button
+                        type="button"
+                        className="vital-bump-btn"
+                        title={item.bumpTitle || undefined}
+                        aria-label={item.bumpTitle || undefined}
+                        disabled={busyVital !== null}
+                        onClick={() => handleQuickVitalBump(item.key)}
+                      >
+                        {busyVital === item.key ? '...' : item.bumpLabel}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {vitalErr && (
+                <div className="vital-err" role="alert">
+                  {vitalErr}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Quick Actions Card */}
+        <section className="hud-card">
+          <div className="card-head">
+            <h3 className="card-title">QUICK ACTIONS · 一键涨条</h3>
+            <span className="card-sub">写入即实时推送</span>
+          </div>
+          <div className="quick-grid">
+            <button className="quick-btn" onClick={() => onQuickPreset('workout')}>
+              <Dumbbell size={16} /> + 运动
+            </button>
+            <button className="quick-btn" onClick={() => onQuickPreset('sleep')}>
+              <Moon size={16} /> + 睡眠
+            </button>
+            <button className="quick-btn" onClick={() => onQuickPreset('body_measure')}>
+              <Scale size={16} /> + 体重
+            </button>
+            <button className="quick-btn" onClick={() => onQuickPreset('cooldown_saved')}>
+              <ShieldAlert size={16} /> + 24h刹车
+            </button>
+            <button className="quick-btn" onClick={() => onQuickPreset('freeroam_exp')}>
+              <Sparkles size={16} /> + 纯体验
+            </button>
+            <button className="quick-btn" onClick={() => onQuickPreset('comms_impromptu')}>
+              <Mic size={16} /> + 汇报稳
+            </button>
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('bonds_moment')}>
+              <Heart size={13} /> + 关系互动
+            </button>
+            <button className="btn btn-sm btn-accent" style={{ flex: 1 }} onClick={onOpenVivoImport}>
+              <Watch size={13} /> 导入 vivo GT2
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* ================================================= RIGHT COLUMN */}
+      <div className="stack">
+        {/* Six-Axis Attributes */}
+        <section className="hud-card">
+          <div className="card-head">
+            <h3 className="card-title">SIX-AXIS ATTRIBUTES · 六维角色属性</h3>
+            <span className="card-sub">点击任一属性查看透明公式与原始证据</span>
+          </div>
+          <div className="stack" style={{ gap: 9 }}>
+            {attributes.map((attr) => (
+              <StatBar key={attr.id} attr={attr} onSelect={onSelectAttr} />
+            ))}
+          </div>
+        </section>
+
+        {/* Middle 2-Column Pulse: Missions + Finance */}
+        <div className="grid-2">
+          {/* Active Missions Pulse */}
+          <section className="hud-card">
+            <div className="card-head">
+              <h3 className="card-title">ACTIVE MISSIONS · 主线推进</h3>
+              <button className="btn btn-sm" onClick={() => onGoTab('missions')}>
+                全部 <ArrowUpRight size={12} />
+              </button>
+            </div>
+            <div className="stack" style={{ gap: 10 }}>
+              {activeMissions.map((m) => (
+                <div
+                  key={m.id}
+                  onClick={() => onGoTab('missions')}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius)',
+                    background: 'var(--bg-subtle)',
+                    border: `1px solid ${m.is_urgent || m.is_overdue ? 'var(--danger)' : 'var(--border)'}`,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontWeight: 700, fontSize: 13 }}>{m.title}</span>
+                    {m.days_left !== null && (
+                      <span className={`pill ${m.is_overdue || m.is_urgent ? 'pill-danger' : 'pill-gold'}`}>
+                        <Clock size={10} />
+                        {m.days_left < 0 ? `逾期 ${-m.days_left}天` : m.days_left === 0 ? '今日DDL' : `剩 ${m.days_left}天`}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 7 }}>
+                    <div className="bar-track" style={{ flex: 1, height: 6 }}>
+                      <div
+                        className="bar-fill"
+                        style={{
+                          width: `${m.progress_pct}%`,
+                          background: m.is_urgent ? 'var(--danger)' : 'var(--primary)',
+                        }}
+                      />
+                    </div>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-muted)' }}>
+                      {m.done_steps}/{m.total_steps}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Finance Pulse */}
+          <section className="hud-card">
+            <div className="card-head">
+              <h3 className="card-title">FINANCE PULSE · 财务护城河</h3>
+              <button className="btn btn-sm" onClick={() => onGoTab('finance')}>
+                控制台 <ArrowUpRight size={12} />
+              </button>
+            </div>
+
+            <div className="grid-2-tight" style={{ marginBottom: 12 }}>
+              <div style={{ padding: 10, borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', minWidth: 0 }}>
+                <div className="kpi-label">自由缓冲月数</div>
+                <div className="kpi-val" style={{ color: 'var(--good)', fontSize: 22 }}>
+                  {finance.runway.months.toFixed(1)} <span style={{ fontSize: 12 }}>月</span>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                  基准 ¥{finance.runway.monthly_essential_expense_cny.toLocaleString()}/月
+                  {!finance.runway.calibrated && ' (估)'}
+                </div>
+              </div>
+
+              <div style={{ padding: 10, borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', minWidth: 0 }}>
+                <div className="kpi-label">总资产 ({finance.latest_date || '待录入'})</div>
+                <div className="kpi-val" style={{ color: 'var(--primary)', fontSize: 20 }}>
+                  {privacy ? (finance.tier || 'MASKED') : fmtShortMoney(finance.total_assets, false)}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                  {finance.connected ? '双仓直连 personal-finance' : '未检测到财务仓'}
+                </div>
+              </div>
+            </div>
+
+            {/* Game Budget Blood Bar */}
+            <div style={{ padding: '10px 12px', borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>本月游戏充值硬顶 ({gb.month})</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: gbColor, fontWeight: 800 }}>
+                  {fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, false)}
+                </span>
+              </div>
+              <div className="bar-track" style={{ height: 10 }}>
+                <div className="bar-fill" style={{ width: `${Math.min(100, gb.used_pct)}%`, background: gbColor }} />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '3px 8px', fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>
+                <span>剩余可用 {fmtMoney(gb.remaining_cny, privacy)} ({Math.max(0, 100 - gb.used_pct).toFixed(0)}%)</span>
+                <span>24h 冷静已省 {fmtMoney(gb.cooldown_saved_total_cny, privacy)}</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('game_topup')}>
+                记一笔游戏充值
+              </button>
+              <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('finance_dca')}>
+                + 记录一次定投
+              </button>
+            </div>
+          </section>
+        </div>
+
+        {/* Live Feed */}
+        <section className="hud-card">
+          <div className="card-head">
+            <h3 className="card-title">LIVE FEED · 最近升级与动态证据流</h3>
+            <span className="card-sub">
+              累计 {profile.total_journals} 篇日记 · {profile.total_events} 条实时事件 · {profile.total_words.toLocaleString()} 字
+            </span>
+          </div>
+          <div className="stack" style={{ gap: 7 }}>
+            {live_feed.slice(0, 8).map((item) => {
+              const isMd = item.evidence && item.evidence.endsWith('.md');
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => isMd && onOpenDoc(item.evidence)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    padding: '8px 11px',
+                    borderRadius: 'var(--radius)',
+                    background: 'var(--bg-subtle)',
+                    cursor: isMd ? 'pointer' : 'default',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <CheckCircle2 size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {item.title}
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                        {item.date} · {item.source} {item.meta ? `· ${item.meta}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  {item.xp > 0 && <span className="pill pill-good">+{item.xp} XP</span>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

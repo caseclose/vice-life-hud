@@ -1,0 +1,108 @@
+{
+  "profile": {
+    "name": "Alex",
+    "handle": "@alex",
+    "subtitle": "Indie Systems Engineer · Life-OS Demo",
+    "motto": "目标推动向前，生活本身让我觉得值得"
+  },
+  "repos": {
+    "personal_finance_path": "./sample-finance"
+  },
+  "baselines": {
+    "sleep_target_hours": 7.0,
+    "sleep_ideal_hours": 7.5,
+    "weekly_workout_target": 3,
+    "weekly_workout_minutes_target": 120,
+    "daily_steps_target": 9000,
+    "daily_stand_hours_target": 10,
+    "daily_water_target_ml": 2500,
+    "game_monthly_cap_cny": 1000,
+    "monthly_essential_expense_cny": 6000,
+    "monthly_essential_expense_calibrated": true,
+    "weight_baseline_kg": 72.5,
+    "weight_target_kg": 69.0,
+    "waist_baseline_cm": 82.0
+  },
+  "xp_rules": {
+    "level_base": 100,
+    "level_step": 25,
+    "events": {
+      "workout_short": { "dim": "physique", "xp": 15, "label": "中等强度运动 20-40min" },
+      "workout_long": { "dim": "physique", "xp": 25, "label": "完整训练 ≥45min" },
+      "sleep_hit": { "dim": "physique", "xp": 8, "label": "睡眠达标 (≥7h)" },
+      "steps_hit": { "dim": "physique", "xp": 5, "label": "每日步数达标" },
+      "stand_hit": { "dim": "physique", "xp": 5, "label": "每日起立/打断久坐达标" },
+      "water_hit": { "dim": "physique", "xp": 5, "label": "每日喝水达标" },
+      "body_measure": { "dim": "physique", "xp": 5, "label": "体重/腰围客观测量" },
+      "rest_recovery": { "dim": "physique", "xp": 15, "label": "主动休息/彻底脱离工作回血" },
+      "deep_work": { "dim": "craft", "xp": 25, "label": "深度攻关模块/里程碑推进" },
+      "mission_step": { "dim": "craft", "xp": 30, "label": "主线关键节点完成" },
+      "comms_impromptu": { "dim": "comms", "xp": 25, "label": "汇报/即兴追问稳住表现" },
+      "comms_review": { "dim": "comms", "xp": 10, "label": "表达复盘/结构化提炼" },
+      "cooldown_saved": { "dim": "discipline", "xp": 30, "label": "24h 冷静期成功刹车" },
+      "budget_clean_month": { "dim": "discipline", "xp": 40, "label": "整月娱乐消费严守硬顶" },
+      "finance_dca": { "dim": "discipline", "xp": 25, "label": "按纪律执行宽基定投" },
+      "bonds_moment": { "dim": "bonds", "xp": 20, "label": "重要关系主动关怀/高质量互动" },
+      "freeroam_exp": { "dim": "bonds", "xp": 15, "label": "无产出纯体验/自由漫游" },
+      "finance_snapshot": { "dim": "runway", "xp": 20, "label": "月度资产全量盘点" },
+      "journal_entry": { "dim": "craft", "xp": 5, "label": "日记真实记录" }
+    }
+  },
+  "missions": [
+    {
+      "id": "demo-oss-launch",
+      "title": "发布开源个人操作系统模板 v1.0",
+      "kind": "main",
+      "dim": "craft",
+      "deadline": "2027-01-15",
+      "status": "active",
+      "notes": "示例主线任务：打磨本地 + 边缘云端双模式架构与文档。",
+      "steps": [
+        { "id": "s1", "title": "完成 Markdown + JSONL 透明指标引擎", "done": true, "done_date": "2026-12-12" },
+        { "id": "s2", "title": "落地 6 套视觉主题与移动端 360px 零溢出适配", "done": true, "done_date": "2026-12-20" },
+        { "id": "s3", "title": "补充 VICE FM 全球电台与离线白噪音", "done": true, "done_date": "2026-12-27" },
+        { "id": "s4", "title": "撰写完整中英双语部署文档并发布 Release", "done": false }
+      ]
+    },
+    {
+      "id": "demo-fitness-base",
+      "title": "建立每周 3 次运动 + 7h 睡眠体能底盘",
+      "kind": "main",
+      "dim": "physique",
+      "deadline": "2027-02-28",
+      "status": "active",
+      "notes": "不靠激情打卡，把运动固定进每周日历。",
+      "steps": [
+        { "id": "s1", "title": "记录首月体重与睡眠基线", "done": true, "done_date": "2026-12-15" },
+        { "id": "s2", "title": "连续 4 周达成每周 3 次中等强度训练", "done": false },
+        { "id": "s3", "title": "完成首次 5 公里轻松配速跑", "done": false }
+      ]
+    },
+    {
+      "id": "demo-comms-craft",
+      "title": "结构化技术分享与公开表达实战",
+      "kind": "side",
+      "dim": "comms",
+      "deadline": "2027-01-31",
+      "status": "active",
+      "notes": "结论先行，用 3 个锚点在 5 分钟内讲清楚系统权衡。",
+      "steps": [
+        { "id": "s1", "title": "沉淀个人汇报 3 句式结构模板", "done": true, "done_date": "2026-12-18" },
+        { "id": "s2", "title": "在团队内做一次 15 分钟架构复盘分享", "done": false }
+      ]
+    },
+    {
+      "id": "demo-finance-moat",
+      "title": "财务护城河与 24h 冷静消费演练",
+      "kind": "side",
+      "dim": "discipline",
+      "deadline": "2027-03-31",
+      "status": "active",
+      "notes": "示例支线：保持 12 个月防守流动性 + 娱乐消费月度硬顶。",
+      "steps": [
+        { "id": "s1", "title": "拆分独立私有财务仓并跑通月度快照", "done": true, "done_date": "2026-12-01" },
+        { "id": "s2", "title": "连续 3 个月严守月度娱乐预算红线", "done": false }
+      ]
+    }
+  ]
+}

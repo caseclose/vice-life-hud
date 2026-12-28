@@ -1,0 +1,3 @@
+date,category,item,amount,currency,fx,note,ref_id
+2026-12-05,游戏充值,示例买断制独立游戏,128.00,CNY,1,示例娱乐预算演示,demo:exp:1
+2026-12-18,游戏充值,示例月卡订阅,68.00,CNY,1,示例娱乐预算演示,demo:exp:2
