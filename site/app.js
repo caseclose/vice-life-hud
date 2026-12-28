@@ -11,8 +11,7 @@
       cta_star_short: 'Star',
       cta_star_hero: 'Star on GitHub',
       cta_try_short: '▶ Live Demo',
-      hero_kicker: 'OPEN SOURCE · MIT LICENSE · ZERO DATABASE',
-      by_prefix: 'by',
+      hero_kicker: 'OPEN SOURCE · MIT LICENSE · ZERO DATABASE · EN / 中文',
       crafted_by: 'Crafted by',
       hero_title:
         'Your Life OS in <span class="grad-text">Plain-Text Git</span>.<br />Played Like a Real-Time HUD.',
@@ -113,8 +112,7 @@
       cta_star_short: 'Star',
       cta_star_hero: '点个 Star 支持',
       cta_try_short: '▶ 在线体验',
-      hero_kicker: 'MIT 开源 · 零数据库 · 本地 + 云端 PWA',
-      by_prefix: '作者',
+      hero_kicker: 'MIT 开源 · 零数据库 · 本地 + 云端 PWA · 中英双语',
       crafted_by: '作者',
       hero_title:
         '用<span class="grad-text">纯文本 Git</span> 打造个人操作系统，<br />像实时游戏 HUD 一样掌控人生。',

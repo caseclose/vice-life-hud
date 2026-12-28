@@ -324,26 +324,37 @@ body {
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border));
-  background: color-mix(in srgb, var(--gold) 10%, var(--bg-elev));
-  color: var(--ink);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 85%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 24%, var(--bg-elev)),
+    color-mix(in srgb, var(--gold) 11%, var(--bg-elev))
+  );
+  color: color-mix(in srgb, var(--gold) 30%, var(--ink));
   text-decoration: none;
   font-size: 12.5px;
-  font-weight: 700;
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  font-weight: 800;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--gold) 22%, transparent);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .star-btn:hover {
   transform: translateY(-1px);
   border-color: var(--gold);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--gold) 24%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 34%, var(--bg-elev)),
+    color-mix(in srgb, var(--gold) 18%, var(--bg-elev))
+  );
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--gold) 36%, transparent);
 }
 
 .star-icon {
   color: var(--gold);
   flex-shrink: 0;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--gold) 65%, transparent));
 }
 
 .star-count,
@@ -353,24 +364,13 @@ body {
   font-weight: 800;
   padding: 1px 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
   color: var(--gold);
 }
 
 .star-count-lg {
   font-size: 12.5px;
   padding: 2px 8px;
-}
-
-.btn-star {
-  background: color-mix(in srgb, var(--gold) 12%, var(--bg-elev));
-  color: var(--ink);
-  border-color: color-mix(in srgb, var(--gold) 52%, transparent);
-}
-
-.btn-star:hover {
-  border-color: var(--gold);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--gold) 22%, transparent);
 }
 
 /* Buttons */
@@ -386,7 +386,7 @@ body {
   padding: 10px 18px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 }
 
 .btn:hover {
@@ -408,6 +408,31 @@ body {
   background: linear-gradient(120deg, var(--primary), var(--accent));
   color: var(--primary-ink);
   box-shadow: 0 8px 26px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.btn-star {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 28%, var(--bg-elev)),
+    color-mix(in srgb, var(--gold) 14%, var(--bg-elev))
+  );
+  color: color-mix(in srgb, var(--gold) 32%, var(--ink));
+  border: 1.5px solid var(--gold);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 22%, transparent),
+    0 8px 28px color-mix(in srgb, var(--gold) 28%, transparent);
+}
+
+.btn-star:hover {
+  border-color: var(--gold);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 38%, var(--bg-elev)),
+    color-mix(in srgb, var(--gold) 20%, var(--bg-elev))
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 38%, transparent),
+    0 10px 34px color-mix(in srgb, var(--gold) 42%, transparent);
 }
 
 .btn-outline {
@@ -443,27 +468,6 @@ body {
   color: var(--primary);
 }
 
-.kicker-sep {
-  color: var(--ink-muted);
-}
-
-.author-pill-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
-  text-decoration: none;
-  font-family: var(--font-display);
-  font-size: 12px;
-  letter-spacing: 0.01em;
-  transition: color 0.14s ease;
-}
-
-.author-pill-inline:hover {
-  color: var(--primary);
-}
-
-.author-pill-inline img,
 .author-badge img {
   border-radius: 50%;
   border: 1px solid var(--border-strong);
@@ -1147,18 +1151,8 @@ body {
   }
   .hero-kicker {
     border-radius: 14px;
-    padding: 8px 14px;
-    gap: 4px 6px;
+    padding: 7px 12px;
     font-size: 11px;
-  }
-  .hero-kicker .live-dot,
-  .hero-kicker .kicker-sep {
-    display: none;
-  }
-  .author-pill-inline {
-    flex-basis: 100%;
-    justify-content: center;
-    margin-top: 2px;
   }
   .stats-strip,
   .card-grid-4,
