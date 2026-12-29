@@ -140,6 +140,35 @@ function appendCsvLine(existing: string | undefined, header: string[], cells: st
   return `${base}${line}\n`;
 }
 
+// Non-posting observations and reminders. Last row per ref_id wins.
+function cashflow(csv: string | undefined, today: string) {
+  const latest = new Map<string, Record<string, string>>();
+  for (const r of parseCsv(csv)) {
+    if (r.ref_id && r.date && r.date <= today) latest.set(r.ref_id, r);
+  }
+  let estimate: { date: string; amount_cny: number } | null = null;
+  let pending: { date: string; label: string } | null = null;
+  const reminders = [];
+  for (const r of latest.values()) {
+    if (r.status !== 'open') continue;
+    if (r.kind === 'game_pending') {
+      if (!pending || r.date >= pending.date) pending = { date: r.date, label: r.label || '' };
+      continue;
+    }
+    const amount = numOrNull(r.amount), fx = num(r.fx);
+    const value = r.currency && amount !== null && amount >= 0 && fx > 0 && Number.isFinite(amount * fx)
+      ? roundN(amount * fx) : null;
+    if (r.kind === 'cash_estimate' && value !== null && (!estimate || r.date >= estimate.date)) {
+      estimate = { date: r.date, amount_cny: value };
+    } else if (['payday', 'bill'].includes(r.kind) && r.due_date) {
+      if (r.kind === 'payday' && r.due_date < today) continue;
+      reminders.push({ kind: r.kind, date: r.due_date, label: r.label || '', amount_cny: value });
+    }
+  }
+  reminders.sort((a, b) => a.date.localeCompare(b.date));
+  return { estimate, game_pending: pending, reminders };
+}
+
 export function loadFinanceState(
   pfFiles: Map<string, string>,
   pfConnected: boolean,
@@ -217,6 +246,10 @@ export function loadFinanceState(
   const gameRemaining = roundN(Math.max(0, gameCap - gameSpentMonth), 2);
   const gameUsedPct = roundN(gameCap > 0 ? (gameSpentMonth / gameCap) * 100 : 0, 1);
 
+  const flow = cashflow(pfConnected ? pfFiles.get('data/cashflow.csv') : undefined, todayIso);
+  const complete = !flow.game_pending?.date.startsWith(curMonth) && gameEntries.some(x => x.date.startsWith(curMonth));
+  const budgetStatus = complete ? (gameUsedPct >= 90 ? 'danger' : gameUsedPct >= 70 ? 'warn' : 'safe') : 'unknown';
+
   if (!pfConnected) {
     return {
       connected: false,
@@ -251,13 +284,15 @@ export function loadFinanceState(
         dca_count: dcaEvents.length,
         dca_months: Array.from(new Set(dcaEvents.map((e) => String(e.date || '').slice(0, 7)).filter(Boolean))).sort(),
       },
+      cashflow: flow,
       game_budget: {
+        recorded_cny: gameSpentMonth,
         month: curMonth,
         cap_cny: gameCap,
-        spent_cny: gameSpentMonth,
-        remaining_cny: gameRemaining,
-        used_pct: gameUsedPct,
-        status: gameUsedPct >= 90 ? 'danger' : gameUsedPct >= 70 ? 'warn' : 'safe',
+        spent_cny: complete ? gameSpentMonth : null,
+        remaining_cny: complete ? gameRemaining : null,
+        used_pct: complete ? gameUsedPct : null,
+        status: budgetStatus,
         entries: gameEntries.slice(0, 20),
         cooldown_count: cooldownCount,
         cooldown_saved_month_cny: roundN(cooldownSavedMonth, 2),
@@ -430,8 +465,11 @@ export function loadFinanceState(
       note: p.note,
     }));
 
-  const runwayMonths = monthlyExpense > 0 ? roundN(defensiveLiquid / monthlyExpense, 1) : 0;
-  const strictRunwayMonths = monthlyExpense > 0 ? roundN(strictCash / monthlyExpense, 1) : 0;
+  const latestCash = positions.filter(p => STRICT_CASH_CATS.has(p.category))
+    .reduce((d, p) => p.date > d ? p.date : d, '');
+  if (flow.estimate && latestCash >= flow.estimate.date) flow.estimate = null;
+  const runwayMonths = monthlyExpense > 0 ? roundN((flow.estimate?.amount_cny ?? defensiveLiquid) / monthlyExpense, flow.estimate ? 2 : 1) : 0;
+  const strictRunwayMonths = monthlyExpense > 0 ? roundN((flow.estimate?.amount_cny ?? strictCash) / monthlyExpense, flow.estimate ? 2 : 1) : 0;
 
   let tier = 'TIER 0';
   if (totalAssets >= 1_000_000) tier = 'TIER V · MILLION+';
@@ -474,13 +512,15 @@ export function loadFinanceState(
       dca_count: dcaEvents.length,
       dca_months: Array.from(new Set(dcaEvents.map((e) => String(e.date || '').slice(0, 7)).filter(Boolean))).sort(),
     },
+    cashflow: flow,
     game_budget: {
+      recorded_cny: gameSpentMonth,
       month: curMonth,
       cap_cny: gameCap,
-      spent_cny: gameSpentMonth,
-      remaining_cny: gameRemaining,
-      used_pct: gameUsedPct,
-      status: gameUsedPct >= 90 ? 'danger' : gameUsedPct >= 70 ? 'warn' : 'safe',
+      spent_cny: complete ? gameSpentMonth : null,
+      remaining_cny: complete ? gameRemaining : null,
+      used_pct: complete ? gameUsedPct : null,
+      status: budgetStatus,
       entries: gameEntries.slice(0, 25),
       cooldown_count: cooldownCount,
       cooldown_saved_month_cny: roundN(cooldownSavedMonth, 2),

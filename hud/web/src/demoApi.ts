@@ -358,10 +358,15 @@ export const demoApi = {
     const amt = Math.max(0, Number(payload.amount || 0));
     const gb = st.finance.game_budget;
     if (payload.category === '游戏充值') {
-      gb.spent_cny = Number((gb.spent_cny + amt).toFixed(2));
-      gb.remaining_cny = Math.max(0, Number((gb.cap_cny - gb.spent_cny).toFixed(2)));
-      gb.used_pct = Number(((gb.spent_cny / Math.max(1, gb.cap_cny)) * 100).toFixed(1));
-      gb.status = gb.used_pct >= 90 ? 'danger' : gb.used_pct >= 70 ? 'warn' : 'safe';
+      if (String(payload.date || st.today).startsWith(gb.month)) {
+        gb.recorded_cny = Number(((gb.recorded_cny ?? gb.spent_cny ?? 0) + amt).toFixed(2));
+        if (!st.finance.cashflow?.game_pending?.date.startsWith(gb.month)) {
+          gb.spent_cny = gb.recorded_cny;
+          gb.remaining_cny = Math.max(0, Number((gb.cap_cny - gb.spent_cny).toFixed(2)));
+          gb.used_pct = Number(((gb.spent_cny / Math.max(1, gb.cap_cny)) * 100).toFixed(1));
+          gb.status = gb.used_pct >= 90 ? 'danger' : gb.used_pct >= 70 ? 'warn' : 'safe';
+        }
+      }
       gb.entries.unshift({
         date: String(payload.date || st.today),
         item: String(payload.item || 'Demo Expense'),

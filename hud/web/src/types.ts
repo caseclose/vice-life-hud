@@ -141,13 +141,19 @@ export interface FinanceState {
     dca_count: number;
     dca_months: string[];
   };
+  cashflow?: {
+    estimate: { date: string; amount_cny: number } | null;
+    game_pending: { date: string; label: string } | null;
+    reminders: Array<{ kind: 'payday' | 'bill'; date: string; label: string; amount_cny: number | null }>;
+  };
   game_budget: {
+    recorded_cny?: number;
     month: string;
     cap_cny: number;
-    spent_cny: number;
-    remaining_cny: number;
-    used_pct: number;
-    status: 'safe' | 'warn' | 'danger';
+    spent_cny: number | null;
+    remaining_cny: number | null;
+    used_pct: number | null;
+    status: 'safe' | 'warn' | 'danger' | 'unknown';
     entries: Array<{ id: string; date: string; item: string; amount_cny: number; note: string; source: string }>;
     cooldown_count: number;
     cooldown_saved_month_cny: number;

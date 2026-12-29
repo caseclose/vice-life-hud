@@ -501,8 +501,9 @@ export const MenuBarPanel: React.FC<Props> = ({
     logged_7d: 0,
   };
   const gb = state?.finance?.game_budget;
+  const estimate = state?.finance?.cashflow?.estimate;
   const gbColor =
-    gb?.status === 'danger' ? 'var(--danger)' : gb?.status === 'warn' ? 'var(--gold)' : 'var(--good)';
+    gb?.status === 'danger' ? 'var(--danger)' : gb?.status === 'warn' || gb?.status === 'unknown' ? 'var(--gold)' : 'var(--good)';
 
   return (
     <div className="mb-root" ref={rootRef}>
@@ -887,21 +888,21 @@ export const MenuBarPanel: React.FC<Props> = ({
               onClick={() => openFullDashboard('finance')}
             >
               <div className="mb-pulse-k">
-                {t('FREEDOM RUNWAY', '自由缓冲 RUNWAY', '資産防衛 RUNWAY')}
+                {estimate ? t('Est. cash', '可用现金 · 估算', '手元資金 · 概算') : t('FREEDOM RUNWAY', '自由缓冲 RUNWAY', '資産防衛 RUNWAY')}
               </div>
-              <div className="mb-pulse-big" style={{ color: 'var(--good)' }}>
-                {state.finance.runway.months.toFixed(1)}
-                <span> {t('mo', '月', 'ヶ月')}</span>
+              <div className="mb-pulse-big" style={{ color: estimate ? 'var(--gold)' : 'var(--good)' }}>
+                {estimate ? fmtMoney(estimate.amount_cny, privacy) : state.finance.runway.months.toFixed(1)}
+                {!estimate && <span> {t('mo', '月', 'ヶ月')}</span>}
               </div>
               {gb && (
                 <>
                   <div className="mb-pulse-sub">
-                    {t('Cap', '娱乐', '娯楽')} {fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, false)}
+                    {t('Cap', '娱乐', '娯楽')} {gb.spent_cny == null ? t('Unverified', '待核对', '未確認') : fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, privacy)}
                   </div>
-                  <div className="mb-vital-bar" style={{ marginTop: 4 }}>
+                  <div hidden={gb.used_pct == null} className="mb-vital-bar" style={{ marginTop: 4 }}>
                     <div
                       className="mb-vital-fill"
-                      style={{ width: `${Math.min(100, gb.used_pct)}%`, background: gbColor }}
+                      style={{ width: `${Math.min(100, gb.used_pct ?? 0)}%`, background: gbColor }}
                     />
                   </div>
                 </>

@@ -28,7 +28,7 @@ const MYLIFE_ALLOW_TOP = new Set([
   'people',
 ]);
 const MYLIFE_ALLOW_EXT = new Set(['.md', '.json', '.jsonl', '.txt', '.csv']);
-const PF_DATA_FILES = ['data/accounts.csv', 'data/investments.csv', 'data/expenses.csv'];
+const PF_DATA_FILES = ['data/accounts.csv', 'data/investments.csv', 'data/expenses.csv', 'data/cashflow.csv'];
 
 export interface RepoSnapshot {
   mlFiles: Map<string, string>;

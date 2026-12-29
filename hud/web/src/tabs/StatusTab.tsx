@@ -1,3 +1,4 @@
+import { BudgetNote, Cashflow } from '../components/Cashflow';
 import React from 'react';
 import {
   Activity,
@@ -61,8 +62,9 @@ export const StatusTab: React.FC<Props> = ({
   const { profile, cores, attributes, missions, finance, live_feed } = state;
   const activeMissions = missions.filter((m) => !m.is_completed).slice(0, 4);
   const gb = finance.game_budget;
+  const estimate = finance.cashflow?.estimate;
   const gbColor =
-    gb.status === 'danger' ? 'var(--danger)' : gb.status === 'warn' ? 'var(--gold)' : 'var(--good)';
+    gb.status === 'danger' ? 'var(--danger)' : gb.status === 'warn' || gb.status === 'unknown' ? 'var(--gold)' : 'var(--good)';
 
   const handleQuickVitalBump = async (kind: 'water' | 'stand' | 'tea') => {
     if (busyVital || !cores.daily_habits) return;
@@ -618,11 +620,12 @@ export const StatusTab: React.FC<Props> = ({
               </button>
             </div>
 
+            <Cashflow finance={finance} privacy={privacy} />
             <div className="grid-2-tight" style={{ marginBottom: 12 }}>
               <div style={{ padding: 10, borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', minWidth: 0 }}>
-                <div className="kpi-label">{t('Freedom Runway', '自由缓冲月数', '生活防衛期間')}</div>
-                <div className="kpi-val" style={{ color: 'var(--good)', fontSize: 22 }}>
-                  {finance.runway.months.toFixed(1)}{' '}
+                <div className="kpi-label">{estimate ? t('Cash runway · est.', '现金缓冲 · 估算', '手元資金 · 概算') : t('Freedom Runway', '自由缓冲月数', '生活防衛期間')}</div>
+                <div className="kpi-val" style={{ color: estimate ? 'var(--gold)' : 'var(--good)', fontSize: 22 }}>
+                  {privacy && estimate ? '••' : finance.runway.months.toFixed(estimate ? 2 : 1)}{' '}
                   <span style={{ fontSize: 12 }}>{t('mo', '月', 'ヶ月')}</span>
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
@@ -681,11 +684,11 @@ export const StatusTab: React.FC<Props> = ({
                   )}
                 </span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: gbColor, fontWeight: 800 }}>
-                  {fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, false)}
+                  {gb.spent_cny == null ? t('Unverified', '待核对', '未確認') : fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, privacy)}
                 </span>
               </div>
-              <div className="bar-track" style={{ height: 10 }}>
-                <div className="bar-fill" style={{ width: `${Math.min(100, gb.used_pct)}%`, background: gbColor }} />
+              <div hidden={gb.used_pct == null} className="bar-track" style={{ height: 10 }}>
+                <div className="bar-fill" style={{ width: `${Math.min(100, gb.used_pct ?? 0)}%`, background: gbColor }} />
               </div>
               <div
                 style={{
@@ -699,11 +702,7 @@ export const StatusTab: React.FC<Props> = ({
                 }}
               >
                 <span>
-                  {t(
-                    `Remaining ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`,
-                    `剩余可用 ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`,
-                    `残り ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`
-                  )}
+                  <BudgetNote finance={finance} privacy={privacy} />
                 </span>
                 <span>
                   {t(

@@ -1,3 +1,4 @@
+import { BudgetNote, Cashflow } from '../components/Cashflow';
 import React, { useState } from 'react';
 import {
   Area,
@@ -28,9 +29,11 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
   const { lang, t } = useLang();
   const { finance, today } = state;
   const gb = finance.game_budget;
+  const estimate = finance.cashflow?.estimate;
 
   const [simExpense, setSimExpense] = useState<number>(finance.runway.monthly_essential_expense_cny);
-  const simMonths = simExpense > 0 ? finance.defensive_liquid / simExpense : 0;
+  const simMonths = simExpense > 0 ? (estimate?.amount_cny ?? finance.defensive_liquid) / simExpense : 0;
+  const runwayText = privacy && estimate ? '••' : simMonths.toFixed(estimate ? 2 : 1);
   const simStrictMonths = simExpense > 0 ? finance.strict_cash / simExpense : 0;
 
   const [formTab, setFormTab] = useState<'expense' | 'account' | 'invest'>('expense');
@@ -184,10 +187,20 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
       : lang === 'en'
       ? 'var(--danger)'
       : '#2F9E44';
-  const gbColor = gb.status === 'danger' ? 'var(--danger)' : gb.status === 'warn' ? 'var(--gold)' : 'var(--good)';
+  const gbColor = gb.status === 'danger' ? 'var(--danger)' : gb.status === 'warn' || gb.status === 'unknown' ? 'var(--gold)' : 'var(--good)';
 
   return (
     <div className="stack">
+      {(estimate || !!finance.cashflow?.reminders.length) && (
+        <section className="hud-card">
+          <Cashflow finance={finance} privacy={privacy} />
+          <div style={{ color: 'var(--ink-muted)', fontSize: 12 }}>
+            {t('Estimates and reminders are separate from account snapshots and spending.',
+              '现金估算和提醒单独展示，不计入资产快照或实际收支。',
+              '概算と予定は資産スナップショットや実際の収支には含みません。')}
+          </div>
+        </section>
+      )}
       {/* Top 4 KPI Tiles */}
       <div className="grid-4">
         <div className="hud-card">
@@ -214,23 +227,23 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
 
         <div className="hud-card">
           <div className="kpi-label">
-            {t(
+            {estimate ? t('Available cash · estimate', '可用现金 · 估算', '手元資金 · 概算') : t(
               'Defensive Liquidity (Cash + T+0)',
               '防守流动性（现金 + T+0理财）',
               '防衛流動資金（現金 + 即日換金）'
             )}
           </div>
-          <div className="kpi-val" style={{ color: 'var(--good)' }}>
-            {fmtMoney(finance.defensive_liquid, privacy)}
+          <div className="kpi-val" style={{ color: estimate ? 'var(--gold)' : 'var(--good)' }}>
+            {fmtMoney(estimate?.amount_cny ?? finance.defensive_liquid, privacy)}
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-            {t('Strict cash', '纯现金/活期', '純現金・普通預金')} {fmtShortMoneyLang(finance.strict_cash, privacy, lang)}
+            {estimate ? estimate.date : <>{t('Strict cash', '纯现金/活期', '純現金・普通預金')} {fmtShortMoneyLang(finance.strict_cash, privacy, lang)}</>}
           </div>
         </div>
 
         <div className="hud-card">
           <div className="kpi-label">
-            {t('Investments / Total P&L', '投资市值 / 累计盈亏', '投資評価額 / 累計損益')}
+            {t('Investments / Total P&L', '投资市值 / 累计盈亏', '投資評価額 / 累計損益')} · {finance.latest_date}
           </div>
           <div className="kpi-val">{fmtMoney(finance.total_invest, privacy)}</div>
           <div
@@ -259,10 +272,10 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
             )}
           </div>
           <div className="kpi-val" style={{ color: 'var(--gold)' }}>
-            {simMonths.toFixed(1)} <span style={{ fontSize: 14 }}>{t('months', '个月', 'ヶ月')}</span>
+            {runwayText} <span style={{ fontSize: 14 }}>{t('months', '个月', 'ヶ月')}</span>
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-            {t(
+            {estimate ? t('Cash estimate only', '仅按可用现金估算', '手元資金の概算のみ') : t(
               `Strict cash: ${simStrictMonths.toFixed(1)} months`,
               `纯现金口径 ${simStrictMonths.toFixed(1)} 个月`,
               `純現金ベース ${simStrictMonths.toFixed(1)} ヶ月`
@@ -285,7 +298,8 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
             </span>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--ink-dim)', marginBottom: 10 }}>
-            {t(
+            {estimate ? t('Estimated cash ÷ monthly essentials. Future income excluded.',
+              '可用现金估算 ÷ 月度必要支出，未计入未来工资。', '手元資金の概算 ÷ 毎月の必要生活費。将来の給与は含みません。') : t(
               'Turn vague career anxiety into concrete numbers: Defensive Liquidity ÷ Monthly Essential Burn. Drag to simulate:',
               '把裁员或裸辞焦虑变成具体数字：防守流动资产 ÷ 月度必要生活支出。拖动下方滑块实时测算：',
               '漠然とした将来不安を具体数値に変換：防衛流動資金 ÷ 月間必要生活費。スライダーで試算できます：'
@@ -306,9 +320,9 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
             </span>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 800, color: 'var(--primary)' }}>
               {t(
-                `¥${simExpense.toLocaleString()}/mo → ${simMonths.toFixed(1)} months`,
-                `¥${simExpense.toLocaleString()} / 月 → 可撑 ${simMonths.toFixed(1)} 个月`,
-                `¥${simExpense.toLocaleString()} / 月 → ${simMonths.toFixed(1)} ヶ月耐久`
+                `¥${simExpense.toLocaleString()}/mo → ${runwayText} months`,
+                `¥${simExpense.toLocaleString()} / 月 → 可撑 ${runwayText} 个月`,
+                `¥${simExpense.toLocaleString()} / 月 → ${runwayText} ヶ月耐久`
               )}
             </span>
           </div>
@@ -351,10 +365,10 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
             </h3>
             <span
               className={`pill ${
-                gb.status === 'danger' ? 'pill-danger' : gb.status === 'warn' ? 'pill-gold' : 'pill-good'
+                gb.status === 'danger' ? 'pill-danger' : gb.status === 'warn' || gb.status === 'unknown' ? 'pill-gold' : 'pill-good'
               }`}
             >
-              {t(`${gb.used_pct}% used`, `已用 ${gb.used_pct}%`, `使用 ${gb.used_pct}%`)}
+              {gb.used_pct == null ? t('Incomplete', '流水不全', '記録不足') : t(`${gb.used_pct}% used`, `已用 ${gb.used_pct}%`, `使用 ${gb.used_pct}%`)}
             </span>
           </div>
           <div
@@ -369,17 +383,17 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
               marginBottom: 8,
             }}
           >
-            <span style={{ color: gbColor }}>{fmtMoney(gb.spent_cny, privacy)}</span>
+            <span style={{ color: gbColor }}>{gb.spent_cny == null ? t('Unverified', '待核对', '未確認') : fmtMoney(gb.spent_cny, privacy)}</span>
             <span style={{ color: 'var(--ink-muted)' }}>
               {t(
-                `Hard Cap ¥${gb.cap_cny.toLocaleString()}/mo (No rollover)`,
-                `硬顶 ¥${gb.cap_cny.toLocaleString()} / 月（不滚存）`,
-                `上限 ¥${gb.cap_cny.toLocaleString()} / 月（繰越なし）`
+                `Hard Cap ${fmtMoney(gb.cap_cny, privacy)}/mo (No rollover)`,
+                `硬顶 ${fmtMoney(gb.cap_cny, privacy)} / 月（不滚存）`,
+                `上限 ${fmtMoney(gb.cap_cny, privacy)} / 月（繰越なし）`
               )}
             </span>
           </div>
-          <div className="bar-track" style={{ height: 14 }}>
-            <div className="bar-fill" style={{ width: `${Math.min(100, gb.used_pct)}%`, background: gbColor }} />
+          <div hidden={gb.used_pct == null} className="bar-track" style={{ height: 14 }}>
+            <div className="bar-fill" style={{ width: `${Math.min(100, gb.used_pct ?? 0)}%`, background: gbColor }} />
           </div>
           <div
             style={{
@@ -393,11 +407,7 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
             }}
           >
             <span>
-              {t(
-                `Remaining: ${fmtMoney(gb.remaining_cny, privacy)}`,
-                `本月剩余额度：${fmtMoney(gb.remaining_cny, privacy)}`,
-                `今月の残り枠：${fmtMoney(gb.remaining_cny, privacy)}`
-              )}
+              <BudgetNote finance={finance} privacy={privacy} />
             </span>
             <span>
               {t(
@@ -965,6 +975,7 @@ export const FinanceTab: React.FC<Props> = ({ state, privacy, onUpdated }) => {
           <div className="card-head">
             <h3 className="card-title">
               {t('ACCOUNTS · CASH & LIQUID', 'ACCOUNTS · 现金与活期账户', 'ACCOUNTS · 現金・普通口座')}
+              {estimate && t(' · historical snapshot', ' · 历史快照', ' · 過去の記録')}
             </h3>
             <span className="card-sub">
               {t(

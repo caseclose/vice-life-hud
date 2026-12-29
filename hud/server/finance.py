@@ -10,6 +10,7 @@ Matches personal-finance/scripts/build_readme.py calculation rules verbatim:
 from __future__ import annotations
 
 import csv
+import math
 import os
 import re
 import subprocess
@@ -97,6 +98,36 @@ def resolve_finance_root(mylife_root: Path, config: Dict[str, Any]) -> Optional[
     return None
 
 
+def _cashflow(rows: List[Dict[str, str]], today: str) -> Dict[str, Any]:
+    """Non-posting observations and reminders. Last row per ref_id wins."""
+    latest = {}
+    for row in rows:
+        ref = row.get("ref_id")
+        if ref and row.get("date") and row["date"] <= today:
+            latest[ref] = row
+    estimate = None
+    pending = None
+    reminders = []
+    for row in latest.values():
+        if row.get("status") != "open":
+            continue
+        kind, day = row.get("kind"), row["date"]
+        if kind == "game_pending":
+            if not pending or day >= pending["date"]:
+                pending = {"date": day, "label": row.get("label", "")}
+            continue
+        amount, fx = _num(row.get("amount"), -1), _num(row.get("fx"))
+        value = round(amount * fx, 2) if row.get("currency") and amount >= 0 and fx > 0 and math.isfinite(amount * fx) else None
+        if kind == "cash_estimate" and value is not None and (not estimate or day >= estimate["date"]):
+            estimate = {"date": day, "amount_cny": value}
+        elif kind in ("payday", "bill") and row.get("due_date"):
+            due = row["due_date"]
+            if kind == "payday" and due < today:
+                continue
+            reminders.append({"kind": kind, "date": due, "label": row.get("label", ""), "amount_cny": value})
+    return {"estimate": estimate, "game_pending": pending, "reminders": sorted(reminders, key=lambda x: x["date"])}
+
+
 def load_finance_state(
     pf_root: Optional[Path],
     config: Dict[str, Any],
@@ -172,6 +203,13 @@ def load_finance_state(
     game_remaining = round(max(0.0, game_cap - game_spent_month), 2)
     game_used_pct = round((game_spent_month / game_cap * 100.0) if game_cap > 0 else 0.0, 1)
 
+    flow = _cashflow(_read_csv(pf_root / "data" / "cashflow.csv") if pf_root else [], today.isoformat())
+    # A cap is not evidence of a zero spend. Keep the known subtotal separately.
+    known = any(x["date"].startswith(cur_month) for x in game_entries)
+    pending = flow["game_pending"]
+    complete = known and not (pending and pending["date"].startswith(cur_month))
+    budget_status = ("danger" if game_used_pct >= 90 else "warn" if game_used_pct >= 70 else "safe") if complete else "unknown"
+
     if pf_root is None:
         return {
             "connected": False,
@@ -206,13 +244,15 @@ def load_finance_state(
                 "dca_count": len(dca_events),
                 "dca_months": sorted({str(e.get("date", ""))[:7] for e in dca_events if e.get("date")}),
             },
+            "cashflow": flow,
             "game_budget": {
+                "recorded_cny": game_spent_month,
                 "month": cur_month,
                 "cap_cny": game_cap,
-                "spent_cny": game_spent_month,
-                "remaining_cny": game_remaining,
-                "used_pct": game_used_pct,
-                "status": "danger" if game_used_pct >= 90 else ("warn" if game_used_pct >= 70 else "safe"),
+                "spent_cny": game_spent_month if complete else None,
+                "remaining_cny": game_remaining if complete else None,
+                "used_pct": game_used_pct if complete else None,
+                "status": budget_status,
                 "entries": game_entries[:20],
                 "cooldown_count": cooldown_count,
                 "cooldown_saved_month_cny": round(cooldown_saved_month, 2),
@@ -393,8 +433,14 @@ def load_finance_state(
         for p in sorted([x for x in positions if x["kind"] == "cash"], key=lambda x: x["value"], reverse=True)
     ]
 
-    runway_months = round(defensive_liquid / monthly_expense, 1) if monthly_expense > 0 else 0.0
-    strict_runway_months = round(strict_cash / monthly_expense, 1) if monthly_expense > 0 else 0.0
+    # Keep snapshot totals and allocations intact. Never add an aggregate to old balances.
+    latest_cash = max((p["date"] for p in positions if p["category"] in STRICT_CASH_CATS), default="")
+    if flow["estimate"] and latest_cash >= flow["estimate"]["date"]:
+        flow["estimate"] = None
+    estimate = flow["estimate"]
+    available = estimate["amount_cny"] if estimate else defensive_liquid
+    runway_months = round(available / monthly_expense, 2 if estimate else 1) if monthly_expense > 0 else 0.0
+    strict_runway_months = round((available if estimate else strict_cash) / monthly_expense, 2 if estimate else 1) if monthly_expense > 0 else 0.0
 
     # Tier badge for boss/privacy mode (never exposes exact CNY)
     if total_assets >= 1_000_000:
@@ -444,13 +490,15 @@ def load_finance_state(
             "dca_count": len(dca_events),
             "dca_months": sorted({str(e.get("date", ""))[:7] for e in dca_events if e.get("date")}),
         },
+        "cashflow": flow,
         "game_budget": {
+            "recorded_cny": game_spent_month,
             "month": cur_month,
             "cap_cny": game_cap,
-            "spent_cny": game_spent_month,
-            "remaining_cny": game_remaining,
-            "used_pct": game_used_pct,
-            "status": "danger" if game_used_pct >= 90 else ("warn" if game_used_pct >= 70 else "safe"),
+            "spent_cny": game_spent_month if complete else None,
+            "remaining_cny": game_remaining if complete else None,
+            "used_pct": game_used_pct if complete else None,
+            "status": budget_status,
             "entries": game_entries[:25],
             "cooldown_count": cooldown_count,
             "cooldown_saved_month_cny": round(cooldown_saved_month, 2),

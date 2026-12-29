@@ -850,7 +850,7 @@ def compute_hud_state(mylife_root: Path, today_override: Optional[date] = None) 
         buffs.append({"id": "deep_runway", "label": f"缓冲 {finance['runway']['months']} 月", "kind": "buff", "desc": "防守流动性充足，拥有说不的底气"})
     if finance["game_budget"]["cooldown_count"] > 0:
         buffs.append({"id": "cold_brake", "label": f"冷静刹车 ×{finance['game_budget']['cooldown_count']}", "kind": "buff", "desc": "成功靠 24h 规则打赢冲动机制"})
-    if finance["game_budget"]["used_pct"] >= 80:
+    if (finance["game_budget"]["used_pct"] or 0) >= 80:
         buffs.append({"id": "game_cap_warn", "label": f"游戏预算 {finance['game_budget']['used_pct']}%", "kind": "debuff", "desc": "逼近 1000 元/月硬顶，触发第 3/4 道闸门"})
     if sleep_3d and (sum(sleep_3d) / len(sleep_3d)) < 6.5:
         buffs.append({"id": "sleep_debt", "label": "睡眠债", "kind": "debuff", "desc": "近 3 天睡眠不足，状态差先查身体别自我批判"})
