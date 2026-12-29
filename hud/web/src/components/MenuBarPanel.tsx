@@ -632,7 +632,7 @@ export const MenuBarPanel: React.FC<Props> = ({
                 <WantedStars stars={state.cores.wanted.stars} />
                 <span className="mb-wanted-label">
                   {state.cores.wanted.stars === 0
-                    ? 'OVERLOAD CLEAR'
+                    ? t('OVERLOAD CLEAR', '过载清零', '過負荷なし')
                     : t(
                         `OVERLOAD ${state.cores.wanted.stars}★`,
                         `过载 ${state.cores.wanted.stars}★`,

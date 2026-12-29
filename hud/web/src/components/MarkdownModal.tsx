@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { api } from '../api';
+import { api, IS_DEMO_MODE } from '../api';
+import { getLocalizedDemoDoc } from '../demoDocsI18n';
 import { useLang } from '../i18n';
 
 function renderInline(text: string): React.ReactNode {
@@ -140,7 +141,7 @@ export const MarkdownModal: React.FC<{
   docPath: string | null;
   onClose: () => void;
 }> = ({ docPath, onClose }) => {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [doc, setDoc] = useState<{ path: string; title: string; words: number; content: string } | null>(null);
   const [err, setErr] = useState('');
 
@@ -158,15 +159,26 @@ export const MarkdownModal: React.FC<{
 
   if (!docPath) return null;
 
+  const localizedDemo = IS_DEMO_MODE ? getLocalizedDemoDoc(docPath, lang) : null;
+  const displayDoc = doc
+    ? localizedDemo
+      ? { ...doc, title: localizedDemo.title, content: localizedDemo.content, words: localizedDemo.words }
+      : doc
+    : null;
+  const displayPath =
+    IS_DEMO_MODE && lang !== 'zh' && /[^\x00-\x7f]/.test(docPath)
+      ? `${docPath.split('/')[0]}/ · ${displayDoc?.title || ''}`
+      : docPath;
+
   return (
     <div className="backdrop" onClick={onClose}>
       <div className="modal-panel wide" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
           <div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--ink-muted)' }}>{docPath}</div>
-            {doc && (
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--ink-muted)' }}>{displayPath}</div>
+            {displayDoc && (
               <div className="card-sub">
-                {t(`~${doc.words} words`, `约 ${doc.words} 字`, `約 ${doc.words} 文字`)}
+                {t(`~${displayDoc.words} words`, `约 ${displayDoc.words} 字`, `約 ${displayDoc.words} 文字`)}
               </div>
             )}
           </div>
@@ -175,12 +187,12 @@ export const MarkdownModal: React.FC<{
           </button>
         </div>
         {err && <div style={{ color: 'var(--danger)' }}>{err}</div>}
-        {!doc && !err && (
+        {!displayDoc && !err && (
           <div style={{ color: 'var(--ink-muted)' }}>
             {t('Loading document...', '读取原文中...', 'ドキュメントを読み込み中...')}
           </div>
         )}
-        {doc && <SimpleMarkdown content={doc.content} />}
+        {displayDoc && <SimpleMarkdown content={displayDoc.content} />}
       </div>
     </div>
   );

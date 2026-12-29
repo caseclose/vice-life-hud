@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity,
   BarChart3,
@@ -80,25 +81,55 @@ export const TopBar: React.FC<Props> = ({
 }) => {
   const { lang, t } = useLang();
   const [modeMenuOpen, setModeMenuOpen] = useState(false);
+  const [modeMenuPos, setModeMenuPos] = useState<{ top: number; right: number } | null>(null);
   const modeMenuRef = useRef<HTMLDivElement | null>(null);
+  const modeTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const modePopoverRef = useRef<HTMLDivElement | null>(null);
+
+  const updateModeMenuPos = useCallback(() => {
+    const btn = modeTriggerRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const menuWidth = 176;
+    const rawRight = window.innerWidth - rect.right;
+    const maxRight = Math.max(8, window.innerWidth - menuWidth - 8);
+    const right = Math.min(Math.max(8, rawRight), maxRight);
+    const top = Math.min(rect.bottom + 7, Math.max(8, window.innerHeight - 150));
+    setModeMenuPos({ top, right });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!modeMenuOpen) return;
+    updateModeMenuPos();
+  }, [modeMenuOpen, updateModeMenuPos]);
 
   useEffect(() => {
     if (!modeMenuOpen) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        modeMenuRef.current &&
+        !modeMenuRef.current.contains(target) &&
+        (!modePopoverRef.current || !modePopoverRef.current.contains(target))
+      ) {
         setModeMenuOpen(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setModeMenuOpen(false);
     };
+    const onViewportChange = () => updateModeMenuPos();
     window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
     };
-  }, [modeMenuOpen]);
+  }, [modeMenuOpen, updateModeMenuPos]);
 
   const resolvedLabel = resolvedMode === 'dark' ? t('Dark', '深色', 'ダーク') : t('Light', '浅色', 'ライト');
   const modeTitle =
@@ -261,6 +292,7 @@ export const TopBar: React.FC<Props> = ({
 
         <div className="mode-menu-wrap" ref={modeMenuRef}>
           <button
+            ref={modeTriggerRef}
             type="button"
             className={`btn btn-icon mode-trigger ${modeMenuOpen ? 'mode-open' : ''}`}
             onClick={() => setModeMenuOpen((v) => !v)}
@@ -279,37 +311,42 @@ export const TopBar: React.FC<Props> = ({
             {mode === 'system' && <span className="mode-auto-dot" aria-hidden="true" />}
           </button>
 
-          {modeMenuOpen && (
-            <div
-              className="mode-menu-popover"
-              role="menu"
-              aria-label={t('Select color mode', '选择外观模式', '外観モードを選択')}
-            >
-              {modeOptions.map(({ id, label, sub, Icon }) => {
-                const active = mode === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    className={`mode-menu-item ${active ? 'active' : ''}`}
-                    onClick={() => {
-                      onMode(id);
-                      setModeMenuOpen(false);
-                    }}
-                  >
-                    <span className="mode-menu-item-left">
-                      <Icon size={14} />
-                      <span>{label}</span>
-                      {sub && <span className="mode-menu-sub">{sub}</span>}
-                    </span>
-                    {active && <Check size={13} />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {modeMenuOpen &&
+            modeMenuPos &&
+            createPortal(
+              <div
+                ref={modePopoverRef}
+                className="mode-menu-popover mode-menu-popover-portal"
+                role="menu"
+                aria-label={t('Select color mode', '选择外观模式', '外観モードを選択')}
+                style={{ top: modeMenuPos.top, right: modeMenuPos.right }}
+              >
+                {modeOptions.map(({ id, label, sub, Icon }) => {
+                  const active = mode === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      className={`mode-menu-item ${active ? 'active' : ''}`}
+                      onClick={() => {
+                        onMode(id);
+                        setModeMenuOpen(false);
+                      }}
+                    >
+                      <span className="mode-menu-item-left">
+                        <Icon size={14} />
+                        <span>{label}</span>
+                        {sub && <span className="mode-menu-sub">{sub}</span>}
+                      </span>
+                      {active && <Check size={13} />}
+                    </button>
+                  );
+                })}
+              </div>,
+              document.body
+            )}
         </div>
 
         <button

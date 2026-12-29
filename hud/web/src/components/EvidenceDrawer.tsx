@@ -1,6 +1,6 @@
 import React from 'react';
 import { FileText, X } from 'lucide-react';
-import { localizeAttrLabel, localizeText, useLang } from '../i18n';
+import { localizeAttrDesc, localizeAttrFormulas, localizeAttrLabel, localizeText, useLang } from '../i18n';
 import { AttributeStat } from '../types';
 
 export const EvidenceDrawer: React.FC<{
@@ -11,6 +11,8 @@ export const EvidenceDrawer: React.FC<{
   const { lang, t } = useLang();
   if (!attr) return null;
 
+  const formulas = localizeAttrFormulas(attr.id, attr.formula_lines, lang);
+
   return (
     <div className="drawer-backdrop" onClick={onClose}>
       <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
@@ -19,7 +21,7 @@ export const EvidenceDrawer: React.FC<{
             <div className="card-title" style={{ fontSize: 18 }}>
               {attr.code} · {localizeAttrLabel(attr.id, attr.zh, lang)}
             </div>
-            <div className="card-sub">{attr.desc}</div>
+            <div className="card-sub">{localizeAttrDesc(attr.id, attr.desc, lang)}</div>
           </div>
           <button className="btn btn-icon" onClick={onClose} aria-label={t('Close', '关闭', '閉じる')}>
             <X size={16} />
@@ -59,7 +61,7 @@ export const EvidenceDrawer: React.FC<{
             {t('Transparent XP Formula', '透明计分公式', '透明な計算式')}
           </div>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--ink-dim)' }}>
-            {attr.formula_lines.map((line, i) => (
+            {formulas.map((line, i) => (
               <li key={i} style={{ marginBottom: 4 }}>
                 {line}
               </li>

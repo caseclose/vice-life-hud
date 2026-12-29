@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AmbientChannel, FmStation } from './radioEngine';
+import type { Achievement } from './types';
 
 export type HudLang = 'en' | 'zh' | 'ja';
 export type HudLangPref = 'auto' | HudLang;
@@ -157,7 +158,7 @@ export function useLang(): LangContextValue {
 }
 
 // ---------------------------------------------------------------------------
-// Attribute, Finance Category & Synthetic Demo Data Localization (EN / JA)
+// Attribute Labels, Descriptions, Formulas & Achievements (EN / JA)
 // ---------------------------------------------------------------------------
 
 export const ATTR_EN_LABELS: Record<string, string> = {
@@ -178,11 +179,256 @@ export const ATTR_JA_LABELS: Record<string, string> = {
   runway: '資産防衛',
 };
 
-export function localizeAttrLabel(id: string, zhFallback: string, lang: HudLang): string {
+const ATTR_CODE_TO_ID: Record<string, string> = {
+  PHYSIQUE: 'physique',
+  CRAFT: 'craft',
+  COMMS: 'comms',
+  DISCIPLINE: 'discipline',
+  BONDS: 'bonds',
+  RUNWAY: 'runway',
+  体格精力: 'physique',
+  专业硬实力: 'craft',
+  表达协作: 'comms',
+  纪律自控: 'discipline',
+  关系与体验: 'bonds',
+  财务护城河: 'runway',
+};
+
+export function localizeAttrLabel(idOrCode: string, zhFallback: string, lang: HudLang): string {
+  const id = ATTR_CODE_TO_ID[idOrCode] || ATTR_CODE_TO_ID[zhFallback] || idOrCode.toLowerCase();
   if (lang === 'en') return ATTR_EN_LABELS[id] || zhFallback;
   if (lang === 'ja') return ATTR_JA_LABELS[id] || zhFallback;
   return zhFallback;
 }
+
+const ATTR_DESC_EN: Record<string, string> = {
+  physique: 'Sleep, workouts, daily water / stand / steps baseline & body metrics',
+  craft: 'Deep research, systems engineering, original essays & milestone shipping',
+  comms: 'Structured impromptu answers, outcome translation & upfront boundary alignment',
+  discipline: 'Four spending gates, 24h cooling-off brakes, index DCA & decision retro loops',
+  bonds: 'Quality time with close ones, positive expression & output-free pure leisure',
+  runway: 'Freedom buffer months, net worth growth, asset allocation & leisure cap bar',
+};
+
+const ATTR_DESC_JA: Record<string, string> = {
+  physique: '睡眠・運動・水分/スタンド/歩数の日次基盤と体格ベースライン',
+  craft: '論文・システム開発・深い思考メモと主要マイルストーンの推進',
+  comms: '即興の構造化説明、成果の指標翻訳、前提と境界の事前すり合わせ',
+  discipline: '支出の4関門、24時間冷却ブレーキ、指数定額積立、意思決定の振り返り',
+  bonds: '大切な人との時間、前向きな感謝の発信、生産性抜きの純粋な余暇',
+  runway: '生活防衛月数、純資産推移、資産配分と月間娯楽上限バー',
+};
+
+export function localizeAttrDesc(id: string, zhFallback: string, lang: HudLang): string {
+  if (lang === 'en') return ATTR_DESC_EN[id] || localizeText(zhFallback, 'en');
+  if (lang === 'ja') return ATTR_DESC_JA[id] || localizeText(zhFallback, 'ja');
+  return zhFallback;
+}
+
+const ATTR_FORMULAS_EN: Record<string, string[]> = {
+  physique: [
+    'Moderate workout 20–44 min = +15 XP; ≥45 min = +25 XP',
+    'Sleep goal hit (≥7.0h) = +8 XP; weight/waist log = +5 XP; steady diet = +8 XP',
+    'Daily water / stand / steps target hit = +5 XP each (idempotent daily summary, zero gap penalty)',
+    'Unplugged active rest & recovery = +15 XP (also clears 1 Overload Wanted Star)',
+  ],
+  craft: [
+    'Paper milestone = +40 XP, submission = +80 XP, acceptance = +200 XP',
+    'Research / system breakthrough = +25 XP, original essay = +15–20 XP, mission step = +30 XP',
+    'Historical baseline automatically counts papers, internships & honors in work/README.md',
+  ],
+  comms: [
+    'Structured calm answer under impromptu questioning = +25 XP',
+    'High-clarity upward sync / translating tech work into metrics = +20 XP',
+    'Upfront alignment on scope boundaries, acceptance criteria & stop-loss = +25 XP',
+  ],
+  discipline: [
+    '24h cooling-off impulse brake = +30 XP; clean month within leisure cap = +60 XP',
+    'Broad-index DCA executed = +25 XP; decision backfill closed = +35 XP; advice ledger closed = +15 XP',
+    'Daily journal reflection = +5 XP/day (flat weight, never scaled by word padding)',
+  ],
+  bonds: [
+    'Quality time or warm appreciation with family / partner / close friends = +20 XP',
+    'Pure output-free leisure experience = +15 XP (boosts Free Roam & clears 1 star)',
+    'Relationship radar offers gentle nudges only — zero negative penalties',
+  ],
+  runway: [
+    'Synced live from sibling finance repo using native currency × fx + forward-fill',
+    'Freedom Runway = Defensive Liquid Assets ÷ Monthly Essential Burn (+35 XP per 3-month tier)',
+    'Monthly finance reconciliation snapshot = +30 XP; linked live to monthly leisure cap bar',
+  ],
+};
+
+const ATTR_FORMULAS_JA: Record<string, string[]> = {
+  physique: [
+    '中強度の運動 20〜44分 = +15 XP、45分以上 = +25 XP',
+    '睡眠達成（7.0時間以上）= +8 XP、体重・ウエスト測定 = +5 XP、安定した食事 = +8 XP',
+    '毎日の水分・スタンド・歩数達成 = 各 +5 XP（日次合算更新・未記録でも減点なし）',
+    '仕事から完全に離れる積極休息 = +15 XP（過負荷スターも 1 つ解除）',
+  ],
+  craft: [
+    '論文ステップ推進 = +40 XP、投稿完了 = +80 XP、採択 = +200 XP',
+    '研究・システム突破 = +25 XP、オリジナル思考メモ = +15〜20 XP、主要任務ステップ = +30 XP',
+    'work/README.md の論文・インターン・受賞歴を基礎経験値として自動反映',
+  ],
+  comms: [
+    '急な追質問で落ち着いて構造化回答 = +25 XP',
+    '質の高い進捗共有・技術成果の指標化 = +20 XP',
+    '境界条件・完了基準・撤退ラインの事前合意 = +25 XP',
+  ],
+  discipline: [
+    '24時間冷却ブレーキ成功 = +30 XP、月末に娯楽上限を厳守 = +60 XP',
+    '広範インデックス定額積立 = +25 XP、意思決定の振り返り完了 = +35 XP、AI 提案台帳クローズ = +15 XP',
+    '日記での内省 = +5 XP/日（固定配点・文字数稼ぎなし）',
+  ],
+  bonds: [
+    '家族・パートナー・親友との質の高い時間や前向きな感謝の発信 = +20 XP',
+    '成果を求めない純粋な余暇体験 = +15 XP（フリーローム向上＋過負荷スター解除）',
+    '人間関係レーダーは温かなリマインドのみ・減点ペナルティなし',
+  ],
+  runway: [
+    '別リポジトリの資産データを原通貨×為替レート＋前方補完でリアルタイム集計',
+    '生活防衛月数 = 防衛流動資産 ÷ 月間必要生活費（3ヶ月突破ごとに +35 XP）',
+    '月次資産スナップショット照合 = +30 XP、月間娯楽上限バーとリアルタイム連動',
+  ],
+};
+
+export function localizeAttrFormulas(id: string, zhLines: string[], lang: HudLang): string[] {
+  if (lang === 'en') return ATTR_FORMULAS_EN[id] || zhLines.map((l) => localizeText(l, 'en'));
+  if (lang === 'ja') return ATTR_FORMULAS_JA[id] || zhLines.map((l) => localizeText(l, 'ja'));
+  return zhLines;
+}
+
+const ACHIEVEMENTS_EN: Record<string, { sub: string; desc: string }> = {
+  ach_origin: {
+    sub: 'Life Archive Launched',
+    desc: 'Created your plain-text life archive and wrote 20+ journal entries',
+  },
+  ach_vault: {
+    sub: 'First Full Balance Sheet',
+    desc: 'Linked the isolated private finance repo and completed your first full snapshot',
+  },
+  ach_gates: {
+    sub: 'Four Spending Gates Set',
+    desc: 'Disabled passwordless impulse checkout and established a monthly leisure hard cap',
+  },
+  ach_paper_grinder: {
+    sub: 'Multi-Track Research Craft',
+    desc: 'Documented 4 or more core research works in work/README.md',
+  },
+  ach_cold_brake: {
+    sub: '24h Impulse Brake Master',
+    desc: 'Successfully stopped 3 impulse purchases using the 24-hour cooling-off rule',
+  },
+  ach_iron_routine: {
+    sub: 'Vitality Reboot · 10 Sessions',
+    desc: 'Logged 10 moderate-or-higher intensity workouts in the event stream',
+  },
+  ach_well_rested: {
+    sub: 'Sleep Moat Builder',
+    desc: 'Logged 7 days hitting the sleep target (≥7.0h)',
+  },
+  ach_daily_vitals: {
+    sub: 'Daily Vitals Regular',
+    desc: 'Hit daily hydration, stand, or steps targets 7 times total',
+  },
+  ach_smooth_talker: {
+    sub: 'Composed Under Q&A',
+    desc: 'Completed 5 structured talks, reviews, or upward metric translations',
+  },
+  ach_decision_closer: {
+    sub: 'Decision Loop Closed',
+    desc: 'Backfilled actual outcomes on at least 1 due decision retrospective',
+  },
+  ach_advice_loop: {
+    sub: 'Feedback Loop Closer',
+    desc: 'Verified and closed 10 items in the AI Advice Ledger',
+  },
+  ach_freeroam: {
+    sub: 'Unmonetized Life Time',
+    desc: 'Unlocked 5 pure output-free leisure or meaningful bond moments',
+  },
+  ach_fortress: {
+    sub: '1-Year Freedom Runway',
+    desc: 'Defensive liquidity reached ≥ 12 months of essential living expenses',
+  },
+};
+
+const ACHIEVEMENTS_JA: Record<string, { sub: string; desc: string }> = {
+  ach_origin: {
+    sub: '人生アーカイブ起動',
+    desc: 'ライフログを作成し、20件以上の日記を継続記録する',
+  },
+  ach_vault: {
+    sub: '初の全資産棚卸し',
+    desc: '独立した資産リポジトリを接続し、初回スナップショットを完了する',
+  },
+  ach_gates: {
+    sub: '支出の4関門を設置',
+    desc: 'ワンクリック衝動決済を切り、月間娯楽上限ルールを確立する',
+  },
+  ach_paper_grinder: {
+    sub: '研究マルチトラック推進',
+    desc: 'work/README.md に4件以上のコア研究・成果を蓄積する',
+  },
+  ach_cold_brake: {
+    sub: '冷却ブレーキの達人',
+    desc: '24時間冷却ルールで衝動買い・課金を3回ブロックする',
+  },
+  ach_iron_routine: {
+    sub: '体力再起動 · 10回実践',
+    desc: 'イベント履歴に中強度以上の運動を累計10回記録する',
+  },
+  ach_well_rested: {
+    sub: '睡眠の防波堤',
+    desc: '睡眠目標（7.0時間以上）の達成日を累計7日記録する',
+  },
+  ach_daily_vitals: {
+    sub: '日常バイタルの達人',
+    desc: '毎日の水分・スタンド・歩数の目標達成を累計7回記録する',
+  },
+  ach_smooth_talker: {
+    sub: '本番に強い発信力',
+    desc: '構造化された発表や指標ベースの進捗共有を累計5回達成する',
+  },
+  ach_decision_closer: {
+    sub: '意思決定ループ完結',
+    desc: '意思決定ログの「実際の結果」振り返りを1件以上完了する',
+  },
+  ach_advice_loop: {
+    sub: 'フィードバック完結者',
+    desc: 'AI 提案台帳で10件の提案を検証・クローズする',
+  },
+  ach_freeroam: {
+    sub: '売り渡さない人生時間',
+    desc: '成果を求めない純粋な余暇や大切な人との時間を累計5回記録する',
+  },
+  ach_fortress: {
+    sub: '1年分の自由防衛線',
+    desc: '防衛流動資産が月間必要生活費の12ヶ月以上に到達する',
+  },
+};
+
+export function localizeAchievement(
+  ach: Achievement,
+  lang: HudLang
+): { subtitle: string; desc: string } {
+  if (lang === 'en') {
+    const m = ACHIEVEMENTS_EN[ach.id];
+    if (m) return { subtitle: m.sub, desc: m.desc };
+    return { subtitle: localizeText(ach.zh, 'en'), desc: localizeText(ach.desc, 'en') };
+  }
+  if (lang === 'ja') {
+    const m = ACHIEVEMENTS_JA[ach.id];
+    if (m) return { subtitle: m.sub, desc: m.desc };
+    return { subtitle: localizeText(ach.zh, 'ja'), desc: localizeText(ach.desc, 'ja') };
+  }
+  return { subtitle: ach.zh, desc: ach.desc };
+}
+
+// ---------------------------------------------------------------------------
+// Finance Categories & Dynamic / Demo Text Localization (EN / JA)
+// ---------------------------------------------------------------------------
 
 export const FINANCE_CAT_EN: Record<string, string> = {
   银行存款: 'Bank Savings',
@@ -218,57 +464,236 @@ export function localizeFinanceCat(cat: string, lang: HudLang): string {
   return cat;
 }
 
+const WEEKDAY_EN: Record<string, string> = {
+  一: 'Mon',
+  二: 'Tue',
+  三: 'Wed',
+  四: 'Thu',
+  五: 'Fri',
+  六: 'Sat',
+  日: 'Sun',
+  天: 'Sun',
+};
+
+const WEEKDAY_JA: Record<string, string> = {
+  一: '月',
+  二: '火',
+  三: '水',
+  四: '木',
+  五: '金',
+  六: '土',
+  日: '日',
+  天: '日',
+};
+
+function localizeDateWeekday(raw: string, lang: HudLang): string {
+  const m = raw.trim().match(/^(\d{4}-\d{2}-\d{2})\s*周([一二三四五六日天])$/);
+  if (!m) return raw;
+  if (lang === 'ja') return `${m[1]} (${WEEKDAY_JA[m[2]] || m[2]})`;
+  return `${m[1]} ${WEEKDAY_EN[m[2]] || ''}`.trim();
+}
+
 const EXACT_EN_MAP: Record<string, string> = {
-  // Profile & Rank
+  // Profile & Rank (exact engine.py strings + aliases)
+  'ROOKIE · 初入赛道': 'ROOKIE · First Lap',
   'ROOKIE · 刚起步': 'ROOKIE · Starting Out',
   'HUSTLER · 稳步爬坡': 'HUSTLER · Steady Climb',
+  'OPERATOR · 系统成型': 'OPERATOR · System Built',
   'OPERATOR · 自驱成型': 'OPERATOR · Self-Driven',
+  'ARCHITECT · 掌控节奏': 'ARCHITECT · In Control',
   'ARCHITECT · 系统复利': 'ARCHITECT · Compounding',
+  'VICE ICON · 自由有底气': 'VICE ICON · Built Free',
+  'LEGEND · 长期主义大师': 'LEGEND · Long-Term Mastery',
   'LEGEND · 长期主义': 'LEGEND · Long-Term Mastery',
   '目标推动向前，生活本身让我觉得值得': 'Goals move me forward; life itself makes it worth living',
 
-  // Overload Wanted
+  // Overload Wanted (exact engine.py strings + aliases)
+  'CLEAR · 节奏从容': 'CLEAR · Steady Pace',
   'CALM · 节奏从容': 'CALM · Steady Pace',
   'LOW · 轻微压力': 'LOW · Mild Tension',
+  'ELEVATED · 注意消星': 'ELEVATED · Time to Unwind',
   'ELEVATED · 警惕过载': 'ELEVATED · Watch Overload',
   'HIGH · 建议立即降压': 'HIGH · Recover Soon',
+  'CRITICAL · 立刻回血': 'CRITICAL · Recover Now',
   'CRITICAL · 必须休整': 'CRITICAL · Rest Now',
 
-  // Buffs
+  // Buff labels & descriptions (exact engine.py strings)
+  今日底盘全满贯: 'Daily Vitals Sweep',
+  '喝水、起立与步数今日全部达标': 'Water, stand breaks, and daily steps all hit target today',
   满血运转: 'Full Stamina',
-  精力平稳: 'Steady Energy',
+  '近 7 天睡眠与体能状态在线，脑力杠杆放大中': '7-day sleep and vitality are strong — cognitive leverage active',
+  '固定日程中等强度运动已兑现': 'Scheduled moderate-intensity weekly workouts fulfilled',
+  '防守流动性充足，拥有说不的底气': 'Strong defensive liquidity — calm leverage to say no',
+  '成功靠 24h 规则打赢冲动机制': 'Beat impulse spending with the 24-hour cooling-off rule',
+  '逼近 1000 元/月硬顶，触发第 3/4 道闸门': 'Approaching monthly leisure hard cap — cooling-off gates active',
+  睡眠债: 'Sleep Debt',
   睡眠欠债: 'Sleep Debt',
+  '近 3 天睡眠不足，状态差先查身体别自我批判': 'Low sleep over last 3 days — check recovery before self-criticism',
+  过载预警: 'Overload Warning',
+  '警星 ≥ 3，优先安排彻底脱离工作的回血': 'Wanted stars ≥ 3 — prioritize full unplugged recovery',
+  巡航模式: 'Steady Cruise',
+  '各项状态平稳，随时可接主线或自由漫游': 'All vitals steady — ready for missions or free roam',
+  精力平稳: 'Steady Energy',
   持续开练: 'Active Streak',
   冷静刹车: 'Cooling-Off',
   纯体验充能: 'Free Roam',
 
-  // Advice & Decision states
+  // Advice & Decision states / sources
   已采纳: 'Adopted',
   未采纳: 'Declined',
   已失效: 'Obsolete',
   待定: 'Pending',
+  已执行: 'Executed',
+  进行中: 'In Progress',
+  已放弃: 'Abandoned',
+  待执行: 'Planned',
+  架构复盘: 'Architecture Review',
+  财务复盘: 'Finance Review',
+  精力复盘: 'Energy Review',
+  习惯讨论: 'Habit Design',
 
-  // Demo Missions
+  // Demo Missions (titles, notes, steps)
   '发布开源个人操作系统模板 v1.0': 'Ship Open-Source Personal OS Template v1.0',
-  '建立每周 3 次运动 + 7h 睡眠体能底盘': 'Build 3x/Week Workout + 7h Sleep Baseline',
-  '结构化技术分享与公开表达实战': 'Structured Tech Talks & Public Clarity Reps',
-  '财务护城河与 24h 冷静消费演练': 'Financial Runway & 24h Cooling-Off Practice',
+  '示例主线任务：打磨本地 + 边缘云端双模式架构与文档。':
+    'Sample main quest: polish local + edge-cloud dual-mode architecture and docs.',
+  '完成 Markdown + JSONL 透明指标引擎': 'Complete Markdown + JSONL transparent metrics engine',
+  '落地 6 套视觉主题与移动端 360px 零溢出适配': 'Ship 6 visual themes and zero-overflow 360px mobile layout',
+  '补充 VICE FM 全球电台与离线白噪音': 'Add VICE FM global radio stations & offline ambient synth',
+  '撰写完整中英双语部署文档并发布 Release': 'Write multilingual deployment docs and publish Release',
 
-  // Demo Finance Accounts / Holdings / Expenses
+  '建立每周 3 次运动 + 7h 睡眠体能底盘': 'Build 3x/Week Workout + 7h Sleep Baseline',
+  '不靠激情打卡，把运动固定进每周日历。':
+    'Skip hype streaks — lock workouts into fixed weekly calendar slots.',
+  '记录首月体重与睡眠基线': 'Log first-month weight and sleep baseline',
+  '连续 4 周达成每周 3 次中等强度训练': 'Hit 3 moderate workouts per week for 4 straight weeks',
+  '完成首次 5 公里轻松配速跑': 'Complete first easy-pace 5 km run',
+
+  '结构化技术分享与公开表达实战': 'Structured Tech Talks & Public Clarity Reps',
+  '结论先行，用 3 个锚点在 5 分钟内讲清楚系统权衡。':
+    'Lead with the conclusion — explain system trade-offs in 5 minutes using 3 anchors.',
+  '沉淀个人汇报 3 句式结构模板': 'Build a reusable 3-part briefing template',
+  '在团队内做一次 15 分钟架构复盘分享': 'Deliver a 15-minute team architecture retrospective talk',
+
+  '财务护城河与 24h 冷静消费演练': 'Financial Runway & 24h Cooling-Off Practice',
+  '示例支线：保持 12 个月防守流动性 + 娱乐消费月度硬顶。':
+    'Sample side quest: sustain 12-month defensive liquidity + monthly leisure hard cap.',
+  '拆分独立私有财务仓并跑通月度快照': 'Isolate private finance repo and verify monthly snapshots',
+  '连续 3 个月严守月度娱乐预算红线': 'Stay under monthly leisure hard cap for 3 consecutive months',
+
+  // Demo Decisions & Excerpts
+  '把财务原始明细拆进独立私有仓库': 'Isolate Raw Finance Data in a Separate Private Repo',
+  '采用双仓物理隔离：': 'Adopted physical dual-repo isolation for financial privacy.',
+  '用纯文本 Git 仓库管理个人长期记忆与复盘': 'Manage Long-Term Memory & Reviews in Plain-Text Git',
+  '选择方案 2：': 'Chose Option 2: plain-text Markdown + append-only JSONL + local/cloud HUD.',
+
+  // Demo Advice Ledger Rows (full + 34-char evidence prefix)
+  '把个人财务明细拆进独立私有仓库，主档案仓只保留口径与脱敏行为事件':
+    'Move raw finance logs to a separate private repo; keep only schema & redacted events in main repo',
+  '2026-12-01 完成双仓隔离，静态包零敏感明文':
+    '2026-12-01 Completed dual-repo isolation with zero sensitive plaintext in static bundle',
+  '把娱乐消费设置月度硬顶 + 24h 冷静期规则，把冲动变成可量化正反馈':
+    'Set a monthly leisure hard cap + 24h cooling-off rule to turn impulse restraint into measurable wins',
+  '把娱乐消费设置月度硬顶 + 24h 冷静期规则，把冲动变成可量化正反':
+    'Set a monthly leisure hard cap + 24h cooling-off rule for measurable restraint',
+  '2026-12-24 实战触发冷静刹车一次，省下 ¥328':
+    '2026-12-24 Triggered 24h cooling-off brake in practice, saving ¥328',
+  '每周三固定留 45 分钟不排会，专门做一次中等强度体能训练':
+    'Block a meeting-free 45-min slot every Wednesday for moderate-intensity training',
+  '2026-12-23 已试行一次，继续观察两周':
+    '2026-12-23 Completed first trial session; observing for 2 more weeks',
+  '给每日写作加连续断签清零惩罚机制':
+    'Add a streak-reset penalty for missing daily writing',
+  '2026-12-20 明确拒绝：缺记录不扣分，避免虚假打卡焦虑':
+    '2026-12-20 Declined: missing logs never penalize — avoid fake-streak anxiety',
+
+  // Demo Milestones (event & meaning)
+  '发布 VICE LIFE HUD 开源脱敏模板': 'Released VICE LIFE HUD Open-Source Starter Template',
+  '把个人 Life-OS 工程化并分享给同样重视长期主义的建造者':
+    'Productized personal Life-OS and shared it with builders who value long-term compounding',
+  '上线 Cloudflare Pages 私有边缘鉴权 PWA': 'Launched Cloudflare Pages Private Edge-Auth PWA',
+  '手机端随时安全读写双私有仓，无需维护常驻服务器':
+    'Secure mobile read/write to dual private repos with zero always-on server maintenance',
+  '完成双仓隔离的财务护城河盘点': 'Completed Dual-Repo Financial Runway Audit',
+  '建立 12 个月防守流动性基线，用客观数据替代焦虑':
+    'Established a 12-month defensive liquidity baseline, replacing anxiety with clear numbers',
+  '启动纯文本个人档案与透明 XP 指标系统': 'Launched Plain-Text Life Archive & Transparent XP Engine',
+  '告别断签惩罚型打卡，用真实证据驱动六维长期成长':
+    'Left streak-anxiety apps behind — evidence-backed six-axis long-term growth',
+  '独立主导核心系统重构并平稳上线': 'Led Core System Architecture Refactor to Smooth Launch',
+  '验证了复杂工程从设计到落地的完整闭环能力':
+    'Validated end-to-end ownership from system design to zero-incident rollout',
+
+  // Demo Events & Live Feed Notes
+  '示例晨起体重测量 72.5 kg': 'Demo morning weigh-in 72.5 kg',
+  '力量训练 30min + 椭圆机 20min': 'Strength training 30 min + elliptical 20 min',
+  '架构评审被追问存储方案权衡，先给结论再分两点对比讲清楚了':
+    'Architecture review Q&A on storage trade-offs — led with conclusion + 2 clear anchors',
+  '周末下午去城市公园散步喝手冲，完全不看工作消息':
+    'Weekend park walk & pour-over coffee — completely unplugged from work chat',
+  '按月度纪律定投全球宽基指数 ETF（示例数据）': 'Disciplined monthly DCA into global broad-index ETF (Demo)',
+  '23:55 入睡，精神充沛': 'Asleep by 23:55, woke up energized',
+  '跑步机坡度快走 35 分钟': 'Incline treadmill brisk walk 35 min',
+  '睡眠质量稳步提升': 'Sleep quality steadily improving',
+  '看到促销忍住 24h 后发现并不刚需，成功冷静刹车':
+    'Waited 24h on a flash sale, realized it was unnecessary — brake succeeded',
+  '和老朋友聚餐聊近况，互换了年度书单': 'Hotpot dinner with old friends, swapped annual reading lists',
+  '周末自然醒 8 小时满血回充': 'Woke up naturally after 8h weekend sleep — full recharge',
+  '户外慢跑 5km + 核心拉伸': 'Outdoor easy 5 km jog + core stretch',
+  '状态平稳': 'Energy steady & rested',
+  '专注电台 45 分钟完成边缘同步并发冲突修复':
+    '45-min Focus Radio session: fixed edge sync concurrency conflict',
+  '周一满血起床': 'Woke up refreshed (Monday)',
+
+  // Demo Codex Docs (titles & excerpts)
+  '如何建立可持续的运动与精力节律': 'Building a Sustainable Workout & Energy Rhythm',
+  '用纯文本打造二十年不过时的个人记忆库': 'Building a 20-Year Future-Proof Plain-Text Memory Vault',
+  '核心原则（示例模板）': 'Core Principles (Starter Template)',
+  '这是一份可按你自己的价值观完全改写的原则起点。':
+    'A customizable baseline of operating principles you can rewrite in your own voice.',
+  '职业与项目履历（示例档案）': 'Career & Project Resume (Demo Profile)',
+  '上午把双仓同步的并发冲突保护和 360px 手机端零溢出全部跑通，下午顺手整理了一套完全脱敏的开源 starter 模板。':
+    'Verified dual-repo concurrency guards and zero-overflow 360px mobile layout, then packaged a clean open-source starter template.',
+  '睡到自然醒满 8 小时，下午趁着晴天出门跑了 5 公里轻松配速，心率全程压在有氧区，跑完完全不觉得透支。':
+    'Woke up naturally after 8h sleep and ran an easy 5 km in sunny weather — aerobic zone throughout, zero burnout.',
+  '晚上和两个老朋友吃了一顿暖和的火锅，互换了今年的书单和几个踩坑经验。':
+    'Had a warm hotpot dinner with two old friends, trading favorite books and hard-won lessons from the year.',
+  '给自己放了一个真正的“无产出下午”：背着耳机去城市公园沿着湖边走了两圈，找了家安静的独立咖啡馆喝了一杯埃塞手冲，全程不看任何工作群消息。':
+    'Took a true output-free afternoon: walked twice around the park lake with headphones, drank an Ethiopian pour-over, zero work messages.',
+  '下午架构评审被临时追问为什么不引入外部数据库、而坚持纯文本 Markdown + JSONL。':
+    'Asked unexpectedly during architecture review why we stick with plain-text Markdown + JSONL instead of an external database.',
+  '晨起量了一次体重作为年末体能重建的客观基线（72.5 kg）。':
+    'Logged morning weigh-in (72.5 kg) as an objective baseline for year-end physical rebuild.',
+  '以前每次下决心“每天跑 10 公里”，第三天就会因为加班或下雨中断，随后陷入自责循环。':
+    'Every rigid "run 10 km daily" resolution broke by day three and triggered a guilt spiral — switching to low-friction baselines fixed it.',
+  '大多数笔记软件和习惯打卡 App 都有两个致命问题：一是数据锁死在私有格式或云端数据库里，二是 UI 过度强调“连续打卡不断签”，一旦漏记两天就容易彻底弃坑。':
+    'Most note & habit apps lock data into proprietary clouds and punish broken streaks — plain-text Markdown + JSONL + Git fixes both.',
+
+  // Demo Finance Accounts / Holdings / Expenses (actual sample-finance CSV strings + aliases)
   示例银行: 'Demo Bank',
+  示例银行A: 'Demo Bank A',
   示例活期: 'Demo Cash',
   示例理财: 'Demo Yield',
   示例券商: 'Demo Broker',
+  低波动稳健理财: 'Low-Volatility Cash Yield',
+  防守流动性池: 'Defensive liquidity pool',
+  活期应急储备: 'Emergency Cash Reserve',
+  年末应急池达标: 'Year-end emergency fund target met',
+  余额宝日常零钱: 'Daily Liquid Wallet',
+  日常周转: 'Daily operating cash',
   '储蓄卡 0001': 'Checking · 0001',
   零钱账户: 'Liquid Wallet',
   'T+0 货币基金': 'T+0 Money Market',
+  '纳斯达克100 ETF': 'Nasdaq-100 ETF',
+  '标普500 ETF': 'S&P 500 ETF',
   '纳斯达克100 ETF（示例）': 'Nasdaq-100 ETF (Demo)',
   '标普500 指数基金（示例）': 'S&P 500 Index Fund (Demo)',
+  示例宽基定投: 'Demo broad-index DCA',
   示例应急备用金: 'Synthetic emergency reserve',
   示例日常流动资金: 'Synthetic daily cash',
   示例短期流动性配置: 'Synthetic short-term liquidity',
   示例月卡订阅: 'Demo Monthly Pass',
   示例买断制独立游戏: 'Demo Indie Game Purchase',
+  示例娱乐预算演示: 'Demo leisure budget sample',
   '12月示例定投': 'Dec demo DCA',
   '11月示例定投': 'Nov demo DCA',
   '10月示例持仓': 'Oct demo holding',
@@ -276,56 +701,206 @@ const EXACT_EN_MAP: Record<string, string> = {
 };
 
 const EXACT_JA_MAP: Record<string, string> = {
-  // Profile & Rank
+  // Profile & Rank (exact engine.py strings + aliases)
+  'ROOKIE · 初入赛道': 'ROOKIE · スタート期',
   'ROOKIE · 刚起步': 'ROOKIE · スタート期',
   'HUSTLER · 稳步爬坡': 'HUSTLER · 着実な成長',
+  'OPERATOR · 系统成型': 'OPERATOR · システム稼働',
   'OPERATOR · 自驱成型': 'OPERATOR · 自律モード',
+  'ARCHITECT · 掌控节奏': 'ARCHITECT · ペース掌握',
   'ARCHITECT · 系统复利': 'ARCHITECT · 複利システム',
+  'VICE ICON · 自由有底气': 'VICE ICON · 自由の基盤',
+  'LEGEND · 长期主义大师': 'LEGEND · 長期主義の極み',
   'LEGEND · 长期主义': 'LEGEND · 長期主義の極み',
   '目标推动向前，生活本身让我觉得值得': '目標が前へ押し出し、暮らしそのものが生きる価値をくれる',
 
-  // Overload Wanted
+  // Overload Wanted (exact engine.py strings + aliases)
+  'CLEAR · 节奏从容': 'CLEAR · 余裕のペース',
   'CALM · 节奏从容': 'CALM · 余裕のペース',
   'LOW · 轻微压力': 'LOW · 軽度の負荷',
+  'ELEVATED · 注意消星': 'ELEVATED · 過負荷に注意',
   'ELEVATED · 警惕过载': 'ELEVATED · 過負荷に注意',
   'HIGH · 建议立即降压': 'HIGH · 今すぐ減速を推奨',
+  'CRITICAL · 立刻回血': 'CRITICAL · 今すぐ休息を',
   'CRITICAL · 必须休整': 'CRITICAL · 休息が必須',
 
-  // Buffs
+  // Buff labels & descriptions
+  今日底盘全满贯: '今日のバイタル全達成',
+  '喝水、起立与步数今日全部达标': '水分・スタンド・歩数が本日すべて目標達成',
   满血运转: '体力満タン',
-  精力平稳: 'エネルギー安定',
+  '近 7 天睡眠与体能状态在线，脑力杠杆放大中': '直近7日の睡眠と体力が好調・思考レバレッジ発動中',
+  '固定日程中等强度运动已兑现': '予定通りの中強度トレーニングを達成済み',
+  '防守流动性充足，拥有说不的底气': '十分な防衛流動資産を確保し、冷静な選択余力あり',
+  '成功靠 24h 规则打赢冲动机制': '24時間ルールで衝動買いをブロック成功',
+  '逼近 1000 元/月硬顶，触发第 3/4 道闸门': '月間娯楽上限に接近中・冷却ゲート作動',
+  睡眠债: '睡眠負債',
   睡眠欠债: '睡眠負債',
+  '近 3 天睡眠不足，状态差先查身体别自我批判': '直近3日の睡眠が不足・不調時は自己批判より休息優先',
+  过载预警: '過負荷警告',
+  '警星 ≥ 3，优先安排彻底脱离工作的回血': '過負荷スター3以上・仕事から完全に離れて回復優先',
+  巡航模式: '安定巡航',
+  '各项状态平稳，随时可接主线或自由漫游': '各指標が安定・メイン任務も余暇も自在な状態',
+  精力平稳: 'エネルギー安定',
   持续开练: '運動継続中',
   冷静刹车: '冷却ブレーキ',
   纯体验充能: '自由充電',
 
-  // Advice & Decision states
+  // Advice & Decision states / sources
   已采纳: '採用済み',
   未采纳: '不採用',
   已失效: '失効',
   待定: '保留中',
+  已执行: '実行済み',
+  进行中: '進行中',
+  已放弃: '中止済み',
+  待执行: '計画中',
+  架构复盘: 'アーキテクチャ振り返り',
+  财务复盘: '資産振り返り',
+  精力复盘: 'コンディション振り返り',
+  习惯讨论: '習慣設計',
 
-  // Demo Missions
+  // Demo Missions (titles, notes, steps)
   '发布开源个人操作系统模板 v1.0': 'オープンソース個人 OS テンプレート v1.0 を公開',
+  '示例主线任务：打磨本地 + 边缘云端双模式架构与文档。':
+    'デモメイン任務：ローカル＋エッジクラウド両対応構成とドキュメントを仕上げる。',
+  '完成 Markdown + JSONL 透明指标引擎': 'Markdown + JSONL 透明指標エンジンを完成',
+  '落地 6 套视觉主题与移动端 360px 零溢出适配': '6テーマと 360px モバイル最適化を実装',
+  '补充 VICE FM 全球电台与离线白噪音': 'VICE FM 世界ラジオとオフライン環境音を追加',
+  '撰写完整中英双语部署文档并发布 Release': '多言語デプロイドキュメントを整備し Release を公開',
+
   '建立每周 3 次运动 + 7h 睡眠体能底盘': '週3回の運動 + 7時間睡眠の体力基盤を構築',
+  '不靠激情打卡，把运动固定进每周日历。':
+    '気合い任せにせず、毎週のカレンダーに運動枠を固定する。',
+  '记录首月体重与睡眠基线': '初月の体重と睡眠ベースラインを記録',
+  '连续 4 周达成每周 3 次中等强度训练': '4週連続で週3回の中強度トレーニングを達成',
+  '完成首次 5 公里轻松配速跑': '初の 5km イージーペース走を完走',
+
   '结构化技术分享与公开表达实战': '構造化した技術発表・アウトプット実践',
+  '结论先行，用 3 个锚点在 5 分钟内讲清楚系统权衡。':
+    '結論ファーストで、3つの要点を使い5分で設計トレードオフを説明。',
+  '沉淀个人汇报 3 句式结构模板': '3ステップ報告テンプレートを整備',
+  '在团队内做一次 15 分钟架构复盘分享': 'チーム内で15分の設計振り返り発表を実施',
+
   '财务护城河与 24h 冷静消费演练': '資産防衛ランウェイと24時間冷却ブレーキ実践',
+  '示例支线：保持 12 个月防守流动性 + 娱乐消费月度硬顶。':
+    'デモサブ任務：12ヶ月分の防衛流動資産と月間娯楽上限を維持。',
+  '拆分独立私有财务仓并跑通月度快照': '独立プライベート資産リポを分離し月次記録を確立',
+  '连续 3 个月严守月度娱乐预算红线': '3ヶ月連続で月間娯楽上限を厳守',
+
+  // Demo Decisions & Excerpts
+  '把财务原始明细拆进独立私有仓库': '資産明細を独立したプライベートリポジトリへ分離',
+  '采用双仓物理隔离：': '資産プライバシー保護のため2リポジトリ物理分離を採用。',
+  '用纯文本 Git 仓库管理个人长期记忆与复盘': 'プレーンテキスト Git で長期記憶と振り返りを管理',
+  '选择方案 2：': '案2を採用：Markdown + 追記専用 JSONL + ローカル/クラウド HUD。',
+
+  // Demo Advice Ledger Rows
+  '把个人财务明细拆进独立私有仓库，主档案仓只保留口径与脱敏行为事件':
+    '資産明細を別個のプライベートリポへ分離し、メインリポは匿名化行動ログのみ保持',
+  '2026-12-01 完成双仓隔离，静态包零敏感明文':
+    '2026-12-01 2リポジトリ分離完了。静的バンドルに資産明文ゼロを確認',
+  '把娱乐消费设置月度硬顶 + 24h 冷静期规则，把冲动变成可量化正反馈':
+    '娯楽支出の月間上限＋24時間冷却ルールを設け、衝動抑制を定量的な成果に変換',
+  '把娱乐消费设置月度硬顶 + 24h 冷静期规则，把冲动变成可量化正反':
+    '娯楽支出の月間上限＋24時間冷却ルールで衝動抑制を定量化',
+  '2026-12-24 实战触发冷静刹车一次，省下 ¥328':
+    '2026-12-24 実践で24時間冷却ブレーキが発動し ¥328 節約',
+  '每周三固定留 45 分钟不排会，专门做一次中等强度体能训练':
+    '毎週水曜に会議なしの45分枠を固定し、中強度トレーニングに充てる',
+  '2026-12-23 已试行一次，继续观察两周':
+    '2026-12-23 初回トライアル完了。引き続き2週間観察中',
+  '给每日写作加连续断签清零惩罚机制':
+    '毎日執筆の連続記録が途切れたらリセットする罰則を追加する',
+  '2026-12-20 明确拒绝：缺记录不扣分，避免虚假打卡焦虑':
+    '2026-12-20 明確に不採用：未記録で減点せず、形だけの記録疲れを防ぐ',
+
+  // Demo Milestones
+  '发布 VICE LIFE HUD 开源脱敏模板': 'VICE LIFE HUD オープンソーステンプレートを公開',
+  '把个人 Life-OS 工程化并分享给同样重视长期主义的建造者':
+    '個人 Life-OS をプロダクト化し、長期主義を重視する開発者へ共有',
+  '上线 Cloudflare Pages 私有边缘鉴权 PWA': 'Cloudflare Pages 認証付きエッジ PWA を稼働',
+  '手机端随时安全读写双私有仓，无需维护常驻服务器':
+    '常駐サーバー不要でスマホから2つのプライベートリポを安全に読み書き',
+  '完成双仓隔离的财务护城河盘点': '2リポジトリ分離による資産防衛の棚卸し完了',
+  '建立 12 个月防守流动性基线，用客观数据替代焦虑':
+    '12ヶ月分の防衛流動基準を確立し、不安を客観データへ置き換え',
+  '启动纯文本个人档案与透明 XP 指标系统': 'プレーンテキスト人生記録と透明 XP システムを起動',
+  '告别断签惩罚型打卡，用真实证据驱动六维长期成长':
+    '連続記録ペナルティから脱却し、実記録ベースで6軸の長期成長を可視化',
+  '独立主导核心系统重构并平稳上线': 'コアシステム全面刷新を主導し無障害リリース',
+  '验证了复杂工程从设计到落地的完整闭环能力':
+    '複雑システムの設計から本番稼働までの一貫した遂行力を実証',
+
+  // Demo Events & Live Feed Notes
+  '示例晨起体重测量 72.5 kg': 'デモ朝の体重測定 72.5 kg',
+  '力量训练 30min + 椭圆机 20min': '筋トレ 30分 + エリプティカル 20分',
+  '架构评审被追问存储方案权衡，先给结论再分两点对比讲清楚了':
+    '設計レビューの追質問に対し、結論ファースト＋2点の比較で明快に回答',
+  '周末下午去城市公园散步喝手冲，完全不看工作消息':
+    '週末の午後に公園散歩＆ハンドドリップ珈琲、仕事通知は完全オフ',
+  '按月度纪律定投全球宽基指数 ETF（示例数据）': '規律に従い全世界指数 ETF を月次積立（デモ）',
+  '23:55 入睡，精神充沛': '23:55 就寝、目覚め爽快',
+  '跑步机坡度快走 35 分钟': 'トレッドミル傾斜ウォーキング 35分',
+  '睡眠质量稳步提升': '睡眠の質が着実に向上',
+  '看到促销忍住 24h 后发现并不刚需，成功冷静刹车':
+    'セールを見て24時間待ち、不要と判断して冷却ブレーキ成功',
+  '和老朋友聚餐聊近况，互换了年度书单': '旧友と鍋を囲んで近況共有、今年の読書リストを交換',
+  '周末自然醒 8 小时满血回充': '週末に8時間ぐっすり自然起床で完全回復',
+  '户外慢跑 5km + 核心拉伸': '屋外 5km ジョギング + 体幹ストレッチ',
+  '状态平稳': 'コンディション安定',
+  '专注电台 45 分钟完成边缘同步并发冲突修复':
+    '集中タイマー 45分でエッジ同期の競合バグを修正',
+  '周一满血起床': '月曜の朝、すっきり起床',
+
+  // Demo Codex Docs (titles & excerpts)
+  '如何建立可持续的运动与精力节律': '持続可能な運動とエネルギーリズムの作り方',
+  '用纯文本打造二十年不过时的个人记忆库': '20年色褪せないプレーンテキスト個人記憶庫の構築',
+  '核心原则（示例模板）': 'コア原則（スターターテンプレート）',
+  '这是一份可按你自己的价值观完全改写的原则起点。':
+    '自身の価値観に合わせて自由に書き換えられる原則の出発点です。',
+  '职业与项目履历（示例档案）': 'キャリア・プロジェクト履歴（デモ）',
+  '上午把双仓同步的并发冲突保护和 360px 手机端零溢出全部跑通，下午顺手整理了一套完全脱敏的开源 starter 模板。':
+    '午前中に2リポ同期の競合保護と 360px モバイル最適化を検証し、午後に公開スターターテンプレートを整備。',
+  '睡到自然醒满 8 小时，下午趁着晴天出门跑了 5 公里轻松配速，心率全程压在有氧区，跑完完全不觉得透支。':
+    '8時間ぐっすり眠り、晴れた午後に 5km イージーラン。有酸素ゾーンを維持し疲労感ゼロで完走。',
+  '晚上和两个老朋友吃了一顿暖和的火锅，互换了今年的书单和几个踩坑经验。':
+    '旧友2人と温かい鍋を囲み、今年の読書リストや実体験の学びを交換した。',
+  '给自己放了一个真正的“无产出下午”：背着耳机去城市公园沿着湖边走了两圈，找了家安静的独立咖啡馆喝了一杯埃塞手冲，全程不看任何工作群消息。':
+    '完全なオフの午後を満喫。公園の湖畔を歩き、静かなカフェで手淹れコーヒーを飲み、仕事通知は一切見ず。',
+  '下午架构评审被临时追问为什么不引入外部数据库、而坚持纯文本 Markdown + JSONL。':
+    '午後の設計レビューで、外部DBを使わず Markdown + JSONL にこだわる理由を急遽質問された。',
+  '晨起量了一次体重作为年末体能重建的客观基线（72.5 kg）。':
+    '年末の体力再構築に向けた客観ベースラインとして朝の体重（72.5 kg）を記録。',
+  '以前每次下决心“每天跑 10 公里”，第三天就会因为加班或下雨中断，随后陷入自责循环。':
+    '「毎日10km走る」と意気込んでは3日で挫折していた悪循環を、低摩擦ベースライン設計で解消した記録。',
+  '大多数笔记软件和习惯打卡 App 都有两个致命问题：一是数据锁死在私有格式或云端数据库里，二是 UI 过度强调“连续打卡不断签”，一旦漏记两天就容易彻底弃坑。':
+    '独自クラウドへの囲い込みと連続記録ペナルティという2大課題を、Markdown + JSONL + Git で根本解決する設計論。',
 
   // Demo Finance Accounts / Holdings / Expenses
   示例银行: 'デモ銀行',
+  示例银行A: 'デモ銀行A',
   示例活期: 'デモ普通口座',
   示例理财: 'デモ短期運用',
   示例券商: 'デモ証券',
+  低波动稳健理财: '低変動安定運用',
+  防守流动性池: '防衛流動資金プール',
+  活期应急储备: '普通預金・緊急予備費',
+  年末应急池达标: '年末の緊急資金目標を達成',
+  余额宝日常零钱: '日常流動ウォレット',
+  日常周转: '日常運転資金',
   '储蓄卡 0001': '普通預金 · 0001',
   零钱账户: '流動ウォレット',
   'T+0 货币基金': 'T+0 マネーマーケット',
+  '纳斯达克100 ETF': 'NASDAQ-100 ETF',
+  '标普500 ETF': 'S&P 500 ETF',
   '纳斯达克100 ETF（示例）': 'NASDAQ-100 ETF（デモ）',
   '标普500 指数基金（示例）': 'S&P 500 インデックス投信（デモ）',
+  示例宽基定投: 'デモ広範指数積立',
   示例应急备用金: 'デモ緊急予備資金',
   示例日常流动资金: 'デモ日常運転資金',
   示例短期流动性配置: 'デモ短期流動資産',
   示例月卡订阅: 'デモ月額パス',
   示例买断制独立游戏: 'デモ買切りインディーゲーム',
+  示例娱乐预算演示: 'デモ娯楽予算サンプル',
   '12月示例定投': '12月デモ積立',
   '11月示例定投': '11月デモ積立',
   '10月示例持仓': '10月デモ保有',
@@ -342,13 +917,49 @@ export function localizeText(raw: string | null | undefined, lang: HudLang): str
   if (exactMap[trimmed]) return exactMap[trimmed];
   if (catMap[trimmed]) return catMap[trimmed];
 
-  // Dynamic patterns (Buffs, Overload Triggers, Live Feed)
-  let s = raw;
+  // Standalone date + weekday (e.g. "2026-12-28 周一")
+  if (/^\d{4}-\d{2}-\d{2}\s*周[一二三四五六日天]$/.test(trimmed)) {
+    return localizeDateWeekday(trimmed, lang);
+  }
+
+  let s = trimmed;
+
+  // Dynamic patterns — Buffs
   const bufRunway = s.match(/^缓冲\s*([\d.]+)\s*月$/);
   if (bufRunway) return lang === 'ja' ? `防衛 ${bufRunway[1]} ヶ月` : `Runway ${bufRunway[1]} mo`;
 
   const bufCool = s.match(/^冷静刹车\s*[×x](\d+)$/i);
   if (bufCool) return lang === 'ja' ? `24h冷却 ×${bufCool[1]}` : `24h Brake ×${bufCool[1]}`;
+
+  const bufIron = s.match(/^本周运动达标\s*[×x](\d+)$/i);
+  if (bufIron) return lang === 'ja' ? `週間運動達成 ×${bufIron[1]}` : `Weekly Workouts ×${bufIron[1]}`;
+
+  const bufGameCap = s.match(/^游戏预算\s*([\d.]+)%$/);
+  if (bufGameCap) return lang === 'ja' ? `娯楽上限 ${bufGameCap[1]}%` : `Leisure Cap ${bufGameCap[1]}%`;
+
+  // Dynamic patterns — Overload Triggers, Clears & Data Gaps
+  const trigDdl = s.match(/^临近硬截止（≤3 天）：(.+)$/);
+  if (trigDdl) {
+    const names = trigDdl[1]
+      .split('、')
+      .map((x) => localizeText(x, lang))
+      .join(lang === 'ja' ? '・' : ', ');
+    return lang === 'ja' ? `直近の締切（3日以内）：${names}` : `Imminent deadline (≤3d): ${names}`;
+  }
+
+  const trigSleep3 = s.match(/^近\s*3\s*天平均睡眠仅\s*([\d.]+)h（低于 6\.5h）$/);
+  if (trigSleep3) {
+    return lang === 'ja'
+      ? `直近3日の平均睡眠が ${trigSleep3[1]}h（6.5h 未満）`
+      : `3-day average sleep only ${trigSleep3[1]}h (<6.5h)`;
+  }
+
+  const trigOverload7 = s.match(/^近\s*7\s*天记录了\s*(\d+)\s*次熬夜\/过载信号$/);
+  if (trigOverload7) {
+    return lang === 'ja'
+      ? `直近7日に夜更かし・過負荷シグナルが ${trigOverload7[1]} 件`
+      : `${trigOverload7[1]} late-night / overload signal(s) in last 7d`;
+  }
 
   const trigStress = s.match(/^近期日记存在压力信号（([^）]+)）$/);
   if (trigStress) {
@@ -357,20 +968,111 @@ export function localizeText(raw: string | null | undefined, lang: HudLang): str
       : `Recent journal stress signal (${trigStress[1]})`;
   }
 
-  const trigSleep = s.match(/^近7天睡眠均值偏低（([\d.]+)h）$/);
+  const trigSleep = s.match(/^近\s*7\s*天睡眠均值偏低（([\d.]+)h）$/);
   if (trigSleep) {
     return lang === 'ja'
       ? `直近7日の平均睡眠が不足（${trigSleep[1]}h）`
       : `Low 7-day average sleep (${trigSleep[1]}h)`;
   }
 
-  const trigNoLeisure = s.match(/^近14天暂无纯体验记录/);
-  if (trigNoLeisure) {
+  if (/^近\s*14\s*天(?:未记录无产出纯体验|暂无纯体验记录)/.test(s)) {
     return lang === 'ja'
-      ? '直近14日間に純粋なリフレッシュ記録がありません'
-      : 'No pure leisure experience logged in the past 14 days';
+      ? '直近14日間に純粋な余暇体験の記録がありません（息抜き時間を確保しましょう）'
+      : 'No pure leisure experience logged in the past 14 days — protect your free time';
   }
 
+  const clearStar = s.match(/^消星成功：(.+)（([^）]+)）$/);
+  if (clearStar) {
+    const inner = localizeText(clearStar[1], lang);
+    return lang === 'ja' ? `過負荷スター解除：${inner}（${clearStar[2]}）` : `Star cleared: ${inner} (${clearStar[2]})`;
+  }
+
+  if (/^近\s*7\s*天暂无睡眠数据/.test(s)) {
+    return lang === 'ja'
+      ? '直近7日間の睡眠ログがありません（0点減点なし・クイック記録またはウェアラブル取込で追加可能）'
+      : 'No sleep data in the last 7 days (never penalized as 0; log via Quick Actions or wearable import)';
+  }
+
+  if (/^近\s*14\s*天尚未记录纯体验活动/.test(s)) {
+    return lang === 'ja'
+      ? '直近14日間の純粋な余暇記録がありません（息抜きしたら「+ 純粋体験」で記録）'
+      : 'No pure leisure activities logged in the last 14 days (tap "+ Leisure" whenever you unwind)';
+  }
+
+  // Dynamic patterns — Archive Evidence Titles (engine.py)
+  const evMilestone = s.match(/^里程碑\s*·\s*(.+)$/);
+  if (evMilestone) {
+    const inner = localizeText(evMilestone[1], lang);
+    return lang === 'ja' ? `マイルストーン · ${inner}` : `Milestone · ${inner}`;
+  }
+
+  const evJournalRef = s.match(/^日记自省\s*·\s*(.+)$/);
+  if (evJournalRef) {
+    const inner = localizeDateWeekday(evJournalRef[1], lang);
+    return lang === 'ja' ? `日記内省 · ${inner}` : `Journal Reflection · ${inner}`;
+  }
+
+  const evThought = s.match(/^思考沉淀\s*·\s*(.+)$/);
+  if (evThought) {
+    const inner = localizeText(evThought[1], lang);
+    return lang === 'ja' ? `思考メモ · ${inner}` : `Thought Essay · ${inner}`;
+  }
+
+  const evDec = s.match(/^结构化决策\s*·\s*(.+)$/);
+  if (evDec) {
+    const inner = localizeText(evDec[1], lang);
+    return lang === 'ja' ? `構造化意思決定 · ${inner}` : `Structured Decision · ${inner}`;
+  }
+
+  const evDecDone = s.match(/^决策回填闭环\s*·\s*(.+)$/);
+  if (evDecDone) {
+    const inner = localizeText(evDecDone[1], lang);
+    return lang === 'ja' ? `意思決定振り返り完了 · ${inner}` : `Decision Backfill · ${inner}`;
+  }
+
+  const evAdvice = s.match(/^建议台账闭环（([^）]+)）\s*·\s*(.+)$/);
+  if (evAdvice) {
+    const st = localizeText(evAdvice[1], lang);
+    const body = localizeText(evAdvice[2], lang);
+    return lang === 'ja' ? `提案台帳クローズ（${st}）· ${body}` : `Advice Closed (${st}) · ${body}`;
+  }
+
+  const evPaper = s.match(/^论文成果\s*·\s*(.+?)（([^）]+)）$/);
+  if (evPaper) {
+    const st = localizeText(evPaper[2], lang);
+    return lang === 'ja' ? `論文成果 · ${evPaper[1]}（${st}）` : `Paper · ${evPaper[1]} (${st})`;
+  }
+
+  const evIntern = s.match(/^实习实战\s*·\s*(.+)$/);
+  if (evIntern) {
+    return lang === 'ja' ? `インターン実績 · ${evIntern[1]}` : `Internship · ${evIntern[1]}`;
+  }
+
+  const evHonors = s.match(/^奖学金与竞赛荣誉（(\d+)\s*项）$/);
+  if (evHonors) {
+    return lang === 'ja' ? `奨学金・受賞歴（${evHonors[1]} 件）` : `Scholarships & Honors (${evHonors[1]})`;
+  }
+
+  const evPfSnap = s.match(/^财务快照对账\s*·\s*(.+)$/);
+  if (evPfSnap) {
+    return lang === 'ja' ? `資産スナップショット照合 · ${evPfSnap[1]}` : `Finance Snapshot Reconciled · ${evPfSnap[1]}`;
+  }
+
+  const evRunwayTier = s.match(/^自由缓冲达成\s*(\d+)\s*个月护城河$/);
+  if (evRunwayTier) {
+    return lang === 'ja'
+      ? `生活防衛ランウェイ ${evRunwayTier[1]} ヶ月達成`
+      : `Freedom Runway Milestone · ${evRunwayTier[1]} Months`;
+  }
+
+  const workExcerpt = s.match(/^(\d+)\s*篇论文\s*·\s*(\d+)\s*段核心实习$/);
+  if (workExcerpt) {
+    return lang === 'ja'
+      ? `論文 ${workExcerpt[1]} 件 · コアインターン ${workExcerpt[2]} 件`
+      : `${workExcerpt[1]} paper${workExcerpt[1] === '1' ? '' : 's'} · ${workExcerpt[2]} core internship${workExcerpt[2] === '1' ? '' : 's'}`;
+  }
+
+  // Dynamic patterns — Live Feed & Daily Vitals
   const feedWater = s.match(/^今日喝水\s*([\d,]+)\s*ml(?:（达标）)?$/);
   if (feedWater) {
     const hit = s.includes('达标');
@@ -403,31 +1105,28 @@ export function localizeText(raw: string | null | undefined, lang: HudLang): str
       : `Tea break ${feedTea[1]}x${hit ? ' (Checked in)' : ''}`;
   }
 
-  const metaCount = s.match(/^(\d+)次$/);
+  const metaCount = s.match(/^(\d+)\s*次$/);
   if (metaCount) return lang === 'ja' ? `${metaCount[1]}回` : `${metaCount[1]}x`;
 
   const metaWords = s.match(/^(\d+)\s*字$/);
   if (metaWords) return lang === 'ja' ? `${metaWords[1]} 文字` : `${metaWords[1]} words`;
 
-  const feedJournal = s.match(/^日记\s*·\s*(\d{4}-\d{2}-\d{2})/);
-  if (feedJournal) return lang === 'ja' ? `日記 · ${feedJournal[1]}` : `Journal · ${feedJournal[1]}`;
+  const feedJournal = s.match(/^日记\s*·\s*(.+)$/);
+  if (feedJournal) {
+    const inner = localizeDateWeekday(feedJournal[1], lang);
+    return lang === 'ja' ? `日記 · ${inner}` : `Journal · ${inner}`;
+  }
 
   if (s.includes('示例体重')) {
     const m = s.match(/([\d.]+)\s*kg/);
     if (lang === 'ja') return m ? `デモ体重記録 ${m[1]} kg（安定推移）` : 'デモ体重記録';
     return m ? `Demo weigh-in ${m[1]} kg, steady downward trend` : 'Demo weigh-in logged';
   }
-  if (s === '周一满血起床') {
-    return lang === 'ja' ? '月曜の朝、すっきり起床' : 'Woke up refreshed (Monday)';
-  }
   if (s.includes('示例') && s.includes('运动')) {
     return lang === 'ja' ? 'デモ運動セッション完了' : 'Demo workout session completed';
   }
-  if (s.includes('冷静')) {
-    return lang === 'ja' ? '24時間衝動買い冷却ブレーキを実行' : '24h impulse cooling-off brake applied';
-  }
 
-  // Fallback category replacement inside compound strings
+  // Fallback category & exact replacement inside compound strings
   for (const [zhKey, locVal] of Object.entries(catMap)) {
     if (s.includes(zhKey)) s = s.split(zhKey).join(locVal);
   }

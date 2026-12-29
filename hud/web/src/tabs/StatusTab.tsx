@@ -146,7 +146,9 @@ export const StatusTab: React.FC<Props> = ({
                 <span className="pill pill-gold">LV.{profile.level}</span>
               </div>
               <div className="char-rank">{localizeText(profile.rank_title, lang)}</div>
-              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>{profile.subtitle}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>
+                {localizeText(profile.subtitle, lang)}
+              </div>
             </div>
           </div>
 
@@ -243,7 +245,7 @@ export const StatusTab: React.FC<Props> = ({
           {/* Active Buffs */}
           <div className="buff-row">
             {cores.buffs.map((b) => (
-              <span key={b.id} className={`buff-chip ${b.kind}`} title={b.desc}>
+              <span key={b.id} className={`buff-chip ${b.kind}`} title={localizeText(b.desc, lang)}>
                 {b.kind === 'buff' ? <Flame size={11} /> : b.kind === 'debuff' ? <AlertTriangle size={11} /> : null}
                 {localizeText(b.label, lang)}
               </span>
@@ -295,7 +297,9 @@ export const StatusTab: React.FC<Props> = ({
               color="var(--accent)"
             />
           </div>
-          {cores.stamina.data_gap && <div className="muted-gap">{cores.stamina.data_gap}</div>}
+          {cores.stamina.data_gap && (
+            <div className="muted-gap">{localizeText(cores.stamina.data_gap, lang)}</div>
+          )}
 
           {cores.daily_habits && (
             <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>

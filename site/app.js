@@ -321,6 +321,7 @@
   };
 
   const SHORT_LANG = { en: 'EN', zh: '中文', ja: '日本語' };
+  const ASSET_VER = '20261229-6';
 
   function detectInitialLang() {
     try {
@@ -454,8 +455,8 @@
   // Graceful fallback to English screenshot if a localized screenshot is unavailable
   stageImg.addEventListener('error', () => {
     const meta = SHOTS[currentShot] || SHOTS.vice;
-    const fallback = `./screenshots/en/${meta.file}`;
-    if (!stageImg.src.endsWith(`/en/${meta.file}`)) {
+    const fallback = `./screenshots/en/${meta.file}?v=${ASSET_VER}`;
+    if (!stageImg.src.includes(`/en/${meta.file}`)) {
       stageImg.src = fallback;
     }
   });
@@ -463,7 +464,7 @@
   function renderShot() {
     const meta = SHOTS[currentShot] || SHOTS.vice;
     const dict = I18N[lang] || I18N.en;
-    const src = `./screenshots/${lang}/${meta.file}`;
+    const src = `./screenshots/${lang}/${meta.file}?v=${ASSET_VER}`;
     stageImg.src = src;
     stageImg.alt = dict[meta.capKey];
     stageFrame.classList.toggle('is-mobile', Boolean(meta.mobile));

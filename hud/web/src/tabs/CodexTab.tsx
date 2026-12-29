@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Search } from 'lucide-react';
-import { useLang } from '../i18n';
+import { IS_DEMO_MODE } from '../api';
+import { localizeText, useLang } from '../i18n';
 import { HudState } from '../types';
 
 export const CodexTab: React.FC<{
   state: HudState;
   onOpenDoc: (path: string) => void;
 }> = ({ state, onOpenDoc }) => {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<string>('all');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,9 +37,13 @@ export const CodexTab: React.FC<{
   const docs = state.codex.filter((d) => {
     if (kind !== 'all' && d.kind !== kind) return false;
     if (!q) return true;
+    const locTitle = localizeText(d.title, lang);
+    const locExcerpt = localizeText(d.excerpt, lang);
     return (
       d.title.toLowerCase().includes(q) ||
       d.excerpt.toLowerCase().includes(q) ||
+      locTitle.toLowerCase().includes(q) ||
+      locExcerpt.toLowerCase().includes(q) ||
       d.path.toLowerCase().includes(q) ||
       d.date.includes(q)
     );
@@ -109,11 +114,14 @@ export const CodexTab: React.FC<{
                     {doc.date || t(`${doc.words} words`, `${doc.words} 字`, `${doc.words} 文字`)}
                   </span>
                 </div>
-                <div style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.4 }}>{doc.title}</div>
-                <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 6 }}>{doc.excerpt}</div>
+                <div style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.4 }}>{localizeText(doc.title, lang)}</div>
+                <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 6 }}>{localizeText(doc.excerpt, lang)}</div>
               </div>
               <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--ink-muted)' }}>
-                {doc.path} · {t(`${doc.words} words`, `${doc.words} 字`, `${doc.words} 文字`)}
+                {IS_DEMO_MODE && lang !== 'zh' && /[^\x00-\x7f]/.test(doc.path)
+                  ? `${doc.path.split('/')[0]}/`
+                  : doc.path}{' '}
+                · {t(`${doc.words} words`, `${doc.words} 字`, `${doc.words} 文字`)}
               </div>
             </div>
           ))}

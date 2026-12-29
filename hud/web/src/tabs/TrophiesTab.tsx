@@ -1,6 +1,6 @@
 import React from 'react';
 import { Award, Flag, Lock, Trophy } from 'lucide-react';
-import { useLang } from '../i18n';
+import { localizeAchievement, localizeText, useLang } from '../i18n';
 import { HudState } from '../types';
 
 const RARITY_COLOR: Record<string, string> = {
@@ -14,7 +14,7 @@ export const TrophiesTab: React.FC<{
   state: HudState;
   onOpenDoc: (path: string) => void;
 }> = ({ state, onOpenDoc }) => {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { trophies } = state;
 
   return (
@@ -46,8 +46,8 @@ export const TrophiesTab: React.FC<{
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--gold)', fontWeight: 800 }}>
                 {m.date}
               </div>
-              <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{m.event}</div>
-              <div style={{ fontSize: 12.5, color: 'var(--ink-dim)', marginTop: 6 }}>{m.meaning}</div>
+              <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{localizeText(m.event, lang)}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--ink-dim)', marginTop: 6 }}>{localizeText(m.meaning, lang)}</div>
             </div>
           ))}
         </div>
@@ -72,6 +72,7 @@ export const TrophiesTab: React.FC<{
           {trophies.achievements.map((a) => {
             const pct = Math.min(100, Math.round((a.progress / Math.max(1, a.target)) * 100));
             const rColor = RARITY_COLOR[a.rarity] || 'var(--primary)';
+            const locAch = localizeAchievement(a, lang);
             return (
               <div
                 key={a.id}
@@ -105,8 +106,8 @@ export const TrophiesTab: React.FC<{
                 >
                   {a.title}
                 </div>
-                <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 2 }}>{a.zh}</div>
-                <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 5, minHeight: 36 }}>{a.desc}</div>
+                <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 2 }}>{locAch.subtitle}</div>
+                <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 5, minHeight: 36 }}>{locAch.desc}</div>
 
                 <div className="bar-track" style={{ marginTop: 10, height: 6 }}>
                   <div className="bar-fill" style={{ width: `${pct}%`, background: rColor }} />

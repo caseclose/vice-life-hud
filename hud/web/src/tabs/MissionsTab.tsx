@@ -238,7 +238,11 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                 )}
               </div>
 
-              {m.notes && <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 6 }}>{m.notes}</div>}
+              {m.notes && (
+                <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 6 }}>
+                  {localizeText(m.notes, lang)}
+                </div>
+              )}
 
               <div className="bar-track" style={{ margin: '10px 0', height: 7 }}>
                 <div
@@ -273,7 +277,7 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                     ) : (
                       <Square size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                     )}
-                    <span style={{ flex: 1 }}>{s.title}</span>
+                    <span style={{ flex: 1 }}>{localizeText(s.title, lang)}</span>
                     {s.done_date && <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}>{s.done_date}</span>}
                   </button>
                 ))}
@@ -317,14 +321,20 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: 13.5 }}>{d.title}</span>
+                  <span style={{ fontWeight: 700, fontSize: 13.5 }}>{localizeText(d.title, lang)}</span>
                   <span className={`pill ${b.cls}`}>{b.text}</span>
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 6 }}>{d.excerpt}</div>
+                <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 6 }}>{localizeText(d.excerpt, lang)}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 8, display: 'flex', gap: 12 }}>
                   <span>{t(`Decided ${d.date}`, `决策日 ${d.date}`, `決定日 ${d.date}`)}</span>
                   {d.due && <span>{t(`Review ${d.due}`, `回填月 ${d.due}`, `振り返り月 ${d.due}`)}</span>}
-                  <span>{t(`Status: ${d.status}`, `状态: ${d.status}`, `状態: ${d.status}`)}</span>
+                  <span>
+                    {t(
+                      `Status: ${localizeText(d.status, lang)}`,
+                      `状态: ${d.status}`,
+                      `状態: ${localizeText(d.status, lang)}`
+                    )}
+                  </span>
                 </div>
               </div>
             );
@@ -399,8 +409,8 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                     </div>
                   </td>
                   <td>
-                    <div style={{ fontWeight: 600 }}>{row.advice}</div>
-                    <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{row.source}</div>
+                    <div style={{ fontWeight: 600 }}>{localizeText(row.advice, lang)}</div>
+                    <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{localizeText(row.source, lang)}</div>
                   </td>
                   <td>
                     <span
@@ -417,7 +427,9 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                       {localizeText(row.state, lang)}
                     </span>
                   </td>
-                  <td style={{ fontSize: 12, color: 'var(--ink-dim)', maxWidth: 260 }}>{row.result || '—'}</td>
+                  <td style={{ fontSize: 12, color: 'var(--ink-dim)', maxWidth: 260 }}>
+                    {row.result ? localizeText(row.result, lang) : '—'}
+                  </td>
                   <td>
                     <button
                       className="btn btn-sm"
@@ -448,7 +460,7 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
               )}
             </h3>
             <div className="muted-gap" style={{ marginBottom: 12 }}>
-              {editingAdvice.date} · {editingAdvice.advice}
+              {editingAdvice.date} · {localizeText(editingAdvice.advice, lang)}
             </div>
             <form onSubmit={handleSaveAdvice} className="stack" style={{ gap: 12 }}>
               <div>

@@ -17,7 +17,7 @@ import {
 } from 'recharts';
 import { api } from '../api';
 import { QuickPresetId } from '../components/QuickLogModal';
-import { localizeAttrLabel, useLang } from '../i18n';
+import { localizeAttrFormulas, localizeAttrLabel, useLang } from '../i18n';
 import { HudState } from '../types';
 
 interface Props {
@@ -86,7 +86,12 @@ export const StatsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc, onQuick
           </div>
           <div style={{ width: '100%', height: 270 }}>
             <ResponsiveContainer>
-              <RadarChart data={stats_series.radar}>
+              <RadarChart
+                data={stats_series.radar.map((r) => ({
+                  ...r,
+                  dim: localizeAttrLabel(r.code, r.dim, lang),
+                }))}
+              >
                 <PolarGrid stroke="var(--border)" />
                 <PolarAngleAxis dataKey="dim" tick={{ fill: 'var(--ink-dim)', fontSize: 12 }} />
                 <Radar
@@ -493,7 +498,9 @@ export const StatsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc, onQuick
                 <div style={{ fontWeight: 800, fontSize: 12.5, color: 'var(--primary)' }}>
                   {a.code} · {localizeAttrLabel(a.id, a.zh, lang)} (Lv.{a.level} · {a.total_xp} XP)
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--ink-dim)', marginTop: 3 }}>{a.formula_lines.join(' ｜ ')}</div>
+                <div style={{ fontSize: 11.5, color: 'var(--ink-dim)', marginTop: 3 }}>
+                  {localizeAttrFormulas(a.id, a.formula_lines, lang).join(' ｜ ')}
+                </div>
               </div>
             ))}
           </div>
