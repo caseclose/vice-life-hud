@@ -10,7 +10,7 @@
 [![三语支持](https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-10b981.svg)](#核心特性)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ef2a4.svg)](./LICENSE)
 [![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#云端私有-pwa-部署)
-[![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#核心特性)
+[![VICE FM](https://img.shields.io/badge/VICE%20FM-98%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#核心特性)
 
 [English](./README.md) | **简体中文** | [日本語](./README.ja.md)
 
@@ -39,7 +39,7 @@
   <img src="./docs/screenshots/zh/desktop-finance.png" alt="VICE LIFE HUD - 财务护城河看板（中文）" width="100%" />
 </p>
 
-#### 360px 移动端 PWA · VICE FM 49 台全球伴随电台
+#### 360px 移动端 PWA · VICE FM 98 台全球伴随电台
 <p align="center">
   <img src="./docs/screenshots/zh/mobile-vice-fm.png" alt="VICE LIFE HUD - 360px 移动端 VICE FM（中文）" width="360" />
 </p>
@@ -78,7 +78,7 @@
 - **Daily Vitals + 一键涨条**：今日喝水（一键 `+1杯 / +250ml`）、起立（一键 `+1次`）、步数、下午茶、睡眠、运动、体重、24h 冷静消费刹车、纯体验、表达实战、关系互动，并支持穿戴设备 JSON/CSV 导入。
 - **Finance Pulse 财务护城河**：自动对接独立财务仓（本地演示默认指向 `sample-finance/`），计算总资产、防守流动性、**自由缓冲月数（Runway Simulator 滑块试算）**、月度娱乐硬顶血条、24h 冷静省钱统计、投资纪律核验，并内置 **一键隐私模糊（Boss Mode）**。
 - **VICE FM 全局伴随电台**：
-  - 精选 **49 个实测高清直连 FM 直播流**（🇺🇸 北美 20 台 + 🇪🇺 欧洲 15 台 + 🌏 亚太 7 台 + 🌴 Vice 7 台），带码率徽章、三语关键词秒搜与随机切台；
+  - 精选 **98 个实测高清直连 FM 直播流**（🇺🇸 北美 40 台 + 🇪🇺 欧洲 30 台 + 🌏 亚太 14 台 + 🌴 Vice 14 台），带码率徽章、三语关键词秒搜与随机切台；
   - 内置 **4 路纯 Web Audio API 离线氛围白噪音** + **独立雨声叠底**；
   - 支持网易云 / QQ 音乐 / Spotify / Apple Music 歌单直达与本地音频文件播放 + 专注倒计时。
 - **6 套视觉主题引擎 + 跟随系统**：`Vice 霓虹` / `Tactical HUD` / `温润书房` × `跟随系统 / 浅色 / 深色` 一键切换，完整适配 360px 窄屏移动端 PWA。
@@ -106,7 +106,7 @@ cd vice-life-hud
 # （macOS / Linux / Windows 全平台通用：python3 tools/start_hud.py）
 ```
 
-打开 `http://127.0.0.1:8765`，即可直接体验包含虚构角色 `Alex`、全套模拟财务数据（`./sample-finance`）和 49 台 VICE FM 电台的完整看板。
+打开 `http://127.0.0.1:8765`，即可直接体验包含虚构角色 `Alex`、全套模拟财务数据（`./sample-finance`）和 98 台 VICE FM 电台的完整看板。
 
 ### 桌面状态栏 / 系统托盘伴侣与常用脚本
 

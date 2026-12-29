@@ -1203,9 +1203,9 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                     </div>
                     <div className="card-sub">
                       {t(
-                        'Persists across tabs · 49 live FM stations, offline ambient synth, playlists & local audio',
-                        '切 Tab / 关抽屉不中断 · 支持北美欧洲直播、离线氛围、VIP 歌单与本地音频',
-                        'タブ切替でも再生継続 · 49局の海外ライブFM・オフライン環境音・プレイリスト・ローカル音源'
+                        `Persists across tabs · ${FM_STATIONS.length} live FM stations, offline ambient synth, playlists & local audio`,
+                        `切 Tab / 关抽屉不中断 · ${FM_STATIONS.length} 台全球高清直播、离线氛围、VIP 歌单与本地音频`,
+                        `タブ切替でも再生継続 · ${FM_STATIONS.length}局の海外ライブFM・オフライン環境音・プレイリスト・ローカル音源`
                       )}
                     </div>
                   </div>

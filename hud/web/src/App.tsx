@@ -372,9 +372,9 @@ export default function App() {
             <span className="pill pill-accent">LIVE SANDBOX</span>
             <span>
               {t(
-                '100% synthetic demo data (Alex) · Edits stay in browser memory · All 49 VICE FM stations play live',
-                '100% 虚构示例数据 (Alex) · 所有操作仅存于当前浏览器内存 · 49 台 VICE FM 支持实时收听',
-                '100% 架空のデモデータ（Alex）· 操作はブラウザメモリ内のみに保存 · 全49局の VICE FM が生放送再生可能'
+                '100% synthetic demo data (Alex) · Edits stay in browser memory · All 98 VICE FM stations play live',
+                '100% 虚构示例数据 (Alex) · 所有操作仅存于当前浏览器内存 · 98 台 VICE FM 支持实时收听',
+                '100% 架空のデモデータ（Alex）· 操作はブラウザメモリ内のみに保存 · 全98局の VICE FM が生放送再生可能'
               )}
             </span>
           </div>

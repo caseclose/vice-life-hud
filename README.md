@@ -10,7 +10,7 @@
 [![Languages](https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-10b981.svg)](#key-features)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ef2a4.svg)](./LICENSE)
 [![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#cloud-private-pwa-deployment)
-[![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#key-features)
+[![VICE FM](https://img.shields.io/badge/VICE%20FM-98%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#key-features)
 
 **English** | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
@@ -39,7 +39,7 @@
   <img src="./docs/screenshots/en/desktop-finance.png" alt="VICE LIFE HUD - Finance Pulse (English)" width="100%" />
 </p>
 
-#### 360px Mobile PWA · VICE FM (49 Live Global Stations)
+#### 360px Mobile PWA · VICE FM (98 Live Global Stations)
 <p align="center">
   <img src="./docs/screenshots/en/mobile-vice-fm.png" alt="VICE LIFE HUD - Mobile VICE FM 360px (English)" width="360" />
 </p>
@@ -78,7 +78,7 @@ Most personal dashboards lock your life history inside proprietary SaaS database
 - **Daily Vitals & One-Tap Logging**: Hydration (`+1 Cup / +250 ml`), Standing breaks (`+1x`), Steps, Tea Break, Sleep, Workouts, Weight, 24-Hour Impulse Cooling-Off Brakes, Pure Leisure Experiences, Presentations, Social Bonds, plus wearable JSON/CSV import.
 - **Finance Pulse (Optional Dual-Repo)**: Connects to your private finance repo (or `./sample-finance` out of the box) to compute Net Worth, Defensive Liquidity, interactive **Freedom Runway Simulator**, Monthly Leisure Hard Cap, Cooling-Off Savings, DCA discipline checks, and one-tap **Privacy / Boss Blur Mode**.
 - **VICE FM Companion Radio**:
-  - **49 curated HD live FM streams** (🇺🇸 North America 20, 🇪🇺 Europe 15, 🌏 APAC 7, 🌴 Vice 7) with bitrate badges, instant tri-lingual search, and shuffle;
+  - **98 curated HD live FM streams** (🇺🇸 North America 40, 🇪🇺 Europe 30, 🌏 APAC 14, 🌴 Vice 14) with bitrate badges, instant tri-lingual search, and shuffle;
   - **4 offline Web Audio API ambient generators** + independent **Rain Layer**;
   - Quick launchers for NetEase / QQ Music / Spotify / Apple Music playlists, local audio file playback, and a built-in Focus Timer.
 - **6 Visual Themes + Auto System Mode**: 3 Palettes (`Vice Neon`, `Tactical HUD`, `Warm Study`) × `Follow System / Light / Dark`, tested down to `360px` mobile viewports with zero horizontal overflow.

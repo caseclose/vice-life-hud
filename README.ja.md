@@ -10,7 +10,7 @@
 [![3言語対応](https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-10b981.svg)](#主な特徴)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ef2a4.svg)](./LICENSE)
 [![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#クラウドプライベート-pwa-配備)
-[![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#主な特徴)
+[![VICE FM](https://img.shields.io/badge/VICE%20FM-98%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#主な特徴)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | **日本語**
 
@@ -39,7 +39,7 @@
   <img src="./docs/screenshots/ja/desktop-finance.png" alt="VICE LIFE HUD - 資産パルス（日本語）" width="100%" />
 </p>
 
-#### 360px モバイル PWA · VICE FM（世界49局のライブ FM）
+#### 360px モバイル PWA · VICE FM（世界98局のライブ FM）
 <p align="center">
   <img src="./docs/screenshots/ja/mobile-vice-fm.png" alt="VICE LIFE HUD - モバイル VICE FM 360px（日本語）" width="360" />
 </p>
@@ -78,7 +78,7 @@
 - **今日の習慣 & ワンタップ記録**：水分（`+1杯 / +250ml`）、スタンド（`+1回`）、歩数、お茶休憩、睡眠、運動、体重、24時間冷却ブレーキ、純粋体験、発表実践、関係性ログ、さらにウェアラブル JSON/CSV 一括取込に対応。
 - **Finance Pulse（資産モート）**：独立資産リポ（デモ時は `./sample-finance`）と連携し、純資産、防衛的流動性、対話型**フリーダム・ランウェイ試算スライダー**、月間娯楽上限バー、冷却節約実績、積立規律チェック、ワンタップ**プライバシーぼかし（Boss モード）**を提供。
 - **VICE FM コンパニオンラジオ**：
-  - **世界49局の厳選 HD ライブ FM**（🇺🇸 北米 20・🇪🇺 欧州 15・🌏 アジア太平洋 7・🌴 Vice 7）、ビットレート表示・3言語検索・シャッフル選局対応；
+  - **世界98局の厳選 HD ライブ FM**（🇺🇸 北米 40・🇪🇺 欧州 30・🌏 アジア太平洋 14・🌴 Vice 14）、ビットレート表示・3言語検索・シャッフル選局対応；
   - **4種の Web Audio API オフライン環境音シンセ** ＋ 独立した**雨音重ねレイヤー**；
   - Spotify / Apple Music / 網易雲 / QQ音楽プレイリスト連携、ローカル音声ファイル再生、集中タイマー（手動確認で CRAFT +25 XP）を内蔵。
 - **6種のビジュアルテーマ + システム連動**：`Vice ネオン` / `Tactical HUD` / `書斎（Study）` × `システム連動 / ライト / ダーク`。`360px` モバイル PWA まで横スクロールゼロで最適化。
