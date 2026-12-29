@@ -18,6 +18,7 @@ import {
   appendEventToFiles,
   computeHudState,
   computeStandTotalForDay,
+  computeTeaTotalForDay,
   computeWaterTotalForDay,
   getBeijingNow,
   isTsStrictlyAfter,
@@ -158,6 +159,28 @@ export function prepareEventForAppend(
       if (!body.id) body.id = `${evDate}:water_daily`;
       if (!String(body.note || '').trim()) {
         body.note = `今日喝水 ${vInt} ml${vInt >= target ? '（达标）' : ''}`;
+      }
+      allowUpdate = true;
+    }
+  } else if (etype === 'tea' || etype === 'tea_hit' || etype === 'tea_log') {
+    if (deltaNum !== null || (val != null && val !== '')) {
+      const target = Math.trunc(Number(blCfg.daily_tea_target || 1));
+      let vInt: number;
+      if (deltaNum !== null) {
+        const events = loadEventsFromFiles(mlFiles);
+        const curTotal = computeTeaTotalForDay(events, evDate) ?? 0;
+        vInt = roundNonNegInt(curTotal + deltaNum);
+      } else {
+        vInt = roundNonNegInt(Number(val));
+      }
+      etype = vInt >= target ? 'tea_hit' : 'tea_log';
+      body.type = etype;
+      body.dim = 'physique';
+      body.value = vInt;
+      body.unit = '次';
+      if (!body.id) body.id = `${evDate}:tea_daily`;
+      if (!String(body.note || '').trim()) {
+        body.note = `今日下午茶 ${vInt} 次${vInt >= target ? '（达标）' : ''}`;
       }
       allowUpdate = true;
     }
@@ -985,7 +1008,7 @@ export async function handlePagesApi(request: Request, env: HudEnv): Promise<Res
               tmp.set(relPath, latestContent);
               let curContent = latestContent;
               for (const ev of fileEvents) {
-                const isDaily = ['steps_hit', 'steps_log', 'stand_hit', 'stand_log', 'water_hit', 'water_log'].includes(String(ev.type || ''));
+                const isDaily = ['steps_hit', 'steps_log', 'stand_hit', 'stand_log', 'water_hit', 'water_log', 'tea_hit', 'tea_log'].includes(String(ev.type || ''));
                 const r = appendEventToFiles(tmp, ev, nowInfo, isDaily);
                 if (r.inserted) {
                   fileInserted++;

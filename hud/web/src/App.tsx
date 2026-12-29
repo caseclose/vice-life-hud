@@ -103,7 +103,7 @@ export default function App() {
   const [vivoOpen, setVivoOpen] = useState(false);
   const [docPath, setDocPath] = useState<string | null>(null);
   const [freshnessOpen, setFreshnessOpen] = useState(false);
-  const [busyVital, setBusyVital] = useState<'water' | 'stand' | null>(null);
+  const [busyVital, setBusyVital] = useState<'water' | 'stand' | 'tea' | null>(null);
   const [vitalErr, setVitalErr] = useState('');
   const [toasts, setToasts] = useState<ToastPayload[]>([]);
 

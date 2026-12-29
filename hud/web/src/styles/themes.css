@@ -1753,6 +1753,17 @@ body::before {
   transform: scale(0.96);
 }
 
+.vital-bump-btn.is-done {
+  border-color: var(--good);
+  background: var(--good-soft, var(--primary-soft));
+  color: var(--good);
+}
+
+.vital-bump-btn.is-done:hover:not(:disabled) {
+  background: var(--good);
+  color: var(--on-primary);
+}
+
 .vital-bump-btn:disabled {
   opacity: 0.55;
   cursor: wait;

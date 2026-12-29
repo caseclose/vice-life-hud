@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Clock,
+  Coffee,
   Droplets,
   Dumbbell,
   Flame,
@@ -29,9 +30,9 @@ interface Props {
   state: HudState;
   privacy: boolean;
   soundOn: boolean;
-  busyVital: 'water' | 'stand' | null;
+  busyVital: 'water' | 'stand' | 'tea' | null;
   vitalErr: string;
-  onBusyVitalChange: (next: 'water' | 'stand' | null) => void;
+  onBusyVitalChange: (next: 'water' | 'stand' | 'tea' | null) => void;
   onVitalErrChange: (err: string) => void;
   onUpdated: (state: HudState) => void;
   onSelectAttr: (attr: AttributeStat) => void;
@@ -63,7 +64,7 @@ export const StatusTab: React.FC<Props> = ({
   const gbColor =
     gb.status === 'danger' ? 'var(--danger)' : gb.status === 'warn' ? 'var(--gold)' : 'var(--good)';
 
-  const handleQuickVitalBump = async (kind: 'water' | 'stand') => {
+  const handleQuickVitalBump = async (kind: 'water' | 'stand' | 'tea') => {
     if (busyVital || !cores.daily_habits) return;
     onBusyVitalChange(kind);
     onVitalErrChange('');
@@ -79,11 +80,21 @@ export const StatusTab: React.FC<Props> = ({
               note: '',
               source: 'hud_quick',
             }
-          : {
+          : kind === 'stand'
+          ? {
               date: state.today,
               dim: 'physique',
               type: 'stand',
               delta: 1,
+              unit: '次',
+              note: '',
+              source: 'hud_quick',
+            }
+          : {
+              date: state.today,
+              dim: 'physique',
+              type: 'tea',
+              value: Math.max(1, cores.daily_habits.tea?.target ?? 1),
               unit: '次',
               note: '',
               source: 'hud_quick',
@@ -278,7 +289,7 @@ export const StatusTab: React.FC<Props> = ({
                     color: 'var(--ink-dim)',
                   }}
                 >
-                  {t('DAILY VITALS · WATER / STAND / STEPS', 'DAILY VITALS · 今日喝水 / 起立 / 步数')}
+                  {t('DAILY VITALS · WATER / STAND / STEPS / TEA', 'DAILY VITALS · 今日喝水 / 起立 / 步数 / 下午茶')}
                 </span>
                 <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
                   {t('Tap to edit · No penalty for gaps', '点一项更新 · 缺记录不扣分')}
@@ -320,6 +331,36 @@ export const StatusTab: React.FC<Props> = ({
                       bumpLabel: null,
                       bumpTitle: null,
                     },
+                    (() => {
+                      const teaStat = cores.daily_habits.tea ?? {
+                        value: null,
+                        target: state.baselines?.daily_tea_target ?? 1,
+                        unit: '次',
+                        hit: false,
+                        pct: 0,
+                        hits_7d: 0,
+                        logged_7d: 0,
+                      };
+                      return {
+                        key: 'tea' as const,
+                        label: t('Tea Break', '下午茶'),
+                        icon: <Coffee size={13} />,
+                        stat: teaStat,
+                        fmt: (v: number) =>
+                          v === 1 && teaStat.target === 1
+                            ? t('Checked in', '已打卡')
+                            : v === 0
+                            ? t('Not yet', '未打卡')
+                            : lang === 'en'
+                            ? `${v}x`
+                            : `${v} 次`,
+                        tgt: lang === 'en' ? `${teaStat.target}x` : `${teaStat.target} 次`,
+                        bumpLabel: teaStat.hit ? t('✓ Done', '✓ 已打卡') : t('Check in', '打卡'),
+                        bumpTitle: teaStat.hit
+                          ? t('Afternoon tea checked in (click to add note or edit)', '今日已完成下午茶打卡（点击补充备注或调整）')
+                          : t('One-tap afternoon tea check-in (+5 XP)', '一键下午茶打卡 (+5 XP)'),
+                      };
+                    })(),
                   ]
                 ).map((item) => (
                   <div key={item.key} className={`vital-row${item.stat.hit ? ' is-hit' : ''}`}>
@@ -350,14 +391,20 @@ export const StatusTab: React.FC<Props> = ({
                         />
                       </div>
                     </button>
-                    {item.bumpLabel && (item.key === 'water' || item.key === 'stand') && (
+                    {item.bumpLabel && (item.key === 'water' || item.key === 'stand' || item.key === 'tea') && (
                       <button
                         type="button"
-                        className="vital-bump-btn"
+                        className={`vital-bump-btn${item.key === 'tea' && item.stat.hit ? ' is-done' : ''}`}
                         title={item.bumpTitle || undefined}
                         aria-label={item.bumpTitle || undefined}
                         disabled={busyVital !== null}
-                        onClick={() => handleQuickVitalBump(item.key)}
+                        onClick={() => {
+                          if (item.key === 'tea' && item.stat.hit) {
+                            onQuickPreset('tea');
+                          } else {
+                            handleQuickVitalBump(item.key);
+                          }
+                        }}
                       >
                         {busyVital === item.key ? '...' : item.bumpLabel}
                       </button>

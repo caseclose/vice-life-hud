@@ -18,7 +18,7 @@
 ## 3. 结构化行为事件流（`metrics/events-YYYY.jsonl`）
 
 - 对话中出现真实可核验行动（运动、睡眠、体重、喝水、起立、步数、深度攻关、冷静刹车、纯体验、表达实战等）时，可顺手追加事实事件并标注 `source` 与 `evidence`。
-- 喝水 / 起立 / 步数按日幂等汇总（`{YYYY-MM-DD}:water_daily` / `stand_daily` / `steps_daily`），同一天更新为最新总数，不刷流水账。
+- 喝水 / 起立 / 步数 / 下午茶按日幂等汇总（`{YYYY-MM-DD}:water_daily` / `stand_daily` / `steps_daily` / `tea_daily`），同一天更新为最新总数，不刷流水账。
 - 给出可能影响长期行为的建议时，同步在 `thoughts/AI建议台账.md` 追加一行；复盘时用 `python3 tools/check_advice.py` 与 `python3 tools/check_backfill.py` 检查未闭环条目。
 
 ## 4. 启动与刷新 HUD

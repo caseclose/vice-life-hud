@@ -9,6 +9,7 @@ export type QuickPresetId =
   | 'water'
   | 'stand'
   | 'steps'
+  | 'tea'
   | 'body_measure'
   | 'cooldown_saved'
   | 'freeroam_exp'
@@ -34,6 +35,7 @@ const PRESETS: Array<{
   { id: 'water', label: '今日喝水', dim: 'physique', xpHint: '达标 +5 XP', valLabel: '今日累计 (ml)', unit: 'ml', defaultVal: '2500', placeholder: '留空自动生成，例如：喝完 5 大杯水（按日汇总更新）' },
   { id: 'stand', label: '今日起立', dim: 'physique', xpHint: '达标 +5 XP', valLabel: '今日起立次数 (次)', unit: '次', defaultVal: '10', placeholder: '留空自动生成，例如：每小时起身接水伸展（按次累计）' },
   { id: 'steps', label: '今日步数', dim: 'physique', xpHint: '达标 +5 XP', valLabel: '今日步数 (步)', unit: 'steps', defaultVal: '9000', placeholder: '留空自动生成，例如：vivo Watch GT2 今日总步数' },
+  { id: 'tea', label: '下午茶打卡', dim: 'physique', xpHint: '打卡 +5 XP', valLabel: '今日打卡次数 (次)', unit: '次', defaultVal: '1', placeholder: '留空自动生成，例如：冰美式 / 乌龙茶 + 小点心（按日汇总更新）' },
   { id: 'body_measure', label: '体重 / 腰围', dim: 'physique', xpHint: '+5 XP', valLabel: '数值', unit: 'kg', defaultVal: '', placeholder: '例如：晨起空腹体重测量' },
   { id: 'cooldown_saved', label: '24h 冷静刹车', dim: 'discipline', xpHint: '+30 XP', valLabel: '省下金额 (元)', unit: 'cny', defaultVal: '328', placeholder: '例如：限定卡池/冲动消费忍住 24h 后不想买了' },
   { id: 'freeroam_exp', label: '纯体验 / 消星', dim: 'bonds', xpHint: '+15 XP · -1★', placeholder: '例如：逛植物园 / 和朋友吃顿好饭 / 纯放松打两局' },
@@ -75,6 +77,10 @@ export const QuickLogModal: React.FC<{
       const curV = dailyHabits?.steps.value;
       return curV != null ? String(curV) : String(baselines?.daily_steps_target ?? 9000);
     }
+    if (id === 'tea') {
+      const curV = dailyHabits?.tea?.value;
+      return curV != null ? String(curV) : String(baselines?.daily_tea_target ?? 1);
+    }
     const p = PRESETS.find((x) => x.id === id) || PRESETS[0];
     return p.defaultVal ?? '';
   };
@@ -103,10 +109,11 @@ export const QuickLogModal: React.FC<{
     setVal(String(Math.max(0, Math.round(base + delta))));
   };
 
-  const isDailyHabit = preset === 'water' || preset === 'stand' || preset === 'steps';
+  const isDailyHabit = preset === 'water' || preset === 'stand' || preset === 'steps' || preset === 'tea';
   const waterTarget = baselines?.daily_water_target_ml ?? 2500;
   const standTarget = baselines?.daily_stand_hours_target ?? 10;
   const stepsTarget = baselines?.daily_steps_target ?? 9000;
+  const teaTarget = baselines?.daily_tea_target ?? 1;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,6 +236,13 @@ export const QuickLogModal: React.FC<{
                   <button type="button" className="btn btn-sm" onClick={() => bumpVal(1000)}>+1000 步</button>
                   <button type="button" className="btn btn-sm" onClick={() => bumpVal(2000)}>+2000 步</button>
                   <button type="button" className="btn btn-sm" onClick={() => setVal(String(stepsTarget))}>直接达标 ({stepsTarget}步)</button>
+                </>
+              )}
+              {preset === 'tea' && (
+                <>
+                  <button type="button" className="btn btn-sm" onClick={() => setVal(String(teaTarget))}>今日已打卡 ({teaTarget}次)</button>
+                  <button type="button" className="btn btn-sm" onClick={() => bumpVal(1)}>+1 次</button>
+                  <button type="button" className="btn btn-sm" onClick={() => setVal('0')}>重置为未打卡</button>
                 </>
               )}
               <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>

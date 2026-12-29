@@ -191,6 +191,7 @@ export interface DailyHabits {
   water: DailyHabitStat;
   stand: DailyHabitStat;
   steps: DailyHabitStat;
+  tea?: DailyHabitStat;
 }
 
 export interface HudState {
@@ -230,6 +231,7 @@ export interface HudState {
     daily_steps_target?: number;
     daily_stand_hours_target?: number;
     daily_water_target_ml?: number;
+    daily_tea_target?: number;
     game_monthly_cap_cny: number;
     monthly_essential_expense_cny: number;
     monthly_essential_expense_calibrated: boolean;

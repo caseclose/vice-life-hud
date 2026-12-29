@@ -185,6 +185,17 @@ def compute_water_total_for_day(events: List[Dict[str, Any]], day_iso: str) -> O
     return None
 
 
+def compute_tea_total_for_day(events: List[Dict[str, Any]], day_iso: str) -> Optional[int]:
+    for e in reversed(events):
+        if (
+            e.get("type") in ("tea_hit", "tea_log")
+            and e.get("value") is not None
+            and str(e.get("date", ""))[:10] == day_iso
+        ):
+            return round_non_neg_int(e["value"])
+    return None
+
+
 def _format_dt_local(dt: Optional[datetime]) -> Optional[str]:
     if dt is None:
         return None
@@ -639,6 +650,7 @@ def compute_hud_state(mylife_root: Path, today_override: Optional[date] = None) 
     steps_target = int(baselines.get("daily_steps_target") or 9000)
     stand_target = int(baselines.get("daily_stand_hours_target") or 10)
     water_target = int(baselines.get("daily_water_target_ml") or 2500)
+    tea_target = int(baselines.get("daily_tea_target") or 1)
 
     def _in_days(ev_d: str, window: int) -> bool:
         diff = _days_between(ev_d, today)
@@ -819,6 +831,7 @@ def compute_hud_state(mylife_root: Path, today_override: Optional[date] = None) 
         "water": _daily_habit_summary("water_hit", "water_log", water_target, "ml"),
         "stand": _stand_habit_summary(),
         "steps": _daily_habit_summary("steps_hit", "steps_log", steps_target, "steps"),
+        "tea": _daily_habit_summary("tea_hit", "tea_log", tea_target, "次"),
     }
 
     # Active Buffs & Debuffs
@@ -909,7 +922,7 @@ def compute_hud_state(mylife_root: Path, today_override: Optional[date] = None) 
     # ------------------------------------------------------- 6. Trophies / Achievements
     total_workouts = sum(1 for e in events if e.get("type") in ("workout_short", "workout_long"))
     total_sleep_hits = sum(1 for e in events if e.get("type") == "sleep_hit")
-    total_daily_vital_hits = sum(1 for e in events if e.get("type") in ("water_hit", "stand_hit", "steps_hit"))
+    total_daily_vital_hits = sum(1 for e in events if e.get("type") in ("water_hit", "stand_hit", "steps_hit", "tea_hit"))
     closed_advice = sum(1 for a in advice_rows if not a["is_open"])
     backfilled_decisions = sum(1 for d in decisions if d["backfill_state"] == "done")
     total_freeroam = len(all_freeroam)

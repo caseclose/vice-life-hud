@@ -135,6 +135,23 @@ export function computeWaterTotalForDay(
   return null;
 }
 
+export function computeTeaTotalForDay(
+  events: Array<Record<string, any>>,
+  dayIso: string
+): number | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (
+      (e.type === 'tea_hit' || e.type === 'tea_log') &&
+      e.value != null &&
+      String(e.date || '').slice(0, 10) === dayIso
+    ) {
+      return roundNonNegInt(Number(e.value));
+    }
+  }
+  return null;
+}
+
 export function getBeijingNow(offsetHours = 8): {
   iso: string;
   todayIso: string;
@@ -1027,6 +1044,7 @@ export function computeHudState(
   const stepsTarget = Math.trunc(Number(baselines.daily_steps_target || 9000));
   const standTarget = Math.trunc(Number(baselines.daily_stand_hours_target || 10));
   const waterTarget = Math.trunc(Number(baselines.daily_water_target_ml || 2500));
+  const teaTarget = Math.trunc(Number(baselines.daily_tea_target || 1));
 
   const inDays = (evD: string, win: number) => {
     const diff = daysBetween(evD, todayMs);
@@ -1200,6 +1218,7 @@ export function computeHudState(
     water: dailyHabitSummary('water_hit', 'water_log', waterTarget, 'ml'),
     stand: standSummary(),
     steps: dailyHabitSummary('steps_hit', 'steps_log', stepsTarget, 'steps'),
+    tea: dailyHabitSummary('tea_hit', 'tea_log', teaTarget, '次'),
   };
 
   const buffs: Array<{ id: string; label: string; kind: string; desc: string }> = [];
@@ -1323,7 +1342,7 @@ export function computeHudState(
   // --- 6. Trophies / Achievements ---
   const totalWorkouts = events.filter((e) => e.type === 'workout_short' || e.type === 'workout_long').length;
   const totalSleepHits = events.filter((e) => e.type === 'sleep_hit').length;
-  const totalDailyVitalHits = events.filter((e) => e.type === 'water_hit' || e.type === 'stand_hit' || e.type === 'steps_hit').length;
+  const totalDailyVitalHits = events.filter((e) => e.type === 'water_hit' || e.type === 'stand_hit' || e.type === 'steps_hit' || e.type === 'tea_hit').length;
   const closedAdvice = adviceRows.filter((a) => !a.is_open).length;
   const backfilledDecisions = decisions.filter((d) => d.backfill_state === 'done').length;
   const totalFreeroam = allFreeroam.length;

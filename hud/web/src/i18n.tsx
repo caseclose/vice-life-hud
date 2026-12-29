@@ -183,6 +183,9 @@ export function localizeText(raw: string | null | undefined, lang: HudLang): str
   const feedSteps = s.match(/^今日步数\s*([\d,]+)\s*步(?:（达标）)?$/);
   if (feedSteps) return `Daily steps ${feedSteps[1]}${s.includes('达标') ? ' (Goal hit)' : ''}`;
 
+  const feedTea = s.match(/^今日下午茶\s*(\d+)\s*次(?:（达标）)?$/);
+  if (feedTea) return `Tea break ${feedTea[1]}x${s.includes('达标') ? ' (Checked in)' : ''}`;
+
   const metaCount = s.match(/^(\d+)次$/);
   if (metaCount) return `${metaCount[1]}x`;
 

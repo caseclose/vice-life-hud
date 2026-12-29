@@ -160,8 +160,19 @@ export const demoApi = {
     let levelUps: Array<{ dim: string; code: string; zh: string; level: number }> = [];
 
     const habits = st.cores.daily_habits;
-    if (habits && (payload.type === 'water' || payload.type === 'stand' || payload.type === 'steps')) {
-      const bucket = habits[payload.type];
+    if (habits && (payload.type === 'water' || payload.type === 'stand' || payload.type === 'steps' || payload.type === 'tea')) {
+      if (payload.type === 'tea' && !habits.tea) {
+        habits.tea = {
+          value: null,
+          target: st.baselines?.daily_tea_target ?? 1,
+          unit: '次',
+          hit: false,
+          pct: 0,
+          hits_7d: 0,
+          logged_7d: 0,
+        };
+      }
+      const bucket = habits[payload.type]!;
       const prevHit = bucket.hit;
       const cur = Number(bucket.value || 0);
       const nextVal =
@@ -175,12 +186,18 @@ export const demoApi = {
         bucket.hits_7d += 1;
         xpAwarded = 5;
         levelUps = bumpAttributeXp(st, 'physique', xpAwarded);
+      } else if (prevHit && !bucket.hit && bucket.hits_7d > 0) {
+        bucket.hits_7d -= 1;
       }
       toastHeadline =
         payload.type === 'water'
           ? `Hydration → ${nextVal} ml`
           : payload.type === 'stand'
           ? `Stand Breaks → ${nextVal}x`
+          : payload.type === 'tea'
+          ? nextVal >= bucket.target
+            ? `Tea Break → Checked in`
+            : `Tea Break → ${nextVal}x`
           : `Steps → ${nextVal.toLocaleString()}`;
       toastDetail = bucket.hit
         ? 'Daily target reached! (+5 XP · Sandbox memory)'
@@ -191,7 +208,7 @@ export const demoApi = {
         ts: nowIso,
         kind: payload.type,
         dim: 'physique',
-        title: toastHeadline,
+        title: payload.note?.trim() || toastHeadline,
         source: 'demo_sandbox',
         meta: `${nextVal}${bucket.unit}`,
         xp: xpAwarded,

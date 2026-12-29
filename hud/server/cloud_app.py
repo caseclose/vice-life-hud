@@ -539,7 +539,7 @@ def handle_cloud_request(
                     def _do_vivo(stage_root: Path, fe=file_evs, fc=f_counts) -> bool:
                         fc["ins"], fc["skip"] = 0, 0
                         for ev in fe:
-                            is_daily = str(ev.get("type") or "") in ("steps_hit", "steps_log", "stand_hit", "stand_log", "water_hit", "water_log")
+                            is_daily = str(ev.get("type") or "") in ("steps_hit", "steps_log", "stand_hit", "stand_log", "water_hit", "water_log", "tea_hit", "tea_log")
                             _, ok = append_event(stage_root, dict(ev), allow_update=is_daily)
                             if ok:
                                 fc["ins"] += 1

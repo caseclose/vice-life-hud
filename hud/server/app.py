@@ -604,7 +604,7 @@ def make_handler(runtime: HudRuntime):
             runtime.suppress_watcher(2.0)
             inserted_cnt, skipped_cnt = 0, 0
             for ev in parsed["events"]:
-                is_daily = str(ev.get("type") or "") in ("steps_hit", "steps_log", "stand_hit", "stand_log", "water_hit", "water_log")
+                is_daily = str(ev.get("type") or "") in ("steps_hit", "steps_log", "stand_hit", "stand_log", "water_hit", "water_log", "tea_hit", "tea_log")
                 _, ok = append_event(runtime.mylife_root, ev, allow_update=is_daily)
                 if ok:
                     inserted_cnt += 1

@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .engine import (
     compute_stand_total_for_day,
+    compute_tea_total_for_day,
     compute_water_total_for_day,
     is_ts_strictly_after,
     latest_stand_once_ts_for_day,
@@ -132,6 +133,24 @@ def prepare_event_for_append(
             body.setdefault("id", f"{ev_date}:water_daily")
             if not str(body.get("note") or "").strip():
                 body["note"] = f"今日喝水 {v_int} ml" + ("（达标）" if v_int >= target else "")
+            allow_update = True
+    elif etype in ("tea", "tea_hit", "tea_log"):
+        if delta_num is not None or (val is not None and val != ""):
+            target = int(bl_cfg.get("daily_tea_target") or 1)
+            if delta_num is not None:
+                events = load_events(mylife_root)
+                cur_total = compute_tea_total_for_day(events, ev_date) or 0
+                v_int = round_non_neg_int(cur_total + delta_num)
+            else:
+                v_int = round_non_neg_int(val)
+            etype = "tea_hit" if v_int >= target else "tea_log"
+            body["type"] = etype
+            body["dim"] = "physique"
+            body["value"] = v_int
+            body["unit"] = "次"
+            body.setdefault("id", f"{ev_date}:tea_daily")
+            if not str(body.get("note") or "").strip():
+                body["note"] = f"今日下午茶 {v_int} 次" + ("（达标）" if v_int >= target else "")
             allow_update = True
 
     body.pop("delta", None)
@@ -466,7 +485,7 @@ def action_import_vivo_export(mylife_root: Path, body: Dict[str, Any]) -> Tuple[
     inserted_cnt, skipped_cnt = 0, 0
     touched_rel = set()
     for ev in parsed["events"]:
-        is_daily = str(ev.get("type") or "") in ("steps_hit", "steps_log", "stand_hit", "stand_log", "water_hit", "water_log")
+        is_daily = str(ev.get("type") or "") in ("steps_hit", "steps_log", "stand_hit", "stand_log", "water_hit", "water_log", "tea_hit", "tea_log")
         rec, ok = append_event(mylife_root, ev, allow_update=is_daily)
         if ok:
             inserted_cnt += 1
