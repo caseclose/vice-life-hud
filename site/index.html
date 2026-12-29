@@ -7,20 +7,20 @@
     <title>VICE LIFE HUD — Local-First, Git-Backed, AI-Native Life OS</title>
     <meta
       name="description"
-      content="A local-first, Git-backed, AI-native real-time Life Console & gamified Personal OS template with dual-repo finance privacy, 6 visual themes, and 49 live VICE FM global radio stations."
+      content="A local-first, Git-backed, AI-native real-time Life Console & gamified Personal OS template with dual-repo finance privacy, 6 visual themes, EN/ZH/JA i18n, and 49 live VICE FM global radio stations."
     />
     <meta property="og:title" content="VICE LIFE HUD — Local-First, Git-Backed, AI-Native Life OS" />
     <meta
       property="og:description"
-      content="Zero database. Anti-burnout RPG gamification. Dual-repo finance privacy. 49 live VICE FM stations. Try the interactive sandbox in your browser."
+      content="Zero database. Anti-burnout RPG gamification. Dual-repo finance privacy. EN / 中文 / 日本語. 49 live VICE FM stations. Try the interactive sandbox in your browser."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://caseclose.github.io/vice-life-hud/" />
     <meta property="og:image" content="https://caseclose.github.io/vice-life-hud/screenshots/en/desktop-vice-dark.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="./icon.svg?v=20261229-4" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icon-192.png?v=20261229-4" />
-    <link rel="stylesheet" href="./styles.css?v=20261229-4" />
+    <link rel="icon" href="./icon.svg?v=20261229-5" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png?v=20261229-5" />
+    <link rel="stylesheet" href="./styles.css?v=20261229-5" />
     <script>
       (function () {
         try {
@@ -116,9 +116,41 @@
             </div>
           </div>
 
-          <button type="button" id="langToggle" class="lang-btn" aria-label="Switch Language">
-            <span class="lang-code">中文</span>
-          </button>
+          <div class="mode-menu-wrap" id="langMenuWrap">
+            <button
+              type="button"
+              id="langToggle"
+              class="lang-btn mode-trigger"
+              aria-label="Switch Language"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <span class="lang-code">EN</span>
+            </button>
+            <div id="langPopover" class="mode-menu-popover" role="menu" aria-label="Language" hidden>
+              <button type="button" class="mode-menu-item" role="menuitemradio" data-lang-opt="en">
+                <span class="mode-menu-item-left">
+                  <span>English</span>
+                  <span class="mode-menu-sub">EN</span>
+                </span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="mode-menu-item" role="menuitemradio" data-lang-opt="zh">
+                <span class="mode-menu-item-left">
+                  <span>中文</span>
+                  <span class="mode-menu-sub">简体</span>
+                </span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="mode-menu-item" role="menuitemradio" data-lang-opt="ja">
+                <span class="mode-menu-item-left">
+                  <span>日本語</span>
+                  <span class="mode-menu-sub">JA</span>
+                </span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </div>
 
           <a
             href="https://github.com/caseclose/vice-life-hud"
@@ -135,7 +167,7 @@
           </a>
 
           <a
-            href="./demo/?lang=en"
+            href="./demo/"
             class="btn btn-primary btn-sm demo-link"
             data-i18n="cta_try_short"
           >
@@ -150,7 +182,7 @@
       <section class="hero container">
         <div class="hero-kicker">
           <span class="live-dot"></span>
-          <span data-i18n="hero_kicker">OPEN SOURCE · MIT LICENSE · ZERO DATABASE · EN / 中文</span>
+          <span data-i18n="hero_kicker">OPEN SOURCE · MIT LICENSE · ZERO DATABASE · EN / 中文 / 日本語</span>
           <span class="kicker-sep" aria-hidden="true">·</span>
           <a
             href="https://github.com/caseclose"
@@ -170,7 +202,7 @@
         </p>
 
         <div class="hero-actions">
-          <a href="./demo/?lang=en" class="btn btn-primary btn-lg demo-link">
+          <a href="./demo/" class="btn btn-primary btn-lg demo-link">
             <span aria-hidden="true">▶</span>
             <span data-i18n="cta_sandbox">Launch Live Interactive Sandbox</span>
           </a>
@@ -221,8 +253,8 @@
             <span data-i18n="stat_themes">Visual Themes</span>
           </div>
           <div class="stat-pill">
-            <strong>2-Repo</strong>
-            <span data-i18n="stat_privacy">Finance Privacy Isolation</span>
+            <strong>3</strong>
+            <span data-i18n="stat_langs">Languages (EN / 中 / 日)</span>
           </div>
           <div class="stat-pill">
             <strong>0 pip</strong>
@@ -236,10 +268,10 @@
         <div class="section-head">
           <span class="section-eyebrow" data-i18n="show_eyebrow">LIVE PRODUCT GALLERY</span>
           <h2 class="section-title" data-i18n="show_title">
-            Every Theme, Tab & Language — Ready Out of the Box
+            Every Theme, Tab &amp; Language — Ready Out of the Box
           </h2>
           <p class="section-sub" data-i18n="show_sub">
-            Switch between EN and 中文 in the top bar — every screenshot below automatically switches to the matching real UI capture.
+            Switch between English, 中文, and 日本語 in the top bar — every screenshot below automatically switches to the matching real UI capture.
           </p>
         </div>
 
@@ -251,7 +283,7 @@
             Warm Study Light
           </button>
           <button type="button" class="gallery-tab" data-shot="finance" role="tab" aria-selected="false" data-i18n="shot_finance">
-            Finance Pulse & Runway
+            Finance Pulse &amp; Runway
           </button>
           <button type="button" class="gallery-tab" data-shot="mobile" role="tab" aria-selected="false" data-i18n="shot_mobile">
             360px Mobile · VICE FM
@@ -266,8 +298,8 @@
             <span class="dot r"></span>
             <span class="dot y"></span>
             <span class="dot g"></span>
-            <span class="chrome-url" id="shotUrl">https://caseclose.github.io/vice-life-hud/demo/?lang=en</span>
-            <a href="./demo/?lang=en" id="shotOpenLink" class="chrome-open demo-link" data-i18n="shot_open">Open Live ↗</a>
+            <span class="chrome-url" id="shotUrl">https://caseclose.github.io/vice-life-hud/demo/</span>
+            <a href="./demo/" id="shotOpenLink" class="chrome-open demo-link" data-i18n="shot_open">Open Live ↗</a>
           </div>
           <div class="stage-frame" id="stageFrame">
             <img
@@ -320,7 +352,7 @@
             <div class="feature-icon">✦</div>
             <h3 data-i18n="f4_title">AI-Agent Native (AGENTS.md)</h3>
             <p data-i18n="f4_desc">
-              Ships with structured rules for Cursor, Claude Code & Codex: appends real habits from chat, separates facts from plans, audits AI advice in a ledger, and reminds due decision retrospectives.
+              Ships with structured rules for Cursor, Claude Code &amp; Codex: appends real habits from chat, separates facts from plans, audits AI advice in a ledger, and reminds due decision retrospectives.
             </p>
           </article>
         </div>
@@ -332,7 +364,7 @@
               <h3 data-i18n="axis_title">Six-Axis RPG Attributes · Transparent Compounding</h3>
               <p data-i18n="axis_sub">Customize XP weights, missions, and daily targets directly in metrics/config.json.</p>
             </div>
-            <a href="./demo/?lang=en" class="btn btn-outline btn-sm demo-link" data-i18n="axis_try">
+            <a href="./demo/" class="btn btn-outline btn-sm demo-link" data-i18n="axis_try">
               Inspect Live Formulas ↗
             </a>
           </div>
@@ -385,8 +417,8 @@
               <span class="chip">⏱ <span data-i18n="reg_foc">Focus Timer (+CRAFT XP)</span></span>
             </div>
             <div style="margin-top: 20px">
-              <a href="./demo/?lang=en" class="btn btn-primary demo-link" data-i18n="rad_cta">
-                ▶ Open Sandbox & Play VICE FM Live
+              <a href="./demo/" class="btn btn-primary demo-link" data-i18n="rad_cta">
+                ▶ Open Sandbox &amp; Play VICE FM Live
               </a>
             </div>
           </div>
@@ -395,7 +427,7 @@
             <div class="st-card" style="--st: #ff7a45">
               <div class="st-top"><span>90.3 FM</span><em>160k</em></div>
               <strong>KEXP Seattle</strong>
-              <small>Seattle · USA · Indie Rock & Live Sessions</small>
+              <small>Seattle · USA · Indie Rock &amp; Live Sessions</small>
             </div>
             <div class="st-card" style="--st: #2ef2a4">
               <div class="st-top"><span>95.5 FM</span><em>320k</em></div>
@@ -415,12 +447,12 @@
             <div class="st-card" style="--st: #38bdf8">
               <div class="st-top"><span>100.6 FM</span><em>320k</em></div>
               <strong>FluxFM Berlin</strong>
-              <small>Berlin · Germany · Indie & Avant Electro</small>
+              <small>Berlin · Germany · Indie &amp; Avant Electro</small>
             </div>
             <div class="st-card" style="--st: #a78bfa">
               <div class="st-top"><span>78.9 FM</span><em>128k</em></div>
               <strong>Shonan Beach FM</strong>
-              <small>Shonan · Japan · Coastal Jazz & City Pop</small>
+              <small>Shonan · Japan · Coastal Jazz &amp; City Pop</small>
             </div>
           </div>
         </div>
@@ -542,11 +574,12 @@ HUD_BRANCH=main                      # Default branch</code></pre>
         </div>
         <div class="footer-links">
           <a href="https://caseclose.github.io/vice-life-hud/" data-i18n="footer_home">Homepage</a>
-          <a href="./demo/?lang=en" class="demo-link" data-i18n="footer_demo">Live Sandbox</a>
+          <a href="./demo/" class="demo-link" data-i18n="footer_demo">Live Sandbox</a>
           <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/caseclose" target="_blank" rel="noopener noreferrer">@caseclose</a>
           <a href="https://github.com/caseclose/vice-life-hud/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
           <a href="https://github.com/caseclose/vice-life-hud/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">中文文档</a>
+          <a href="https://github.com/caseclose/vice-life-hud/blob/main/README.ja.md" target="_blank" rel="noopener noreferrer">日本語</a>
           <a href="https://github.com/caseclose/vice-life-hud/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
         </div>
       </div>
@@ -558,6 +591,6 @@ HUD_BRANCH=main                      # Default branch</code></pre>
       <img id="lightboxImg" src="" alt="Zoomed screenshot" />
     </div>
 
-    <script src="./app.js?v=20261229-4"></script>
+    <script src="./app.js?v=20261229-5"></script>
   </body>
 </html>

@@ -59,6 +59,41 @@ const telemetry = {
   stationName: '',
 };
 
+// MARK: - Tri-lingual Localization (Default: Follow OS System Language)
+
+const VALID_LANG_PREFS = new Set(['auto', 'zh', 'en', 'ja']);
+const LANG_NATIVE_NAMES = { zh: '中文', en: 'English', ja: '日本語' };
+
+function detectSystemLang() {
+  let raw = '';
+  try {
+    raw = app.getLocale() || '';
+  } catch (_) {
+    // ignore before ready
+  }
+  if (!raw) {
+    raw = process.env.LC_ALL || process.env.LANG || 'en';
+  }
+  const lower = String(raw).toLowerCase();
+  if (lower.startsWith('zh')) return 'zh';
+  if (lower.startsWith('ja')) return 'ja';
+  return 'en';
+}
+
+function getResolvedLang() {
+  if (settings.language && settings.language !== 'auto' && VALID_LANG_PREFS.has(settings.language)) {
+    return settings.language;
+  }
+  return detectSystemLang();
+}
+
+function tr(en, zh, ja) {
+  const l = getResolvedLang();
+  if (l === 'zh') return zh;
+  if (l === 'ja') return ja;
+  return en;
+}
+
 // MARK: - Settings Persistence
 
 function settingsFilePath() {
@@ -100,6 +135,7 @@ function loadSettings() {
   const defaults = {
     baseURL: DEFAULT_URL,
     iconStyle: 'neon', // 'neon' | 'mono'
+    language: 'auto', // 'auto' | 'zh' | 'en' | 'ja'
     repoRoot: null,
   };
   try {
@@ -111,6 +147,9 @@ function loadSettings() {
       }
       if (parsed.iconStyle === 'mono' || parsed.iconStyle === 'neon') {
         defaults.iconStyle = parsed.iconStyle;
+      }
+      if (typeof parsed.language === 'string' && VALID_LANG_PREFS.has(parsed.language)) {
+        defaults.language = parsed.language;
       }
       if (typeof parsed.repoRoot === 'string' && parsed.repoRoot.trim()) {
         defaults.repoRoot = parsed.repoRoot.trim();
@@ -130,6 +169,7 @@ function loadSettings() {
 let settings = {
   baseURL: DEFAULT_URL,
   iconStyle: 'neon',
+  language: 'auto',
   repoRoot: null,
 };
 
@@ -143,6 +183,7 @@ function saveSettings(next) {
   }
   settings.baseURL = String(settings.baseURL).trim().replace(/\/+$/, '');
   settings.iconStyle = settings.iconStyle === 'mono' ? 'mono' : 'neon';
+  settings.language = VALID_LANG_PREFS.has(settings.language) ? settings.language : 'auto';
   try {
     fs.mkdirSync(path.dirname(settingsFilePath()), { recursive: true });
     fs.writeFileSync(settingsFilePath(), JSON.stringify(settings, null, 2) + '\n', 'utf-8');
@@ -165,6 +206,11 @@ function buildMenubarURL(rawUrl) {
   try {
     const u = new URL(rawUrl);
     u.searchParams.set('surface', 'menubar');
+    if (settings.language && settings.language !== 'auto') {
+      u.searchParams.set('lang', settings.language);
+    } else {
+      u.searchParams.delete('lang');
+    }
     return u.toString();
   } catch (_) {
     return null;
@@ -176,10 +222,23 @@ function buildFullHudURL(rawUrl) {
     const u = new URL(rawUrl);
     u.searchParams.delete('surface');
     u.searchParams.delete('menubar');
+    if (settings.language && settings.language !== 'auto') {
+      u.searchParams.set('lang', settings.language);
+    } else {
+      u.searchParams.delete('lang');
+    }
     return u.toString();
   } catch (_) {
     return null;
   }
+}
+
+function syncLanguageToPopover(pref) {
+  if (!popoverWindow || popoverWindow.isDestroyed()) return;
+  const safePref = VALID_LANG_PREFS.has(pref) ? pref : 'auto';
+  popoverWindow.webContents
+    .executeJavaScript(`window.__viceSetLanguage && window.__viceSetLanguage(${JSON.stringify(safePref)});`)
+    .catch(() => {});
 }
 
 function safeOpenExternal(rawUrl) {
@@ -367,7 +426,13 @@ function startLocalServerAndReload() {
   }
   const py = findPythonCommand();
   if (!py) {
-    showFallbackHTML('未找到 Python 3 运行环境 / Python 3 not found in PATH.');
+    showFallbackHTML(
+      tr(
+        'Python 3 was not found in PATH.',
+        '未找到 Python 3 运行环境，请检查 PATH。',
+        'PATH に Python 3 が見つかりませんでした。'
+      )
+    );
     return;
   }
 
@@ -380,7 +445,13 @@ function startLocalServerAndReload() {
   }
 
   startingLocalServer = true;
-  showConnectingHTML('正在后台启动本地 VICE LIFE HUD 服务... / Starting local HUD server...');
+  showConnectingHTML(
+    tr(
+      'Starting local VICE LIFE HUD server in background...',
+      '正在后台启动本地 VICE LIFE HUD 服务...',
+      'ローカルの VICE LIFE HUD サーバーを起動中...'
+    )
+  );
 
   const child = spawn(
     py.cmd,
@@ -435,10 +506,7 @@ async function renderDynamicTrayImage() {
     return nativeImage.createEmpty();
   }
 
-  const isDarkBar =
-    process.platform === 'darwin'
-      ? nativeTheme.shouldUseDarkColors
-      : nativeTheme.shouldUseDarkColors;
+  const isDarkBar = nativeTheme.shouldUseDarkColors;
 
   const opts1x = {
     size: baseSize,
@@ -480,9 +548,16 @@ function buildTooltip() {
     const teaPart = telemetry.teaHit ? '✓' : '—';
     const fmPart =
       telemetry.isPlaying && telemetry.stationName ? ` · FM: ${telemetry.stationName}` : '';
-    return `VICE LIFE HUD · LV.${telemetry.level}${xpPart} · Water ${telemetry.waterVal}ml · Stand ${telemetry.standVal}/${telemetry.standTarget} · Tea ${teaPart}${fmPart}`;
+    const waterLbl = tr('Water', '喝水', '水分');
+    const standLbl = tr('Stand', '起立', 'スタンド');
+    const teaLbl = tr('Tea', '下午茶', 'お茶');
+    return `VICE LIFE HUD · LV.${telemetry.level}${xpPart} · ${waterLbl} ${telemetry.waterVal}ml · ${standLbl} ${telemetry.standVal}/${telemetry.standTarget} · ${teaLbl} ${teaPart}${fmPart}`;
   }
-  return 'VICE LIFE HUD · Click to toggle dashboard';
+  return tr(
+    'VICE LIFE HUD · Click to toggle dashboard',
+    'VICE LIFE HUD · 左键打开看板，右键更多设置',
+    'VICE LIFE HUD · クリックでダッシュボード切替'
+  );
 }
 
 async function updateTrayAppearance() {
@@ -587,7 +662,14 @@ function createPopoverWindow() {
 
   popoverWindow.webContents.on('did-fail-load', (_event, errorCode, errorDesc, _url, isMainFrame) => {
     if (!isMainFrame || errorCode === -3) return; // ignore ERR_ABORTED
-    showFallbackHTML(`无法连接到 HUD 服务 / Connection failed (${errorDesc || errorCode})`);
+    const reason = errorDesc || errorCode;
+    showFallbackHTML(
+      tr(
+        `Unable to connect to HUD server (${reason})`,
+        `无法连接到 HUD 服务（${reason}）`,
+        `HUD サーバーに接続できません（${reason}）`
+      )
+    );
   });
 }
 
@@ -620,7 +702,13 @@ function loadConfiguredURL() {
   if (!popoverWindow || popoverWindow.isDestroyed()) return;
   const target = buildMenubarURL(settings.baseURL);
   if (!target) {
-    showFallbackHTML('数据源 URL 格式无效，请检查设置 / Invalid data source URL.');
+    showFallbackHTML(
+      tr(
+        'Invalid data source URL — please check Settings.',
+        '数据源 URL 格式无效，请检查设置。',
+        'データソース URL の形式が無効です。設定を確認してください。'
+      )
+    );
     return;
   }
   popoverWindow.loadURL(target, { extraHeaders: 'Cache-Control: no-cache\n' });
@@ -637,7 +725,7 @@ function showConnectingHTML(statusText) {
   if (!popoverWindow || popoverWindow.isDestroyed()) return;
   const html = `<!doctype html><html><head><meta charset="utf-8" /><style>
     :root { color-scheme: dark light; }
-    body { margin:0; padding:28px 20px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+    body { margin:0; padding:28px 20px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans",sans-serif;
       background:#0d081d; color:#f7f4ff; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:280px; text-align:center; }
     @media (prefers-color-scheme: light) { body { background:#fff6ee; color:#1b112e; } .card { background:#fff; border-color:rgba(224,52,118,0.24); } .sub { color:#544670; } }
     .bar { position:fixed; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,#00f0ff,#ff2e93,#ffb84d); }
@@ -652,12 +740,18 @@ function showConnectingHTML(statusText) {
 
 function showFallbackHTML(message) {
   if (!popoverWindow || popoverWindow.isDestroyed()) return;
+  const startLbl = tr('Start Local Server', '一键启动本地服务', 'ローカル起動');
+  const retryLbl = tr('Retry', '重试连接', '再試行');
+  const settingsLbl = tr('Settings', '切换数据源', '設定を開く');
+  const quitLbl = tr('Quit', '退出', '終了');
+  const offlineTitle = tr('VICE LIFE HUD Disconnected', 'VICE LIFE HUD 未连接', 'VICE LIFE HUD 未接続');
+
   const localBtn = isLocalBaseURL(settings.baseURL)
-    ? `<button class="btn primary" onclick="send('startLocal')">一键启动本地服务 / Start Local</button>`
+    ? `<button class="btn primary" onclick="send('startLocal')">${escapeHtml(startLbl)}</button>`
     : '';
   const html = `<!doctype html><html><head><meta charset="utf-8" /><style>
     :root { color-scheme: dark light; }
-    body { margin:0; padding:24px 18px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+    body { margin:0; padding:24px 18px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans",sans-serif;
       background:#0d081d; color:#f7f4ff; display:flex; flex-direction:column; align-items:center; }
     @media (prefers-color-scheme: light) { body { background:#fff6ee; color:#1b112e; } .card { background:#fff; border-color:rgba(224,52,118,0.24); } .sub,.url { color:#544670; } .btn { background:rgba(27,17,46,0.06); color:#1b112e; } }
     .bar { position:fixed; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,#00f0ff,#ff2e93,#ffb84d); }
@@ -669,14 +763,14 @@ function showFallbackHTML(message) {
     .btn { border:1px solid rgba(0,240,255,0.3); background:rgba(255,255,255,0.07); color:#f7f4ff; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; }
     .btn.primary { background:linear-gradient(135deg,#00f0ff,#ff2e93); color:#090612; border:none; }
   </style></head><body><div class="bar"></div><div class="card">
-    <div class="title">VICE LIFE HUD 未连接</div>
+    <div class="title">${escapeHtml(offlineTitle)}</div>
     <div class="sub">${escapeHtml(message)}</div>
     <div class="url">${escapeHtml(settings.baseURL)}</div>
     <div class="actions">
       ${localBtn}
-      <button class="btn" onclick="send('reload')">重试 / Retry</button>
-      <button class="btn" onclick="send('openSettings')">切换数据源 / Settings</button>
-      <button class="btn" onclick="send('quit')">退出 / Quit</button>
+      <button class="btn" onclick="send('reload')">${escapeHtml(retryLbl)}</button>
+      <button class="btn" onclick="send('openSettings')">${escapeHtml(settingsLbl)}</button>
+      <button class="btn" onclick="send('quit')">${escapeHtml(quitLbl)}</button>
     </div>
   </div><script>
     function send(type) { try { window.viceHudBridge && window.viceHudBridge.postMessage({ type }); } catch (e) {} }
@@ -698,12 +792,12 @@ function openSettingsWindow() {
   const iconPath = path.join(__dirname, 'assets', 'icon.png');
   settingsWindow = new BrowserWindow({
     width: 440,
-    height: 390,
+    height: 458,
     resizable: false,
     minimizable: false,
     maximizable: false,
     autoHideMenuBar: true,
-    title: 'VICE LIFE HUD · Settings',
+    title: tr('VICE LIFE HUD · Settings', 'VICE LIFE HUD · 设置', 'VICE LIFE HUD · 設定'),
     backgroundColor: '#0d081d',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
@@ -720,31 +814,49 @@ function openSettingsWindow() {
 
 // MARK: - System Tray & Context Menu
 
+function applyLanguagePreference(pref) {
+  const safePref = VALID_LANG_PREFS.has(pref) ? pref : 'auto';
+  saveSettings({ language: safePref });
+  syncLanguageToPopover(safePref);
+  updateTrayAppearance();
+}
+
 function refreshTrayContextMenu() {
   if (!tray || tray.isDestroyed()) return;
   const lvLabel = telemetry.level !== null ? ` (LV.${telemetry.level})` : '';
+  const sysLang = detectSystemLang();
+  const sysName = LANG_NATIVE_NAMES[sysLang] || 'English';
+
   const menu = Menu.buildFromTemplate([
     {
-      label: `打开 / 收起 VICE LIFE HUD${lvLabel}`,
+      label: tr(
+        `Toggle VICE LIFE HUD${lvLabel}`,
+        `打开 / 收起 VICE LIFE HUD${lvLabel}`,
+        `VICE LIFE HUD を開閉${lvLabel}`
+      ),
       click: () => togglePopover(),
     },
     {
-      label: '打开完整看板 (浏览器) ↗',
+      label: tr(
+        'Open Full Dashboard (Browser) ↗',
+        '打开完整看板 (浏览器) ↗',
+        'フルダッシュボードを開く ↗'
+      ),
       click: () => {
         const full = buildFullHudURL(settings.baseURL);
         if (full) safeOpenExternal(full);
       },
     },
     {
-      label: '立即刷新数据 / Refresh',
+      label: tr('Refresh Now', '立即刷新数据', '今すぐ更新'),
       click: () => loadConfiguredURL(),
     },
     { type: 'separator' },
     {
-      label: '托盘图标配色 / Icon Style',
+      label: tr('Tray Icon Style', '托盘图标配色', 'トレイアイコン配色'),
       submenu: [
         {
-          label: 'Vice 霓虹彩标 (推荐)',
+          label: tr('Vice Neon (Adaptive)', 'Vice 霓虹彩标 (推荐)', 'Vice ネオン（推奨）'),
           type: 'radio',
           checked: settings.iconStyle === 'neon',
           click: () => {
@@ -753,7 +865,7 @@ function refreshTrayContextMenu() {
           },
         },
         {
-          label: '极简黑白模板',
+          label: tr('Monochrome Template', '极简黑白模板', 'モノクローム'),
           type: 'radio',
           checked: settings.iconStyle === 'mono',
           click: () => {
@@ -764,18 +876,47 @@ function refreshTrayContextMenu() {
       ],
     },
     {
-      label: '数据源与启动设置… / Settings',
+      label: tr('Language', '界面语言', '表示言語'),
+      submenu: [
+        {
+          label: tr(`System (${sysName})`, `跟随系统 (${sysName})`, `システム設定 (${sysName})`),
+          type: 'radio',
+          checked: settings.language === 'auto',
+          click: () => applyLanguagePreference('auto'),
+        },
+        {
+          label: '中文',
+          type: 'radio',
+          checked: settings.language === 'zh',
+          click: () => applyLanguagePreference('zh'),
+        },
+        {
+          label: 'English',
+          type: 'radio',
+          checked: settings.language === 'en',
+          click: () => applyLanguagePreference('en'),
+        },
+        {
+          label: '日本語',
+          type: 'radio',
+          checked: settings.language === 'ja',
+          click: () => applyLanguagePreference('ja'),
+        },
+      ],
+    },
+    {
+      label: tr('Data Source & Startup Settings…', '数据源与启动设置…', 'データソース・起動設定…'),
       click: () => openSettingsWindow(),
     },
     {
-      label: '开机自动启动 / Launch at Login',
+      label: tr('Launch at Login', '开机自动启动', 'ログイン時に自動起動'),
       type: 'checkbox',
       checked: getLaunchAtLogin(),
       click: (item) => setLaunchAtLogin(item.checked),
     },
     { type: 'separator' },
     {
-      label: '退出 VICE LIFE HUD / Quit',
+      label: tr('Quit VICE LIFE HUD', '退出 VICE LIFE HUD', 'VICE LIFE HUD を終了'),
       click: () => {
         isQuitting = true;
         app.quit();
@@ -783,8 +924,6 @@ function refreshTrayContextMenu() {
     },
   ]);
 
-  // On Linux AppIndicator, left-click opens the context menu natively;
-  // on Windows & macOS, left-click toggles the floating popover and right-click opens contextMenu.
   if (process.platform === 'linux') {
     tray.setContextMenu(menu);
   } else {
@@ -800,7 +939,7 @@ function createTray() {
     : nativeImage.createEmpty();
 
   tray = new Tray(initialImg);
-  tray.setToolTip('VICE LIFE HUD');
+  tray.setToolTip(buildTooltip());
   refreshTrayContextMenu();
 
   tray.on('click', () => {
@@ -859,6 +998,14 @@ function setupIpc() {
         updateTrayAppearance();
         break;
       }
+      case 'setLanguage': {
+        const nextLang = typeof body.lang === 'string' ? body.lang : 'auto';
+        if (VALID_LANG_PREFS.has(nextLang)) {
+          saveSettings({ language: nextLang });
+          updateTrayAppearance();
+        }
+        break;
+      }
       case 'resize': {
         const h = Number(body.height);
         if (Number.isFinite(h)) {
@@ -905,16 +1052,21 @@ function setupIpc() {
   ipcMain.handle('vice-settings-get', () => ({
     baseURL: settings.baseURL,
     iconStyle: settings.iconStyle,
+    language: settings.language,
+    systemLang: detectSystemLang(),
+    resolvedLang: getResolvedLang(),
     launchAtLogin: getLaunchAtLogin(),
     platform: process.platform,
     demoURL: DEMO_URL,
   }));
 
   ipcMain.handle('vice-settings-save', (_event, next) => {
+    const prevUrl = settings.baseURL;
     if (next && typeof next === 'object') {
       saveSettings({
         baseURL: next.baseURL,
         iconStyle: next.iconStyle,
+        language: next.language,
       });
       if (typeof next.launchAtLogin === 'boolean') {
         setLaunchAtLogin(next.launchAtLogin);
@@ -924,7 +1076,11 @@ function setupIpc() {
       settingsWindow.close();
     }
     updateTrayAppearance();
-    bootstrapAndLoad();
+    if (settings.baseURL !== prevUrl) {
+      bootstrapAndLoad();
+    } else {
+      syncLanguageToPopover(settings.language);
+    }
     return { ok: true };
   });
 

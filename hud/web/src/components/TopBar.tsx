@@ -6,7 +6,6 @@ import {
   Check,
   Eye,
   EyeOff,
-  Languages,
   LogOut,
   Monitor,
   Moon,
@@ -24,6 +23,7 @@ import {
 import { IS_DEMO_MODE } from '../api';
 import { useLang } from '../i18n';
 import { HudMode, HudStyle, ResolvedHudMode, TabId } from '../types';
+import { LangMenu } from './LangMenu';
 import { ViceLogo } from './ViceLogo';
 
 interface Props {
@@ -48,13 +48,13 @@ interface Props {
   onOpenVivoImport: () => void;
 }
 
-export const TABS: Array<{ id: TabId; label: string; enShort: string; zh: string; Icon: any }> = [
-  { id: 'status', label: 'STATUS', enShort: 'Status', zh: '主面板', Icon: Activity },
-  { id: 'stats', label: 'STATS', enShort: 'Stats', zh: '数值', Icon: BarChart3 },
-  { id: 'missions', label: 'MISSIONS', enShort: 'Quests', zh: '任务', Icon: Target },
-  { id: 'finance', label: 'FINANCE', enShort: 'Finance', zh: '财务', Icon: Wallet },
-  { id: 'trophies', label: 'TROPHIES', enShort: 'Awards', zh: '奖杯', Icon: Trophy },
-  { id: 'codex', label: 'CODEX', enShort: 'Codex', zh: '档案', Icon: BookOpen },
+export const TABS: Array<{ id: TabId; label: string; enShort: string; zh: string; ja: string; Icon: any }> = [
+  { id: 'status', label: 'STATUS', enShort: 'Status', zh: '主面板', ja: 'ホーム', Icon: Activity },
+  { id: 'stats', label: 'STATS', enShort: 'Stats', zh: '数值', ja: '統計', Icon: BarChart3 },
+  { id: 'missions', label: 'MISSIONS', enShort: 'Quests', zh: '任务', ja: '任務', Icon: Target },
+  { id: 'finance', label: 'FINANCE', enShort: 'Finance', zh: '财务', ja: '資産', Icon: Wallet },
+  { id: 'trophies', label: 'TROPHIES', enShort: 'Awards', zh: '奖杯', ja: '実績', Icon: Trophy },
+  { id: 'codex', label: 'CODEX', enShort: 'Codex', zh: '档案', ja: '書庫', Icon: BookOpen },
 ];
 
 export const TopBar: React.FC<Props> = ({
@@ -78,7 +78,7 @@ export const TopBar: React.FC<Props> = ({
   onOpenQuickLog,
   onOpenVivoImport,
 }) => {
-  const { lang, toggleLang, t } = useLang();
+  const { lang, t } = useLang();
   const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const modeMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -100,51 +100,56 @@ export const TopBar: React.FC<Props> = ({
     };
   }, [modeMenuOpen]);
 
-  const resolvedLabel = resolvedMode === 'dark' ? t('Dark', '深色') : t('Light', '浅色');
+  const resolvedLabel = resolvedMode === 'dark' ? t('Dark', '深色', 'ダーク') : t('Light', '浅色', 'ライト');
   const modeTitle =
     mode === 'system'
-      ? t(`Color mode: System (${resolvedLabel})`, `外观模式：跟随系统（当前：${resolvedLabel}）`)
+      ? t(
+          `Color mode: System (${resolvedLabel})`,
+          `外观模式：跟随系统（当前：${resolvedLabel}）`,
+          `外観モード：システム設定（現在：${resolvedLabel}）`
+        )
       : mode === 'dark'
-      ? t('Color mode: Dark', '外观模式：深色模式')
-      : t('Color mode: Light', '外观模式：浅色模式');
+      ? t('Color mode: Dark', '外观模式：深色模式', '外観モード：ダーク')
+      : t('Color mode: Light', '外观模式：浅色模式', '外観モード：ライト');
+
   const modeOptions: Array<{ id: HudMode; label: string; sub?: string; Icon: any }> = [
-    { id: 'system', label: t('System', '跟随系统'), sub: resolvedLabel, Icon: Monitor },
-    { id: 'light', label: t('Light', '浅色模式'), Icon: Sun },
-    { id: 'dark', label: t('Dark', '深色模式'), Icon: Moon },
+    { id: 'system', label: t('System', '跟随系统', 'システム'), sub: resolvedLabel, Icon: Monitor },
+    { id: 'light', label: t('Light', '浅色模式', 'ライト'), Icon: Sun },
+    { id: 'dark', label: t('Dark', '深色模式', 'ダーク'), Icon: Moon },
   ];
   const isCloud = runMode === 'cloud';
   const online = IS_DEMO_MODE ? true : isCloud ? true : sseConnected;
 
   const statusText = IS_DEMO_MODE
-    ? t('DEMO · Dual-Repo', 'DEMO · 双仓沙盒')
+    ? t('DEMO · Dual-Repo', 'DEMO · 双仓沙盒', 'DEMO · 2リポ体験')
     : isCloud
     ? syncing
-      ? t('Syncing...', '同步中...')
+      ? t('Syncing...', '同步中...', '同期中...')
       : pfConnected
-      ? t('CLOUD · Dual-Repo', 'CLOUD · 双仓同步')
-      : t('CLOUD · Single', 'CLOUD · 单仓')
+      ? t('CLOUD · Dual-Repo', 'CLOUD · 双仓同步', 'CLOUD · 2リポ同期')
+      : t('CLOUD · Single', 'CLOUD · 单仓', 'CLOUD · 単一')
     : sseConnected
     ? pfConnected
-      ? t('LIVE · Dual-Repo', 'LIVE · 双仓联动')
-      : t('LIVE · Local', 'LIVE · 单仓')
-    : t('Reconnecting', '重连中');
+      ? t('LIVE · Dual-Repo', 'LIVE · 双仓联动', 'LIVE · 2リポ連動')
+      : t('LIVE · Local', 'LIVE · 单仓', 'LIVE · ローカル')
+    : t('Reconnecting', '重连中', '再接続中');
 
   const shortStatusText = IS_DEMO_MODE
     ? 'DEMO'
     : isCloud
     ? syncing
-      ? t('Sync', '同步')
+      ? t('Sync', '同步', '同期')
       : 'CLOUD'
     : sseConnected
     ? 'LIVE'
-    : t('Off', '离线');
+    : t('Off', '离线', 'オフ');
 
   const cycleStyle = () => {
     const order: HudStyle[] = ['vice', 'tactical', 'archive'];
     onStyle(order[(order.indexOf(style) + 1) % order.length]);
   };
   const styleLabel =
-    style === 'vice' ? 'Vice' : style === 'tactical' ? 'HUD' : t('Study', '书房');
+    style === 'vice' ? 'Vice' : style === 'tactical' ? 'HUD' : t('Study', '书房', '書斎');
 
   return (
     <header className="topbar">
@@ -155,10 +160,22 @@ export const TopBar: React.FC<Props> = ({
           className={`live-pill ${online ? '' : 'offline'}`}
           title={
             IS_DEMO_MODE
-              ? t('Interactive browser sandbox with synthetic demo data', '浏览器内存交互沙盒（虚构示例数据）')
+              ? t(
+                  'Interactive browser sandbox with synthetic demo data',
+                  '浏览器内存交互沙盒（虚构示例数据）',
+                  'ブラウザ内デモサンドボックス（架空データ）'
+                )
               : isCloud
-              ? t('Cloud connected to private GitHub repos', '云端直连 GitHub 私有双仓')
-              : t('Local SSE dual-repo file watcher', 'SSE 双仓实时监听')
+              ? t(
+                  'Cloud connected to private GitHub repos',
+                  '云端直连 GitHub 私有双仓',
+                  'プライベート GitHub リポジトリとクラウド同期中'
+                )
+              : t(
+                  'Local SSE dual-repo file watcher',
+                  'SSE 双仓实时监听',
+                  'ローカル SSE リアルタイム監視中'
+                )
           }
         >
           <span className="live-dot" />
@@ -167,13 +184,13 @@ export const TopBar: React.FC<Props> = ({
         </span>
       </div>
 
-      <nav className="nav-tabs" aria-label={t('Primary navigation', '主导航')}>
-        {TABS.map(({ id, label, enShort, zh, Icon }) => (
+      <nav className="nav-tabs" aria-label={t('Primary navigation', '主导航', 'メインナビゲーション')}>
+        {TABS.map(({ id, label, enShort, zh, ja, Icon }) => (
           <button
             key={id}
             className={`nav-tab ${tab === id ? 'active' : ''}`}
             onClick={() => onTab(id)}
-            title={lang === 'en' ? enShort : zh}
+            title={lang === 'zh' ? zh : lang === 'ja' ? ja : enShort}
           >
             <Icon size={14} />
             <span>{label}</span>
@@ -183,20 +200,24 @@ export const TopBar: React.FC<Props> = ({
 
       <div className="topbar-controls">
         <button className="btn btn-primary btn-sm" onClick={onOpenQuickLog}>
-          <Plus size={14} /> <span className="hide-xs-label">{t('Log', '记一笔')}</span>
+          <Plus size={14} /> <span className="hide-xs-label">{t('Log', '记一笔', '記録')}</span>
         </button>
         <button
           className="btn btn-sm hide-mobile"
           onClick={onOpenVivoImport}
-          title={t('Import Wearable / Health CSV & ZIP', '穿戴设备 / Keep / 导出包导入')}
+          title={t(
+            'Import Wearable / Health CSV & ZIP',
+            '穿戴设备 / Keep / 导出包导入',
+            'ウェアラブル / ヘルスデータ取込'
+          )}
         >
-          <Watch size={14} /> {t('Sync', 'vivo')}
+          <Watch size={14} /> {t('Sync', 'vivo', '同期')}
         </button>
 
         <div
           className="segmented-switch hide-mobile"
           role="group"
-          aria-label={t('Theme palette switch', '视觉风格切换')}
+          aria-label={t('Theme palette switch', '视觉风格切换', 'テーマ切替')}
         >
           <button className={style === 'vice' ? 'active' : ''} onClick={() => onStyle('vice')}>
             Vice
@@ -205,25 +226,20 @@ export const TopBar: React.FC<Props> = ({
             HUD
           </button>
           <button className={style === 'archive' ? 'active' : ''} onClick={() => onStyle('archive')}>
-            {t('Study', '书房')}
+            {t('Study', '书房', '書斎')}
           </button>
         </div>
 
-        <button
-          className="btn btn-sm"
-          onClick={toggleLang}
-          title={t('Switch UI language to 中文', '切换界面语言为 English')}
-          aria-label={t('Switch language', '切换语言')}
-          style={{ paddingInline: 8, fontFamily: 'var(--font-mono)', fontWeight: 700 }}
-        >
-          <Languages size={13} />
-          <span>{lang === 'en' ? '中' : 'EN'}</span>
-        </button>
+        <LangMenu />
 
         <button
           className="btn btn-icon show-mobile-only"
           onClick={cycleStyle}
-          title={t(`Switch visual theme (current: ${styleLabel})`, `切换视觉风格（当前：${styleLabel}）`)}
+          title={t(
+            `Switch visual theme (current: ${styleLabel})`,
+            `切换视觉风格（当前：${styleLabel}）`,
+            `テーマ切替（現在：${styleLabel}）`
+          )}
         >
           <Palette size={15} />
         </button>
@@ -233,7 +249,11 @@ export const TopBar: React.FC<Props> = ({
             className="btn btn-icon"
             onClick={onRefresh}
             disabled={syncing}
-            title={t('Refresh from GitHub now', '从 GitHub 立即刷新最新双仓数据')}
+            title={t(
+              'Refresh from GitHub now',
+              '从 GitHub 立即刷新最新双仓数据',
+              'GitHub から最新データを今すぐ更新'
+            )}
           >
             <RefreshCw size={15} className={syncing ? 'spin-icon' : ''} />
           </button>
@@ -260,7 +280,11 @@ export const TopBar: React.FC<Props> = ({
           </button>
 
           {modeMenuOpen && (
-            <div className="mode-menu-popover" role="menu" aria-label={t('Select color mode', '选择外观模式')}>
+            <div
+              className="mode-menu-popover"
+              role="menu"
+              aria-label={t('Select color mode', '选择外观模式', '外観モードを選択')}
+            >
               {modeOptions.map(({ id, label, sub, Icon }) => {
                 const active = mode === id;
                 return (
@@ -293,8 +317,16 @@ export const TopBar: React.FC<Props> = ({
           onClick={onPrivacy}
           title={
             privacy
-              ? t('Privacy blur active (click to reveal)', '隐私模糊已开启（点击恢复金额）')
-              : t('Toggle Privacy / Boss Mode blur', '一键隐藏具体金额（隐私/Boss模式）')
+              ? t(
+                  'Privacy blur active (click to reveal)',
+                  '隐私模糊已开启（点击恢复金额）',
+                  '金額プライバシーぼかし有効（クリックで表示）'
+                )
+              : t(
+                  'Toggle Privacy / Boss Mode blur',
+                  '一键隐藏具体金额（隐私/Boss模式）',
+                  '金額プライバシーぼかしを切替'
+                )
           }
         >
           {privacy ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -303,7 +335,11 @@ export const TopBar: React.FC<Props> = ({
         <button
           className={`btn btn-icon hide-mobile ${soundOn ? 'active-toggle' : ''}`}
           onClick={onSound}
-          title={soundOn ? t('Mute HUD SFX', '关闭升级音效') : t('Enable HUD SFX', '开启升级音效')}
+          title={
+            soundOn
+              ? t('Mute HUD SFX', '关闭升级音效', '効果音をオフ')
+              : t('Enable HUD SFX', '开启升级音效', '効果音をオン')
+          }
         >
           {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
         </button>
@@ -312,7 +348,11 @@ export const TopBar: React.FC<Props> = ({
           <button
             className="btn btn-icon"
             onClick={onLogout}
-            title={t('Lock & sign out cloud session', '锁定并退出当前云端会话')}
+            title={t(
+              'Lock & sign out cloud session',
+              '锁定并退出当前云端会话',
+              'ロックしてクラウドセッションからサインアウト'
+            )}
           >
             <LogOut size={15} />
           </button>
@@ -325,15 +365,15 @@ export const TopBar: React.FC<Props> = ({
 export const MobileBottomNav: React.FC<{ tab: TabId; onTab: (t: TabId) => void }> = ({ tab, onTab }) => {
   const { lang, t } = useLang();
   return (
-    <nav className="mobile-bottom-nav" aria-label={t('Mobile navigation', '移动端主导航')}>
-      {TABS.map(({ id, enShort, zh, Icon }) => (
+    <nav className="mobile-bottom-nav" aria-label={t('Mobile navigation', '移动端主导航', 'モバイルナビゲーション')}>
+      {TABS.map(({ id, enShort, zh, ja, Icon }) => (
         <button
           key={id}
           className={`mobile-nav-item ${tab === id ? 'active' : ''}`}
           onClick={() => onTab(id)}
         >
           <Icon size={18} />
-          <span>{lang === 'en' ? enShort : zh}</span>
+          <span>{lang === 'zh' ? zh : lang === 'ja' ? ja : enShort}</span>
         </button>
       ))}
     </nav>

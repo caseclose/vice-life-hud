@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronRight, TrendingUp } from 'lucide-react';
-import { ATTR_EN_LABELS, useLang } from '../i18n';
+import { localizeAttrLabel, useLang } from '../i18n';
 import { AttributeStat } from '../types';
 
 const DIM_COLOR_VAR: Record<string, string> = {
@@ -19,7 +19,7 @@ export const StatBar: React.FC<{
   const { lang, t } = useLang();
   const color = DIM_COLOR_VAR[attr.id] || 'var(--primary)';
   const pct = attr.progress_pct;
-  const subLabel = lang === 'en' ? ATTR_EN_LABELS[attr.id] || attr.zh : attr.zh;
+  const subLabel = localizeAttrLabel(attr.id, attr.zh, lang);
 
   return (
     <div className="stat-row" onClick={() => onSelect(attr)} role="button" tabIndex={0}>
@@ -30,7 +30,10 @@ export const StatBar: React.FC<{
           </span>
           <span className="stat-zh">{subLabel}</span>
           {attr.recent_30d_xp > 0 && (
-            <span className="pill pill-good" title={t('XP gained in last 30 days', '近 30 天新增经验')}>
+            <span
+              className="pill pill-good"
+              title={t('XP gained in last 30 days', '近 30 天新增经验', '直近30日間の獲得 XP')}
+            >
               <TrendingUp size={10} /> +{attr.recent_30d_xp}
             </span>
           )}

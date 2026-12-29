@@ -105,12 +105,28 @@ export const StatusTab: React.FC<Props> = ({
         onUpdated(res.state);
       } else if (res && res.state) {
         onUpdated(res.state);
-        onVitalErrChange(res.message || t('Entry already exists (skipped duplicate)', '该记录已存在，未重复写入'));
+        onVitalErrChange(
+          res.message ||
+            t(
+              'Entry already exists (skipped duplicate)',
+              '该记录已存在，未重复写入',
+              '記録は既に存在します（重複スキップ）'
+            )
+        );
       } else {
-        onVitalErrChange(t('Unexpected response, please retry', '快捷记录返回状态异常，请稍后重试'));
+        onVitalErrChange(
+          t(
+            'Unexpected response, please retry',
+            '快捷记录返回状态异常，请稍后重试',
+            '応答エラーが発生しました。再試行してください'
+          )
+        );
       }
     } catch (e: any) {
-      onVitalErrChange(e?.message || t('Quick log failed, please retry', '快捷记录失败，请稍后重试'));
+      onVitalErrChange(
+        e?.message ||
+          t('Quick log failed, please retry', '快捷记录失败，请稍后重试', '記録に失敗しました。再試行してください')
+      );
     } finally {
       onBusyVitalChange(null);
     }
@@ -213,7 +229,12 @@ export const StatusTab: React.FC<Props> = ({
             {cores.wanted.stars > 0 && (
               <div style={{ marginTop: 8 }}>
                 <button className="btn btn-sm btn-accent" onClick={() => onQuickPreset('freeroam_exp')}>
-                  <Sparkles size={12} /> {t('Log Pure Rest / Clear Star (-1★)', '记录一次放松 / 消星 (-1★)')}
+                  <Sparkles size={12} />{' '}
+                  {t(
+                    'Log Pure Rest / Clear Star (-1★)',
+                    '记录一次放松 / 消星 (-1★)',
+                    'リフレッシュを記録 / 星を消す (-1★)'
+                  )}
                 </button>
               </div>
             )}
@@ -233,7 +254,9 @@ export const StatusTab: React.FC<Props> = ({
         {/* Core Rings Card */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">{t('CORE HUD · 7/14-DAY PULSE', 'CORE HUD · 近 7/14 天状态')}</h3>
+            <h3 className="card-title">
+              {t('CORE HUD · 7/14-DAY PULSE', 'CORE HUD · 近 7/14 天状态', 'CORE HUD · 直近7/14日状態')}
+            </h3>
             <span className="card-sub">{state.today}</span>
           </div>
           <div className="core-rings-row">
@@ -242,8 +265,12 @@ export const StatusTab: React.FC<Props> = ({
               label="STAMINA"
               sub={
                 cores.stamina.avg_sleep_7d
-                  ? t(`Sleep ${cores.stamina.avg_sleep_7d}h`, `睡 ${cores.stamina.avg_sleep_7d}h`)
-                  : t('No sleep log', '待补睡眠')
+                  ? t(
+                      `Sleep ${cores.stamina.avg_sleep_7d}h`,
+                      `睡 ${cores.stamina.avg_sleep_7d}h`,
+                      `睡眠 ${cores.stamina.avg_sleep_7d}h`
+                    )
+                  : t('No sleep log', '待补睡眠', '睡眠未記録')
               }
               color="var(--good)"
             />
@@ -252,7 +279,8 @@ export const StatusTab: React.FC<Props> = ({
               label="WORKOUT"
               sub={t(
                 `7d ${cores.stamina.workouts_7d}x / ${cores.stamina.workout_mins_7d}m`,
-                `7天 ${cores.stamina.workouts_7d}次/${cores.stamina.workout_mins_7d}m`
+                `7天 ${cores.stamina.workouts_7d}次/${cores.stamina.workout_mins_7d}m`,
+                `7日 ${cores.stamina.workouts_7d}回/${cores.stamina.workout_mins_7d}分`
               )}
               color="var(--primary)"
             />
@@ -261,7 +289,8 @@ export const StatusTab: React.FC<Props> = ({
               label="FREE ROAM"
               sub={t(
                 `14d ${cores.freeroam.count_14d} leisure`,
-                `14天 ${cores.freeroam.count_14d}次体验`
+                `14天 ${cores.freeroam.count_14d}次体验`,
+                `14日 ${cores.freeroam.count_14d}回体験`
               )}
               color="var(--accent)"
             />
@@ -289,10 +318,18 @@ export const StatusTab: React.FC<Props> = ({
                     color: 'var(--ink-dim)',
                   }}
                 >
-                  {t('DAILY VITALS · WATER / STAND / STEPS / TEA', 'DAILY VITALS · 今日喝水 / 起立 / 步数 / 下午茶')}
+                  {t(
+                    'DAILY VITALS · WATER / STAND / STEPS / TEA',
+                    'DAILY VITALS · 今日喝水 / 起立 / 步数 / 下午茶',
+                    'DAILY VITALS · 水分 / スタンド / 歩数 / お茶'
+                  )}
                 </span>
                 <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
-                  {t('Tap to edit · No penalty for gaps', '点一项更新 · 缺记录不扣分')}
+                  {t(
+                    'Tap to edit · No penalty for gaps',
+                    '点一项更新 · 缺记录不扣分',
+                    'タップで更新 · 未記録でも減点なし'
+                  )}
                 </span>
               </div>
               <div className="stack" style={{ gap: 6 }}>
@@ -300,33 +337,45 @@ export const StatusTab: React.FC<Props> = ({
                   [
                     {
                       key: 'water' as const,
-                      label: t('Water', '喝水'),
+                      label: t('Water', '喝水', '水分'),
                       icon: <Droplets size={13} />,
                       stat: cores.daily_habits.water,
                       fmt: (v: number) => `${v} ml`,
                       tgt: `${cores.daily_habits.water.target} ml`,
-                      bumpLabel: t('+1 Cup', '+1杯'),
-                      bumpTitle: t('Drink 1 cup (+250 ml)', '喝一杯 (+250 ml)'),
+                      bumpLabel: t('+1 Cup', '+1杯', '+1杯'),
+                      bumpTitle: t('Drink 1 cup (+250 ml)', '喝一杯 (+250 ml)', '水を一杯飲む (+250 ml)'),
                     },
                     {
                       key: 'stand' as const,
-                      label: t('Stand', '起立'),
+                      label: t('Stand', '起立', 'スタンド'),
                       icon: <Activity size={13} />,
                       stat: cores.daily_habits.stand,
-                      fmt: (v: number) => (lang === 'en' ? `${v}x` : `${v} 次`),
-                      tgt: lang === 'en' ? `${cores.daily_habits.stand.target}x` : `${cores.daily_habits.stand.target} 次`,
-                      bumpLabel: t('+1x', '+1次'),
-                      bumpTitle: t('Log 1 stand break (+1)', '起立一次 (+1 次)'),
+                      fmt: (v: number) => (lang === 'en' ? `${v}x` : lang === 'ja' ? `${v} 回` : `${v} 次`),
+                      tgt:
+                        lang === 'en'
+                          ? `${cores.daily_habits.stand.target}x`
+                          : lang === 'ja'
+                          ? `${cores.daily_habits.stand.target} 回`
+                          : `${cores.daily_habits.stand.target} 次`,
+                      bumpLabel: t('+1x', '+1次', '+1回'),
+                      bumpTitle: t('Log 1 stand break (+1)', '起立一次 (+1 次)', 'スタンド休憩を記録 (+1回)'),
                     },
                     {
                       key: 'steps' as const,
-                      label: t('Steps', '步数'),
+                      label: t('Steps', '步数', '歩数'),
                       icon: <Footprints size={13} />,
                       stat: cores.daily_habits.steps,
-                      fmt: (v: number) => (lang === 'en' ? `${v.toLocaleString()}` : `${v.toLocaleString()} 步`),
+                      fmt: (v: number) =>
+                        lang === 'en'
+                          ? `${v.toLocaleString()}`
+                          : lang === 'ja'
+                          ? `${v.toLocaleString()} 歩`
+                          : `${v.toLocaleString()} 步`,
                       tgt:
                         lang === 'en'
                           ? `${cores.daily_habits.steps.target.toLocaleString()}`
+                          : lang === 'ja'
+                          ? `${cores.daily_habits.steps.target.toLocaleString()} 歩`
                           : `${cores.daily_habits.steps.target.toLocaleString()} 步`,
                       bumpLabel: null,
                       bumpTitle: null,
@@ -343,32 +392,45 @@ export const StatusTab: React.FC<Props> = ({
                       };
                       return {
                         key: 'tea' as const,
-                        label: t('Tea Break', '下午茶'),
+                        label: t('Tea Break', '下午茶', 'お茶休憩'),
                         icon: <Coffee size={13} />,
                         stat: teaStat,
                         fmt: (v: number) =>
                           v === 1 && teaStat.target === 1
-                            ? t('Checked in', '已打卡')
+                            ? t('Checked in', '已打卡', '記録済')
                             : v === 0
-                            ? t('Not yet', '未打卡')
+                            ? t('Not yet', '未打卡', '未記録')
                             : lang === 'en'
                             ? `${v}x`
+                            : lang === 'ja'
+                            ? `${v} 回`
                             : `${v} 次`,
-                        tgt: lang === 'en' ? `${teaStat.target}x` : `${teaStat.target} 次`,
-                        bumpLabel: teaStat.hit ? t('✓ Done', '✓ 已打卡') : t('Check in', '打卡'),
+                        tgt:
+                          lang === 'en'
+                            ? `${teaStat.target}x`
+                            : lang === 'ja'
+                            ? `${teaStat.target} 回`
+                            : `${teaStat.target} 次`,
+                        bumpLabel: teaStat.hit
+                          ? t('✓ Done', '✓ 已打卡', '✓ 記録済')
+                          : t('Check in', '打卡', '記録'),
                         bumpTitle: teaStat.hit
-                          ? t('Afternoon tea checked in (click to add note or edit)', '今日已完成下午茶打卡（点击补充备注或调整）')
-                          : t('One-tap afternoon tea check-in (+5 XP)', '一键下午茶打卡 (+5 XP)'),
+                          ? t(
+                              'Afternoon tea checked in (click to add note or edit)',
+                              '今日已完成下午茶打卡（点击补充备注或调整）',
+                              '本日のティーブレイク記録済（クリックでメモ追加・編集）'
+                            )
+                          : t(
+                              'One-tap afternoon tea check-in (+5 XP)',
+                              '一键下午茶打卡 (+5 XP)',
+                              'ワンタップでティーブレイク記録 (+5 XP)'
+                            ),
                       };
                     })(),
                   ]
                 ).map((item) => (
                   <div key={item.key} className={`vital-row${item.stat.hit ? ' is-hit' : ''}`}>
-                    <button
-                      type="button"
-                      className="vital-main"
-                      onClick={() => onQuickPreset(item.key)}
-                    >
+                    <button type="button" className="vital-main" onClick={() => onQuickPreset(item.key)}>
                       <div className="vital-main-top">
                         <span className={`vital-label${item.stat.hit ? ' is-hit' : ''}`}>
                           {item.icon} {item.label}
@@ -377,7 +439,8 @@ export const StatusTab: React.FC<Props> = ({
                           {item.stat.value != null ? item.fmt(item.stat.value) : '—'}
                           <span className="vital-meta">
                             {' '}
-                            / {item.tgt} · {t(`7d ${item.stat.hits_7d} hit`, `7天${item.stat.hits_7d}次`)}
+                            / {item.tgt} ·{' '}
+                            {t(`7d ${item.stat.hits_7d} hit`, `7天${item.stat.hits_7d}次`, `7日${item.stat.hits_7d}回`)}
                           </span>
                         </span>
                       </div>
@@ -424,35 +487,37 @@ export const StatusTab: React.FC<Props> = ({
         {/* Quick Actions Card */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">{t('QUICK ACTIONS · INSTANT XP', 'QUICK ACTIONS · 一键涨条')}</h3>
-            <span className="card-sub">{t('Real-time sync', '写入即实时推送')}</span>
+            <h3 className="card-title">
+              {t('QUICK ACTIONS · INSTANT XP', 'QUICK ACTIONS · 一键涨条', 'QUICK ACTIONS · クイック記録')}
+            </h3>
+            <span className="card-sub">{t('Real-time sync', '写入即实时推送', '即時同期')}</span>
           </div>
           <div className="quick-grid">
             <button className="quick-btn" onClick={() => onQuickPreset('workout')}>
-              <Dumbbell size={16} /> {t('+ Workout', '+ 运动')}
+              <Dumbbell size={16} /> {t('+ Workout', '+ 运动', '+ 運動')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('sleep')}>
-              <Moon size={16} /> {t('+ Sleep', '+ 睡眠')}
+              <Moon size={16} /> {t('+ Sleep', '+ 睡眠', '+ 睡眠')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('body_measure')}>
-              <Scale size={16} /> {t('+ Weight', '+ 体重')}
+              <Scale size={16} /> {t('+ Weight', '+ 体重', '+ 体重')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('cooldown_saved')}>
-              <ShieldAlert size={16} /> {t('+ 24h Brake', '+ 24h刹车')}
+              <ShieldAlert size={16} /> {t('+ 24h Brake', '+ 24h刹车', '+ 24h冷却')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('freeroam_exp')}>
-              <Sparkles size={16} /> {t('+ Leisure', '+ 纯体验')}
+              <Sparkles size={16} /> {t('+ Leisure', '+ 纯体验', '+ 純粋体験')}
             </button>
             <button className="quick-btn" onClick={() => onQuickPreset('comms_impromptu')}>
-              <Mic size={16} /> {t('+ Comms Rep', '+ 汇报稳')}
+              <Mic size={16} /> {t('+ Comms Rep', '+ 汇报稳', '+ 発表実践')}
             </button>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('bonds_moment')}>
-              <Heart size={13} /> {t('+ Bonds', '+ 关系互动')}
+              <Heart size={13} /> {t('+ Bonds', '+ 关系互动', '+ つながり')}
             </button>
             <button className="btn btn-sm btn-accent" style={{ flex: 1 }} onClick={onOpenVivoImport}>
-              <Watch size={13} /> {t('Import Wearable', '导入 vivo GT2')}
+              <Watch size={13} /> {t('Import Wearable', '导入 vivo GT2', 'ウェアラブル取込')}
             </button>
           </div>
         </section>
@@ -463,9 +528,15 @@ export const StatusTab: React.FC<Props> = ({
         {/* Six-Axis Attributes */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">{t('SIX-AXIS ATTRIBUTES', 'SIX-AXIS ATTRIBUTES · 六维角色属性')}</h3>
+            <h3 className="card-title">
+              {t('SIX-AXIS ATTRIBUTES', 'SIX-AXIS ATTRIBUTES · 六维角色属性', 'SIX-AXIS ATTRIBUTES · 6軸ステータス')}
+            </h3>
             <span className="card-sub">
-              {t('Click any bar for transparent formula & raw evidence', '点击任一属性查看透明公式与原始证据')}
+              {t(
+                'Click any bar for transparent formula & raw evidence',
+                '点击任一属性查看透明公式与原始证据',
+                '各バーをクリックして計算式と根拠ログを確認'
+              )}
             </span>
           </div>
           <div className="stack" style={{ gap: 9 }}>
@@ -480,9 +551,11 @@ export const StatusTab: React.FC<Props> = ({
           {/* Active Missions Pulse */}
           <section className="hud-card">
             <div className="card-head">
-              <h3 className="card-title">{t('ACTIVE MISSIONS', 'ACTIVE MISSIONS · 主线推进')}</h3>
+              <h3 className="card-title">
+                {t('ACTIVE MISSIONS', 'ACTIVE MISSIONS · 主线推进', 'ACTIVE MISSIONS · 進行中の任務')}
+              </h3>
               <button className="btn btn-sm" onClick={() => onGoTab('missions')}>
-                {t('All', '全部')} <ArrowUpRight size={12} />
+                {t('All', '全部', 'すべて')} <ArrowUpRight size={12} />
               </button>
             </div>
             <div className="stack" style={{ gap: 10 }}>
@@ -504,10 +577,10 @@ export const StatusTab: React.FC<Props> = ({
                       <span className={`pill ${m.is_overdue || m.is_urgent ? 'pill-danger' : 'pill-gold'}`}>
                         <Clock size={10} />
                         {m.days_left < 0
-                          ? t(`${-m.days_left}d overdue`, `逾期 ${-m.days_left}天`)
+                          ? t(`${-m.days_left}d overdue`, `逾期 ${-m.days_left}天`, `${-m.days_left}日超過`)
                           : m.days_left === 0
-                          ? t('Due today', '今日DDL')
-                          : t(`${m.days_left}d left`, `剩 ${m.days_left}天`)}
+                          ? t('Due today', '今日DDL', '今日締切')
+                          : t(`${m.days_left}d left`, `剩 ${m.days_left}天`, `残 ${m.days_left}日`)}
                       </span>
                     )}
                   </div>
@@ -533,25 +606,28 @@ export const StatusTab: React.FC<Props> = ({
           {/* Finance Pulse */}
           <section className="hud-card">
             <div className="card-head">
-              <h3 className="card-title">{t('FINANCE PULSE', 'FINANCE PULSE · 财务护城河')}</h3>
+              <h3 className="card-title">
+                {t('FINANCE PULSE', 'FINANCE PULSE · 财务护城河', 'FINANCE PULSE · 資産防衛')}
+              </h3>
               <button className="btn btn-sm" onClick={() => onGoTab('finance')}>
-                {t('Console', '控制台')} <ArrowUpRight size={12} />
+                {t('Console', '控制台', '詳細')} <ArrowUpRight size={12} />
               </button>
             </div>
 
             <div className="grid-2-tight" style={{ marginBottom: 12 }}>
               <div style={{ padding: 10, borderRadius: 'var(--radius)', background: 'var(--bg-subtle)', minWidth: 0 }}>
-                <div className="kpi-label">{t('Freedom Runway', '自由缓冲月数')}</div>
+                <div className="kpi-label">{t('Freedom Runway', '自由缓冲月数', '生活防衛期間')}</div>
                 <div className="kpi-val" style={{ color: 'var(--good)', fontSize: 22 }}>
                   {finance.runway.months.toFixed(1)}{' '}
-                  <span style={{ fontSize: 12 }}>{t('mo', '月')}</span>
+                  <span style={{ fontSize: 12 }}>{t('mo', '月', 'ヶ月')}</span>
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                   {t(
                     `Base ¥${finance.runway.monthly_essential_expense_cny.toLocaleString()}/mo`,
-                    `基准 ¥${finance.runway.monthly_essential_expense_cny.toLocaleString()}/月`
+                    `基准 ¥${finance.runway.monthly_essential_expense_cny.toLocaleString()}/月`,
+                    `基準 ¥${finance.runway.monthly_essential_expense_cny.toLocaleString()}/月`
                   )}
-                  {!finance.runway.calibrated && t(' (est)', ' (估)')}
+                  {!finance.runway.calibrated && t(' (est)', ' (估)', ' (推定)')}
                 </div>
               </div>
 
@@ -559,7 +635,8 @@ export const StatusTab: React.FC<Props> = ({
                 <div className="kpi-label">
                   {t(
                     `Net Worth (${finance.latest_date || 'N/A'})`,
-                    `总资产 (${finance.latest_date || '待录入'})`
+                    `总资产 (${finance.latest_date || '待录入'})`,
+                    `総資産 (${finance.latest_date || '未記録'})`
                   )}
                 </div>
                 <div className="kpi-val" style={{ color: 'var(--primary)', fontSize: 20 }}>
@@ -567,8 +644,8 @@ export const StatusTab: React.FC<Props> = ({
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                   {finance.connected
-                    ? t('Dual-repo synced', '双仓直连 personal-finance')
-                    : t('Finance repo not linked', '未检测到财务仓')}
+                    ? t('Dual-repo synced', '双仓直连 personal-finance', '2リポ同期済み')
+                    : t('Finance repo not linked', '未检测到财务仓', '資産リポ未接続')}
                 </div>
               </div>
             </div>
@@ -593,7 +670,11 @@ export const StatusTab: React.FC<Props> = ({
                 }}
               >
                 <span style={{ fontSize: 12, fontWeight: 700 }}>
-                  {t(`Monthly Leisure Cap (${gb.month})`, `本月游戏充值硬顶 (${gb.month})`)}
+                  {t(
+                    `Monthly Leisure Cap (${gb.month})`,
+                    `本月游戏充值硬顶 (${gb.month})`,
+                    `今月の娯楽上限 (${gb.month})`
+                  )}
                 </span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: gbColor, fontWeight: 800 }}>
                   {fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, false)}
@@ -616,13 +697,15 @@ export const StatusTab: React.FC<Props> = ({
                 <span>
                   {t(
                     `Remaining ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`,
-                    `剩余可用 ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`
+                    `剩余可用 ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`,
+                    `残り ${fmtMoney(gb.remaining_cny, privacy)} (${Math.max(0, 100 - gb.used_pct).toFixed(0)}%)`
                   )}
                 </span>
                 <span>
                   {t(
                     `24h brake saved ${fmtMoney(gb.cooldown_saved_total_cny, privacy)}`,
-                    `24h 冷静已省 ${fmtMoney(gb.cooldown_saved_total_cny, privacy)}`
+                    `24h 冷静已省 ${fmtMoney(gb.cooldown_saved_total_cny, privacy)}`,
+                    `24h冷却で節約 ${fmtMoney(gb.cooldown_saved_total_cny, privacy)}`
                   )}
                 </span>
               </div>
@@ -630,10 +713,10 @@ export const StatusTab: React.FC<Props> = ({
 
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('game_topup')}>
-                {t('Log Leisure Spend', '记一笔游戏充值')}
+                {t('Log Leisure Spend', '记一笔游戏充值', '娯楽支出を記録')}
               </button>
               <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => onQuickPreset('finance_dca')}>
-                {t('+ Log Index DCA', '+ 记录一次定投')}
+                {t('+ Log Index DCA', '+ 记录一次定投', '+ 積立投資を記録')}
               </button>
             </div>
           </section>
@@ -642,11 +725,14 @@ export const StatusTab: React.FC<Props> = ({
         {/* Live Feed */}
         <section className="hud-card">
           <div className="card-head">
-            <h3 className="card-title">{t('LIVE FEED · RECENT EVIDENCE', 'LIVE FEED · 最近升级与动态证据流')}</h3>
+            <h3 className="card-title">
+              {t('LIVE FEED · RECENT EVIDENCE', 'LIVE FEED · 最近升级与动态证据流', 'LIVE FEED · 最新の行動ログ')}
+            </h3>
             <span className="card-sub">
               {t(
                 `${profile.total_journals} journals · ${profile.total_events} events · ${profile.total_words.toLocaleString()} words`,
-                `累计 ${profile.total_journals} 篇日记 · ${profile.total_events} 条实时事件 · ${profile.total_words.toLocaleString()} 字`
+                `累计 ${profile.total_journals} 篇日记 · ${profile.total_events} 条实时事件 · ${profile.total_words.toLocaleString()} 字`,
+                `日記 ${profile.total_journals} 件 · イベント ${profile.total_events} 件 · 計 ${profile.total_words.toLocaleString()} 文字`
               )}
             </span>
           </div>

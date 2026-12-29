@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckSquare, Clock, FileText, Plus, Square } from 'lucide-react';
 import { api } from '../api';
+import { localizeText, useLang } from '../i18n';
 import { AdviceRow, HudState } from '../types';
 
 interface Props {
@@ -9,16 +10,8 @@ interface Props {
   onOpenDoc: (path: string) => void;
 }
 
-const BACKFILL_LABELS: Record<string, { text: string; cls: string }> = {
-  overdue: { text: '已逾期 · 该回填', cls: 'pill-danger' },
-  due_now: { text: '本月到期', cls: 'pill-gold' },
-  pending: { text: '未到期', cls: 'pill-primary' },
-  done: { text: '已回填闭环', cls: 'pill-good' },
-  unknown: { text: '缺回填日期', cls: 'pill-danger' },
-  abandoned: { text: '已放弃', cls: 'pill-muted' },
-};
-
 export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) => {
+  const { lang, t } = useLang();
   const [showAdd, setShowAdd] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newKind, setNewKind] = useState<'main' | 'side'>('side');
@@ -32,6 +25,15 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
   const [editState, setEditState] = useState('已采纳');
   const [editFeedback, setEditFeedback] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const backfillLabels: Record<string, { text: string; cls: string }> = {
+    overdue: { text: t('Overdue · Backfill Due', '已逾期 · 该回填', '期限超過 · 要振り返り'), cls: 'pill-danger' },
+    due_now: { text: t('Due This Month', '本月到期', '今月期限'), cls: 'pill-gold' },
+    pending: { text: t('Upcoming', '未到期', '期限前'), cls: 'pill-primary' },
+    done: { text: t('Backfilled', '已回填闭环', '振り返り完了'), cls: 'pill-good' },
+    unknown: { text: t('No Review Date', '缺回填日期', '振り返り日未設定'), cls: 'pill-danger' },
+    abandoned: { text: t('Abandoned', '已放弃', '中止済み'), cls: 'pill-muted' },
+  };
 
   const toggleStep = async (missionId: string, stepId: string) => {
     setBusy(true);
@@ -94,11 +96,23 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
       <section className="hud-card">
         <div className="card-head">
           <div>
-            <h3 className="card-title">STORY &amp; SIDE MISSIONS · 阶段主线与支线</h3>
-            <div className="card-sub">聚焦少数硬仗与纯体验节点（不做琐碎每日打卡清单）；勾选节点即时获得 +30 XP</div>
+            <h3 className="card-title">
+              {t(
+                'STORY & SIDE MISSIONS',
+                'STORY & SIDE MISSIONS · 阶段主线与支线',
+                'STORY & SIDE MISSIONS · メイン & サブ任務'
+              )}
+            </h3>
+            <div className="card-sub">
+              {t(
+                'Focus on high-leverage milestones & pure leisure quests (not noisy daily checklists); each checked step grants +30 XP.',
+                '聚焦少数硬仗与纯体验节点（不做琐碎每日打卡清单）；勾选节点即时获得 +30 XP',
+                '重要な節目とリフレッシュ体験に集中（細かい日課チェックリストは作らない）。ステップ完了ごとに +30 XP。'
+              )}
+            </div>
           </div>
           <button className="btn btn-primary btn-sm" onClick={() => setShowAdd((v) => !v)}>
-            <Plus size={14} /> 新接任务
+            <Plus size={14} /> {t('New Mission', '新接任务', '任務を追加')}
           </button>
         </div>
 
@@ -116,56 +130,77 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
           >
             <div className="form-grid">
               <div>
-                <label className="field-label">任务名称</label>
-                <input className="input" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="例如：毕业论文开题 / 一次周末短途旅行" required />
+                <label className="field-label">{t('Mission Title', '任务名称', 'ミッション名')}</label>
+                <input
+                  className="input"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder={t(
+                    'e.g., Thesis Proposal / Weekend Coastal Trip',
+                    '例如：毕业论文开题 / 一次周末短途旅行',
+                    '例：論文プロポーザル / 週末の小旅行'
+                  )}
+                  required
+                />
               </div>
               <div className="form-grid">
                 <div>
-                  <label className="field-label">类型</label>
+                  <label className="field-label">{t('Type', '类型', '種別')}</label>
                   <select className="select" value={newKind} onChange={(e) => setNewKind(e.target.value as 'main' | 'side')}>
-                    <option value="main">主线 MAIN</option>
-                    <option value="side">支线 SIDE</option>
+                    <option value="main">{t('MAIN Quest', '主线 MAIN', 'メイン MAIN')}</option>
+                    <option value="side">{t('SIDE Quest', '支线 SIDE', 'サブ SIDE')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="field-label">归属维度</label>
+                  <label className="field-label">{t('Attribute', '归属维度', '対象属性')}</label>
                   <select className="select" value={newDim} onChange={(e) => setNewDim(e.target.value)}>
-                    <option value="craft">硬实力 Craft</option>
-                    <option value="physique">体格 Physique</option>
-                    <option value="comms">表达 Comms</option>
-                    <option value="discipline">纪律 Discipline</option>
-                    <option value="bonds">关系体验 Bonds</option>
-                    <option value="runway">护城河 Runway</option>
+                    <option value="craft">{t('Craft · Core Skill', '硬实力 Craft', 'コア実力 Craft')}</option>
+                    <option value="physique">{t('Physique · Vitality', '体格 Physique', '体力・活力 Physique')}</option>
+                    <option value="comms">{t('Comms · Clarity', '表达 Comms', '発信・表現 Comms')}</option>
+                    <option value="discipline">{t('Discipline · Self-Control', '纪律 Discipline', '自己規律 Discipline')}</option>
+                    <option value="bonds">{t('Bonds · Leisure', '关系体验 Bonds', 'つながり Bonds')}</option>
+                    <option value="runway">{t('Runway · Finance', '护城河 Runway', '資産防衛 Runway')}</option>
                   </select>
                 </div>
               </div>
             </div>
             <div className="form-grid">
               <div>
-                <label className="field-label">截止日期（可选）</label>
+                <label className="field-label">{t('Deadline (optional)', '截止日期（可选）', '期限（任意）')}</label>
                 <input className="input" type="date" value={newDdl} onChange={(e) => setNewDdl(e.target.value)} />
               </div>
               <div>
-                <label className="field-label">备注</label>
-                <input className="input" value={newNotes} onChange={(e) => setNewNotes(e.target.value)} placeholder="简短背景" />
+                <label className="field-label">{t('Notes', '备注', 'メモ')}</label>
+                <input
+                  className="input"
+                  value={newNotes}
+                  onChange={(e) => setNewNotes(e.target.value)}
+                  placeholder={t('Brief context', '简短背景', '簡単な背景')}
+                />
               </div>
             </div>
             <div>
-              <label className="field-label">关键节点（每行一条）</label>
+              <label className="field-label">
+                {t('Key Steps (one per line)', '关键节点（每行一条）', '重要ステップ（1行に1件）')}
+              </label>
               <textarea
                 className="textarea"
                 rows={3}
                 value={newSteps}
                 onChange={(e) => setNewSteps(e.target.value)}
-                placeholder={'完成初稿\n导师评审\n正式提交'}
+                placeholder={t(
+                  'Finish draft\nReview feedback\nShip release',
+                  '完成初稿\n导师评审\n正式提交',
+                  'ドラフト作成\nレビュー確認\n正式公開'
+                )}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn btn-sm" onClick={() => setShowAdd(false)}>
-                取消
+                {t('Cancel', '取消', 'キャンセル')}
               </button>
               <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-                确认接取
+                {t('Accept Mission', '确认接取', '任務を登録')}
               </button>
             </div>
           </form>
@@ -191,12 +226,14 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                     <span className="pill pill-muted">{m.dim.toUpperCase()}</span>
                     {m.is_completed && <span className="pill pill-good">MISSION PASSED</span>}
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: 14.5 }}>{m.title}</div>
+                  <div style={{ fontWeight: 800, fontSize: 14.5 }}>{localizeText(m.title, lang)}</div>
                 </div>
                 {m.days_left !== null && !m.is_completed && (
                   <span className={`pill ${m.is_overdue || m.is_urgent ? 'pill-danger' : 'pill-gold'}`}>
                     <Clock size={11} />
-                    {m.days_left < 0 ? `逾期 ${-m.days_left}天` : `DDL 剩 ${m.days_left}天`}
+                    {m.days_left < 0
+                      ? t(`${-m.days_left}d overdue`, `逾期 ${-m.days_left}天`, `${-m.days_left}日超過`)
+                      : t(`DDL ${m.days_left}d`, `DDL 剩 ${m.days_left}天`, `締切 残${m.days_left}日`)}
                   </span>
                 )}
               </div>
@@ -249,12 +286,24 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
       {/* Section 2: Decisions Backfill Board */}
       <section className="hud-card">
         <div className="card-head">
-          <h3 className="card-title">HEIST PAYOUTS · 决策日志与回填检查</h3>
-          <span className="card-sub">等价于 tools/check_backfill.py · 点击卡片读原文</span>
+          <h3 className="card-title">
+            {t(
+              'HEIST PAYOUTS · DECISION LOG & BACKFILL',
+              'HEIST PAYOUTS · 决策日志与回填检查',
+              'HEIST PAYOUTS · 意思決定ログ & 振り返り'
+            )}
+          </h3>
+          <span className="card-sub">
+            {t(
+              'Matches tools/check_backfill.py · click card to read',
+              '等价于 tools/check_backfill.py · 点击卡片读原文',
+              'tools/check_backfill.py と連動 · クリックで全文表示'
+            )}
+          </span>
         </div>
         <div className="grid-2">
           {state.decisions.map((d) => {
-            const b = BACKFILL_LABELS[d.backfill_state] || BACKFILL_LABELS.pending;
+            const b = backfillLabels[d.backfill_state] || backfillLabels.pending;
             return (
               <div
                 key={d.path}
@@ -273,9 +322,9 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 6 }}>{d.excerpt}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 8, display: 'flex', gap: 12 }}>
-                  <span>决策日 {d.date}</span>
-                  {d.due && <span>回填月 {d.due}</span>}
-                  <span>状态: {d.status}</span>
+                  <span>{t(`Decided ${d.date}`, `决策日 ${d.date}`, `決定日 ${d.date}`)}</span>
+                  {d.due && <span>{t(`Review ${d.due}`, `回填月 ${d.due}`, `振り返り月 ${d.due}`)}</span>}
+                  <span>{t(`Status: ${d.status}`, `状态: ${d.status}`, `状態: ${d.status}`)}</span>
                 </div>
               </div>
             );
@@ -287,26 +336,44 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
       <section className="hud-card">
         <div className="card-head">
           <div>
-            <h3 className="card-title">INTEL LEDGER · AI 建议台账闭环</h3>
+            <h3 className="card-title">
+              {t('INTEL LEDGER · AI ADVICE AUDIT', 'INTEL LEDGER · AI 建议台账闭环', 'INTEL LEDGER · AI 提案台帳')}
+            </h3>
             <div className="card-sub">
-              共 {state.advice_ledger.total} 条 · 超期≥14天 {state.advice_ledger.overdue_count} 条 · 待定 {state.advice_ledger.open_count} 条 · 已结案 {state.advice_ledger.closed_count} 条
+              {t(
+                `Total ${state.advice_ledger.total} · Overdue ≥14d ${state.advice_ledger.overdue_count} · Open ${state.advice_ledger.open_count} · Closed ${state.advice_ledger.closed_count}`,
+                `共 ${state.advice_ledger.total} 条 · 超期≥14天 ${state.advice_ledger.overdue_count} 条 · 待定 ${state.advice_ledger.open_count} 条 · 已结案 ${state.advice_ledger.closed_count} 条`,
+                `計 ${state.advice_ledger.total} 件 · 14日超過 ${state.advice_ledger.overdue_count} 件 · 保留 ${state.advice_ledger.open_count} 件 · 完了 ${state.advice_ledger.closed_count} 件`
+              )}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button className={`btn btn-sm ${adviceFilter === 'overdue' ? 'btn-primary' : ''}`} onClick={() => setAdviceFilter('overdue')}>
-              超期 ({state.advice_ledger.overdue_count})
+            <button
+              className={`btn btn-sm ${adviceFilter === 'overdue' ? 'btn-primary' : ''}`}
+              onClick={() => setAdviceFilter('overdue')}
+            >
+              {t(`Overdue (${state.advice_ledger.overdue_count})`, `超期 (${state.advice_ledger.overdue_count})`, `超過 (${state.advice_ledger.overdue_count})`)}
             </button>
-            <button className={`btn btn-sm ${adviceFilter === 'open' ? 'btn-primary' : ''}`} onClick={() => setAdviceFilter('open')}>
-              待定 ({state.advice_ledger.open_count})
+            <button
+              className={`btn btn-sm ${adviceFilter === 'open' ? 'btn-primary' : ''}`}
+              onClick={() => setAdviceFilter('open')}
+            >
+              {t(`Open (${state.advice_ledger.open_count})`, `待定 (${state.advice_ledger.open_count})`, `保留 (${state.advice_ledger.open_count})`)}
             </button>
-            <button className={`btn btn-sm ${adviceFilter === 'closed' ? 'btn-primary' : ''}`} onClick={() => setAdviceFilter('closed')}>
-              已结案 ({state.advice_ledger.closed_count})
+            <button
+              className={`btn btn-sm ${adviceFilter === 'closed' ? 'btn-primary' : ''}`}
+              onClick={() => setAdviceFilter('closed')}
+            >
+              {t(`Closed (${state.advice_ledger.closed_count})`, `已结案 (${state.advice_ledger.closed_count})`, `完了 (${state.advice_ledger.closed_count})`)}
             </button>
-            <button className={`btn btn-sm ${adviceFilter === 'all' ? 'btn-primary' : ''}`} onClick={() => setAdviceFilter('all')}>
-              全部
+            <button
+              className={`btn btn-sm ${adviceFilter === 'all' ? 'btn-primary' : ''}`}
+              onClick={() => setAdviceFilter('all')}
+            >
+              {t('All', '全部', 'すべて')}
             </button>
             <button className="btn btn-sm" onClick={() => onOpenDoc('thoughts/AI建议台账.md')}>
-              <FileText size={12} /> 台账原文
+              <FileText size={12} /> {t('Raw Ledger', '台账原文', '台帳原文')}
             </button>
           </div>
         </div>
@@ -315,11 +382,11 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
           <table className="table-clean">
             <thead>
               <tr>
-                <th>日期</th>
-                <th>建议内容</th>
-                <th>状态</th>
-                <th>反馈/结果</th>
-                <th>操作</th>
+                <th>{t('Date', '日期', '日付')}</th>
+                <th>{t('Advice', '建议内容', '提案内容')}</th>
+                <th>{t('Status', '状态', '状態')}</th>
+                <th>{t('Outcome / Feedback', '反馈/结果', 'フィードバック・結果')}</th>
+                <th>{t('Action', '操作', '操作')}</th>
               </tr>
             </thead>
             <tbody>
@@ -327,7 +394,9 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                 <tr key={row.index}>
                   <td style={{ whiteSpace: 'nowrap', fontFamily: 'var(--font-mono)', fontSize: 11.5 }}>
                     {row.date}
-                    <div style={{ color: 'var(--ink-muted)' }}>{row.age_days}天</div>
+                    <div style={{ color: 'var(--ink-muted)' }}>
+                      {t(`${row.age_days}d`, `${row.age_days}天`, `${row.age_days}日`)}
+                    </div>
                   </td>
                   <td>
                     <div style={{ fontWeight: 600 }}>{row.advice}</div>
@@ -345,7 +414,7 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                           : 'pill-muted'
                       }`}
                     >
-                      {row.state}
+                      {localizeText(row.state, lang)}
                     </span>
                   </td>
                   <td style={{ fontSize: 12, color: 'var(--ink-dim)', maxWidth: 260 }}>{row.result || '—'}</td>
@@ -358,7 +427,7 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
                         setEditFeedback('');
                       }}
                     >
-                      结案/更新
+                      {t('Update', '结案/更新', '更新')}
                     </button>
                   </td>
                 </tr>
@@ -372,36 +441,52 @@ export const MissionsTab: React.FC<Props> = ({ state, onUpdated, onOpenDoc }) =>
         <div className="backdrop" onClick={() => setEditingAdvice(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
             <h3 className="card-title" style={{ marginBottom: 10 }}>
-              更新台账状态（原建议正文不改写）
+              {t(
+                'Update Advice Status (Original text never overwritten)',
+                '更新台账状态（原建议正文不改写）',
+                '台帳ステータスを更新（元の提案本文は書き換えません）'
+              )}
             </h3>
             <div className="muted-gap" style={{ marginBottom: 12 }}>
               {editingAdvice.date} · {editingAdvice.advice}
             </div>
             <form onSubmit={handleSaveAdvice} className="stack" style={{ gap: 12 }}>
               <div>
-                <label className="field-label">新状态</label>
+                <label className="field-label">{t('New Status', '新状态', '新しいステータス')}</label>
                 <select className="select" value={editState} onChange={(e) => setEditState(e.target.value)}>
-                  <option value="已采纳">已采纳</option>
-                  <option value="未采纳">未采纳（明确拒绝，AI 不再重提）</option>
-                  <option value="已失效">已失效（前提变化）</option>
-                  <option value="待定">待定</option>
+                  <option value="已采纳">{t('Adopted', '已采纳', '採用済み')}</option>
+                  <option value="未采纳">
+                    {t(
+                      'Declined (AI will not suggest again)',
+                      '未采纳（明确拒绝，AI 不再重提）',
+                      '不採用（AI は再提案しません）'
+                    )}
+                  </option>
+                  <option value="已失效">{t('Obsolete (context changed)', '已失效（前提变化）', '失効（前提が変化）')}</option>
+                  <option value="待定">{t('Pending', '待定', '保留中')}</option>
                 </select>
               </div>
               <div>
-                <label className="field-label">追加带日期的结果反馈</label>
+                <label className="field-label">
+                  {t('Append dated outcome note', '追加带日期的结果反馈', '日付付きの結果メモを追記')}
+                </label>
                 <input
                   className="input"
                   value={editFeedback}
                   onChange={(e) => setEditFeedback(e.target.value)}
-                  placeholder="例如：已实践一周，睡眠确实更稳了 / 暂时不打算做"
+                  placeholder={t(
+                    'e.g., Tried for a week and sleep improved / Not doing this',
+                    '例如：已实践一周，睡眠确实更稳了 / 暂时不打算做',
+                    '例：1週間実践して睡眠が安定した / 今回は見送る'
+                  )}
                 />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                 <button type="button" className="btn" onClick={() => setEditingAdvice(null)}>
-                  取消
+                  {t('Cancel', '取消', 'キャンセル')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={busy}>
-                  写入 thoughts/AI建议台账.md
+                  {t('Save to Ledger', '写入 thoughts/AI建议台账.md', '台帳に保存')}
                 </button>
               </div>
             </form>

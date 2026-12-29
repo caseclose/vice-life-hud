@@ -58,6 +58,7 @@ jobs:
           cp -r site/* _site/
           cp -r docs/screenshots/en _site/screenshots/en
           cp -r docs/screenshots/zh _site/screenshots/zh
+          if [ -d docs/screenshots/ja ]; then cp -r docs/screenshots/ja _site/screenshots/ja; fi
           cp hud/web/public/icon.svg _site/icon.svg
           cp hud/web/public/icon-192.png _site/icon-192.png
           cp -r hud/web/dist/* _site/demo/

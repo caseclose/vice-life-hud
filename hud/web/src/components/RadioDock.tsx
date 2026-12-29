@@ -64,14 +64,6 @@ const LS_CUSTOM_SOURCES = 'hud_radio_custom_sources_v1';
 const LS_LAST_STATION = 'hud_radio_last_station_v1';
 const LS_VOLUME = 'hud_radio_volume_v1';
 
-const PLATFORM_LABELS: Record<MusicPlatform, string> = {
-  netease: '网易云',
-  qq: 'QQ音乐 VIP',
-  spotify: 'Spotify',
-  apple: 'Apple Music',
-  stream: '直链音频',
-};
-
 function loadCustomSources(): CustomAudioSource[] {
   try {
     const raw = localStorage.getItem(LS_CUSTOM_SOURCES);
@@ -196,6 +188,17 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
   const [focusLogging, setFocusLogging] = useState<boolean>(false);
   const [focusLogErr, setFocusLogErr] = useState<string>('');
 
+  const platformLabels: Record<MusicPlatform, string> = useMemo(
+    () => ({
+      netease: t('NetEase', '网易云', '網易雲'),
+      qq: t('QQ Music VIP', 'QQ音乐 VIP', 'QQ音楽 VIP'),
+      spotify: 'Spotify',
+      apple: 'Apple Music',
+      stream: t('Direct Stream', '直链音频', '直接ストリーム'),
+    }),
+    [t]
+  );
+
   const currentStation: FmStation = useMemo(
     () => FM_STATIONS.find((s) => s.id === stationId) || FM_STATIONS[0],
     [stationId]
@@ -223,7 +226,8 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     if (!q) return byRegion;
     return byRegion.filter((s) => {
       const en = localizeStation(s, 'en');
-      return `${s.freq} ${s.name} ${s.city} ${s.zh} ${s.vibe} ${en.city} ${en.tag} ${en.vibe} ${s.bitrate || ''}`
+      const ja = localizeStation(s, 'ja');
+      return `${s.freq} ${s.name} ${s.city} ${s.zh} ${s.vibe} ${en.city} ${en.tag} ${en.vibe} ${ja.city} ${ja.tag} ${ja.vibe} ${s.bitrate || ''}`
         .toLowerCase()
         .includes(q);
     });
@@ -284,7 +288,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     }
   }, [volume, muted, rainOverlay, rainVol, activeKind, status]);
 
-  // Deadline-based Focus timer tick (pure, zero drift across background throttling/screen lock)
+  // Deadline-based Focus timer tick
   useEffect(() => {
     if (!focusRunning || focusDeadlineMs === null) return;
     const syncRemaining = () => {
@@ -303,7 +307,6 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     };
   }, [focusRunning, focusDeadlineMs]);
 
-  // Dedicated completion effect guarded by ref so React StrictMode never double-fires
   useEffect(() => {
     if (!focusRunning || focusDeadlineMs === null || focusRemainingSec > 0) return;
     if (focusCompletedFiredRef.current) return;
@@ -326,18 +329,35 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     }
   }, []);
 
+  const errAutoplay = t(
+    'Browser blocked autoplay — click Play once more',
+    '浏览器拦截自动播放，再点一次播放即可',
+    '自動再生がブロックされました。もう一度再生を押してください'
+  );
+  const errStreamDown = t(
+    'Stream temporarily unreachable — try another station or Offline Ambient',
+    '当前电台流暂不可达，可切其他频段或开启「离线氛围」',
+    'この局に接続できません。別の局または「オフライン環境音」をお試しください'
+  );
+
   const tryFmFallback = useCallback(
     (station: FmStation) => {
       const audio = audioRef.current;
       if (!audio || usedFallbackRef.current || !station.fallbackUrl) {
         setStatus('error');
-        setStatusMsg('当前电台流暂不可达，可切其他频段或开启「离线氛围」');
+        setStatusMsg(errStreamDown);
         return;
       }
       const seq = ++playSeqRef.current;
       usedFallbackRef.current = true;
       setStatus('loading');
-      setStatusMsg('主频段拥挤，正在自动切至备用流...');
+      setStatusMsg(
+        t(
+          'Primary stream busy, switching to fallback...',
+          '主频段拥挤，正在自动切至备用流...',
+          'メイン回線が混雑中、バックアップ局へ切替中...'
+        )
+      );
       audio.src = station.fallbackUrl;
       audio.volume = muted ? 0 : volume;
       audio.muted = muted;
@@ -352,14 +372,10 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
         .catch((err: any) => {
           if (seq !== playSeqRef.current) return;
           setStatus('error');
-          setStatusMsg(
-            err?.name === 'NotAllowedError'
-              ? '浏览器拦截自动播放，再点一次播放即可'
-              : '当前电台流暂不可达，可切其他频段或开启「离线氛围」'
-          );
+          setStatusMsg(err?.name === 'NotAllowedError' ? errAutoplay : errStreamDown);
         });
     },
-    [muted, volume]
+    [errAutoplay, errStreamDown, muted, t, volume]
   );
 
   const playFmStation = useCallback(
@@ -398,7 +414,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
           if (seq !== playSeqRef.current) return;
           if (err?.name === 'NotAllowedError') {
             setStatus('error');
-            setStatusMsg('浏览器拦截自动播放，再点一次播放即可');
+            setStatusMsg(errAutoplay);
             return;
           }
           if (!usedFallbackRef.current && station.fallbackUrl) {
@@ -406,10 +422,10 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
             return;
           }
           setStatus('error');
-          setStatusMsg('当前电台流暂不可达，可切其他频段或开启「离线氛围」');
+          setStatusMsg(errStreamDown);
         });
     },
-    [muted, soundOn, tryFmFallback, volume]
+    [errAutoplay, errStreamDown, muted, soundOn, tryFmFallback, volume]
   );
 
   const playAmbient = useCallback(
@@ -437,16 +453,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
             setStatusMsg('');
           } else {
             setStatus('error');
-            setStatusMsg('浏览器拦截离线音频启动，再点一次播放即可');
+            setStatusMsg(errAutoplay);
           }
         } catch {
           if (seq !== playSeqRef.current) return;
           setStatus('error');
-          setStatusMsg('浏览器拦截离线音频启动，再点一次播放即可');
+          setStatusMsg(errAutoplay);
         }
       })();
     },
-    [activeKind, ambientId, muted, status, stopHtmlAudio, volume]
+    [activeKind, ambientId, errAutoplay, muted, status, stopHtmlAudio, volume]
   );
 
   const playLocalTrackAt = useCallback(
@@ -483,12 +499,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
           setStatus('error');
           setStatusMsg(
             err?.name === 'NotAllowedError'
-              ? '浏览器拦截自动播放，再点一次播放即可'
-              : '本地音频暂无法播放，请检查文件格式'
+              ? errAutoplay
+              : t(
+                  'Unable to play local audio file — check format',
+                  '本地音频暂无法播放，请检查文件格式',
+                  'ローカル音声を再生できません。ファイル形式を確認してください'
+                )
           );
         });
     },
-    [localTracks, muted, volume]
+    [errAutoplay, localTracks, muted, t, volume]
   );
 
   const activateCustomSource = useCallback(
@@ -528,8 +548,12 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
             setStatus('error');
             setStatusMsg(
               err?.name === 'NotAllowedError'
-                ? '浏览器拦截自动播放，再点一次播放即可'
-                : '直链音频暂不可播放，请检查链接是否支持跨域或改用原站打开'
+                ? errAutoplay
+                : t(
+                    'Direct stream failed — check CORS or open original link',
+                    '直链音频暂不可播放，请检查链接是否支持跨域或改用原站打开',
+                    '直接ストリームを再生できません。CORS 設定または元リンクを確認してください'
+                  )
             );
           });
         return;
@@ -546,10 +570,9 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
         setStatusMsg('');
         return;
       }
-      // Fallback: open directly in new tab if no embedUrl/streamUrl
       window.open(src.rawUrl, '_blank', 'noopener,noreferrer');
     },
-    [muted, stopHtmlAudio, volume]
+    [errAutoplay, muted, stopHtmlAudio, t, volume]
   );
 
   const stopEmbed = useCallback(() => {
@@ -596,12 +619,12 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
               setStatusMsg('');
             } else {
               setStatus('error');
-              setStatusMsg('浏览器拦截离线音频启动，再点一次播放即可');
+              setStatusMsg(errAutoplay);
             }
           } catch {
             if (seq !== playSeqRef.current) return;
             setStatus('error');
-            setStatusMsg('浏览器拦截离线音频启动，再点一次播放即可');
+            setStatusMsg(errAutoplay);
           }
         })();
       }
@@ -629,14 +652,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
           if (seq !== playSeqRef.current) return;
           if (err?.name === 'NotAllowedError') {
             setStatus('error');
-            setStatusMsg('浏览器拦截自动播放，再点一次播放即可');
+            setStatusMsg(errAutoplay);
             return;
           }
           if (activeKind === 'fm') {
             tryFmFallback(currentStation);
           } else {
             setStatus('error');
-            setStatusMsg('音频恢复播放失败，请重试或切换频道');
+            setStatusMsg(
+              t('Failed to resume playback — try another channel', '音频恢复播放失败，请重试或切换频道', '再生を再開できませんでした')
+            );
           }
         });
       return;
@@ -644,7 +669,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     if (activeKind === 'none') {
       playFmStation(currentStation);
     }
-  }, [activeKind, ambientId, currentStation, muted, playFmStation, status, tryFmFallback, volume]);
+  }, [activeKind, ambientId, currentStation, errAutoplay, muted, playFmStation, status, t, tryFmFallback, volume]);
 
   const togglePlayPause = useCallback(() => {
     if (activeKind === 'embed') {
@@ -672,7 +697,6 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
         playLocalTrackAt(nextIdx);
         return;
       }
-      // Default: step FM stations
       const idx = FM_STATIONS.findIndex((s) => s.id === stationId);
       const safeIdx = idx >= 0 ? idx : 0;
       const nextStation = FM_STATIONS[(safeIdx + delta + FM_STATIONS.length) % FM_STATIONS.length];
@@ -681,7 +705,6 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     [activeKind, ambientId, localIndex, localTracks.length, playAmbient, playFmStation, playLocalTrackAt, stationId]
   );
 
-  // Audio element events
   const handleAudioPlaying = () => {
     setStatus('playing');
     setStatusMsg('');
@@ -709,11 +732,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
       tryFmFallback(currentStation);
     } else if (activeKind === 'stream' || activeKind === 'local') {
       setStatus('error');
-      setStatusMsg('音频加载失败，请检查文件格式或直链可用性');
+      setStatusMsg(
+        t(
+          'Audio failed to load — verify file format or stream URL',
+          '音频加载失败，请检查文件格式或直链可用性',
+          '音声の読み込みに失敗しました。形式またはURLを確認してください'
+        )
+      );
     }
   };
 
-  // Now playing summary for mini-bar & MediaSession
   const nowPlaying = useMemo(() => {
     if (activeKind === 'fm') {
       const loc = localizeStation(currentStation, lang);
@@ -735,53 +763,74 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     }
     if (activeKind === 'embed' && activeEmbedSource) {
       return {
-        badge: PLATFORM_LABELS[activeEmbedSource.platform],
+        badge: platformLabels[activeEmbedSource.platform],
         title: activeEmbedSource.title,
-        sub: t('Playing in background · persists across tabs', '后台保活播放中 · 切换页面不中断'),
+        sub: t(
+          'Playing in background · persists across tabs',
+          '后台保活播放中 · 切换页面不中断',
+          'バックグラウンド再生中 · タブ切替でも継続'
+        ),
         accent: 'var(--accent)',
       };
     }
     if (activeKind === 'stream' && activeStreamSource) {
       return {
-        badge: t('STREAM', '直链'),
+        badge: t('STREAM', '直链', 'ストリーム'),
         title: activeStreamSource.title,
-        sub: t('Custom audio stream', '自定义音频流'),
+        sub: t('Custom audio stream', '自定义音频流', 'カスタム音声ストリーム'),
         accent: 'var(--primary)',
       };
     }
     if (activeKind === 'local' && currentLocalTrack) {
       return {
-        badge: t(`LOCAL ${localIndex + 1}/${localTracks.length}`, `本地 ${localIndex + 1}/${localTracks.length}`),
+        badge: t(
+          `LOCAL ${localIndex + 1}/${localTracks.length}`,
+          `本地 ${localIndex + 1}/${localTracks.length}`,
+          `ローカル ${localIndex + 1}/${localTracks.length}`
+        ),
         title: currentLocalTrack.name,
-        sub: t('Device local playlist', '设备本地播放列表'),
+        sub: t('Device local playlist', '设备本地播放列表', '端末のローカル再生リスト'),
         accent: 'var(--good)',
       };
     }
     if (rainOverlay) {
       return {
-        badge: t('RAIN LAYER', '雨声叠底'),
-        title: t('Offline rain ambiance active', '离线雨声伴随中'),
-        sub: t('Layer over any FM station or playlist anytime', '可随时叠加任意 FM 电台或歌单'),
+        badge: t('RAIN LAYER', '雨声叠底', '雨音レイヤー'),
+        title: t('Offline rain ambiance active', '离线雨声伴随中', 'オフライン雨音を再生中'),
+        sub: t(
+          'Layer over any FM station or playlist anytime',
+          '可随时叠加任意 FM 电台或歌单',
+          '任意の FM 局やプレイリストに重ねて再生できます'
+        ),
         accent: '#38bdf8',
       };
     }
     if (focusRunning || focusCompletedMin !== null) {
       return {
-        badge: t('FOCUS', '专注电台'),
+        badge: t('FOCUS', '专注电台', '集中タイマー'),
         title:
           focusCompletedMin !== null
-            ? t(`Completed ${focusCompletedMin}m deep focus`, `已完成 ${focusCompletedMin} 分钟专注`)
-            : t('Focus countdown running', '专注计时进行中'),
-        sub: t('Tap to open timer or pair with background radio', '点此展开计时面板或搭配背景电台'),
+            ? t(
+                `Completed ${focusCompletedMin}m deep focus`,
+                `已完成 ${focusCompletedMin} 分钟专注`,
+                `${focusCompletedMin} 分間の集中を完了`
+              )
+            : t('Focus countdown running', '专注计时进行中', '集中カウントダウン実行中'),
+        sub: t(
+          'Tap to open timer or pair with background radio',
+          '点此展开计时面板或搭配背景电台',
+          'タップしてタイマーを開くか、BGM ラジオと併用'
+        ),
         accent: 'var(--gold)',
       };
     }
     return {
       badge: `${currentStation.freq} FM`,
-      title: t('VICE FM Standby', 'VICE FM 待机'),
+      title: t('VICE FM Standby', 'VICE FM 待机', 'VICE FM 待機中'),
       sub: t(
         'Pick any live station, offline ambient synth, or playlist to start',
-        '点击任意电台、离线白噪音或歌单开启伴随播放'
+        '点击任意电台、离线白噪音或歌单开启伴随播放',
+        'FM 局・オフライン環境音・プレイリストを選んで再生'
       ),
       accent: 'var(--primary)',
     };
@@ -797,11 +846,11 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     lang,
     localIndex,
     localTracks.length,
+    platformLabels,
     rainOverlay,
     t,
   ]);
 
-  // Sync MediaSession lock-screen metadata & explicit play/pause controls
   useEffect(() => {
     if (activeKind === 'none') {
       clearMediaSession();
@@ -819,13 +868,18 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     });
   }, [activeKind, handleMediaPause, handleMediaPlay, nowPlaying, status, stepTrack]);
 
-  // Custom link form submit
   const handleAddCustomSource = (e: React.FormEvent) => {
     e.preventDefault();
     setLinkErr('');
     const parsed = parseExternalMusicLink(linkInput, titleInput);
     if (!parsed) {
-      setLinkErr('未识别到有效的 http/https 链接，请粘贴完整分享文本或 URL');
+      setLinkErr(
+        t(
+          'No valid http/https link detected — paste a full URL or share text',
+          '未识别到有效的 http/https 链接，请粘贴完整分享文本或 URL',
+          '有効な http/https リンクが見つかりません。URL を貼り付けてください'
+        )
+      );
       return;
     }
     setCustomSources((prev) => {
@@ -854,7 +908,6 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     }
   };
 
-  // Local device files handlers
   const handlePickLocalFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -904,13 +957,13 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
   };
 
   const handleClearLocalTracks = () => {
-    for (const t of localTracks) {
+    for (const item of localTracks) {
       try {
-        URL.revokeObjectURL(t.url);
+        URL.revokeObjectURL(item.url);
       } catch {
         // ignore
       }
-      objectUrlsRef.current.delete(t.url);
+      objectUrlsRef.current.delete(item.url);
     }
     setLocalTracks([]);
     setLocalIndex(-1);
@@ -921,7 +974,6 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
     }
   };
 
-  // Focus Radio handlers
   const selectFocusPreset = (min: 25 | 45 | 60) => {
     setFocusRunning(false);
     setFocusDeadlineMs(null);
@@ -976,7 +1028,13 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
         type: 'deep_work',
         value: focusCompletedMin,
         unit: 'min',
-        note: focusNote.trim() || `VICE FM 专注电台 ${focusCompletedMin} 分钟深潜`,
+        note:
+          focusNote.trim() ||
+          t(
+            `VICE FM Focus session (${focusCompletedMin}m)`,
+            `VICE FM 专注电台 ${focusCompletedMin} 分钟深潜`,
+            `VICE FM 集中セッション（${focusCompletedMin}分）`
+          ),
         source: 'hud_radio_focus',
       });
       onUpdated(res.state);
@@ -984,7 +1042,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
       setFocusRemainingSec(focusPresetMin * 60);
       setFocusNote('');
     } catch (ex: any) {
-      setFocusLogErr(ex?.message || '写入失败，请稍后重试');
+      setFocusLogErr(ex?.message || t('Save failed, please retry', '写入失败，请稍后重试', '保存に失敗しました'));
     } finally {
       setFocusLogging(false);
     }
@@ -1000,7 +1058,6 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
 
   return (
     <>
-      {/* Persistent HTML5 audio element (stays alive across drawer close & all 6 HUD tabs) */}
       <audio
         ref={audioRef}
         preload="none"
@@ -1019,7 +1076,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
             type="button"
             className="radio-fab"
             onClick={() => setOpen(true)}
-            aria-label="打开 VICE FM 电台控制台"
+            aria-label={t('Open VICE FM Radio Console', '打开 VICE FM 电台控制台', 'VICE FM ラジオを開く')}
           >
             <Radio size={15} />
             <span className="radio-fab-label">VICE FM</span>
@@ -1034,7 +1091,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                 if (focusCompletedMin !== null) setDeckTab('focus');
                 setOpen(true);
               }}
-              title="展开 VICE FM 电台控制台"
+              title={t('Expand VICE FM Console', '展开 VICE FM 电台控制台', 'VICE FM パネルを展開')}
             >
               <span
                 className={`radio-eq ${status === 'playing' || activeKind === 'embed' || rainOverlay ? 'playing' : ''}`}
@@ -1047,7 +1104,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
               <span className="radio-mini-text">
                 <span className="radio-mini-freq">{nowPlaying.badge}</span>
                 <span className="radio-mini-title">
-                  {status === 'loading' ? '调频缓冲中...' : nowPlaying.title}
+                  {status === 'loading' ? t('Buffering...', '调频缓冲中...', 'バッファ中...') : nowPlaying.title}
                 </span>
               </span>
               {focusRunning && (
@@ -1057,7 +1114,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                 </span>
               )}
               {focusCompletedMin !== null && (
-                <span className="pill pill-good radio-mini-timer">确认 +XP</span>
+                <span className="pill pill-good radio-mini-timer">{t('Log +XP', '确认 +XP', '+XP 記録')}</span>
               )}
             </button>
 
@@ -1067,8 +1124,8 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   type="button"
                   className="btn btn-icon radio-mini-btn"
                   onClick={() => stepTrack(-1)}
-                  title="上一频道"
-                  aria-label="上一频道"
+                  title={t('Previous station', '上一频道', '前の局')}
+                  aria-label={t('Previous station', '上一频道', '前の局')}
                 >
                   <SkipBack size={13} />
                 </button>
@@ -1077,8 +1134,20 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                 type="button"
                 className="btn btn-icon radio-mini-btn radio-mini-play"
                 onClick={togglePlayPause}
-                title={activeKind === 'embed' ? '展开内嵌播放器' : isPlayingOrLoading ? '暂停' : '播放'}
-                aria-label={activeKind === 'embed' ? '展开内嵌播放器' : isPlayingOrLoading ? '暂停' : '播放'}
+                title={
+                  activeKind === 'embed'
+                    ? t('Open embedded player', '展开内嵌播放器', '埋込プレーヤーを開く')
+                    : isPlayingOrLoading
+                    ? t('Pause', '暂停', '一時停止')
+                    : t('Play', '播放', '再生')
+                }
+                aria-label={
+                  activeKind === 'embed'
+                    ? t('Open embedded player', '展开内嵌播放器', '埋込プレーヤーを開く')
+                    : isPlayingOrLoading
+                    ? t('Pause', '暂停', '一時停止')
+                    : t('Play', '播放', '再生')
+                }
               >
                 {activeKind === 'embed' ? (
                   <Disc3 size={14} className="spin-icon" />
@@ -1093,8 +1162,8 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   type="button"
                   className="btn btn-icon radio-mini-btn"
                   onClick={() => stepTrack(1)}
-                  title="下一频道"
-                  aria-label="下一频道"
+                  title={t('Next station', '下一频道', '次の局')}
+                  aria-label={t('Next station', '下一频道', '次の局')}
                 >
                   <SkipForward size={13} />
                 </button>
@@ -1104,7 +1173,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
         )}
       </div>
 
-      {/* Persistent Deck Layer (keeps active iframe mounted offscreen when closed without display:none) */}
+      {/* Persistent Deck Layer */}
       <div
         className={`radio-deck-layer ${open ? 'is-open' : 'is-closed'}`}
         aria-hidden={!open}
@@ -1114,10 +1183,9 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
           className={`radio-deck ${open ? 'is-open' : 'is-closed'}`}
           role={open ? 'dialog' : undefined}
           aria-modal={open || undefined}
-          aria-label="VICE FM 电台控制台"
+          aria-label={t('VICE FM Radio Console', 'VICE FM 电台控制台', 'VICE FM ラジオコンソール')}
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Slot 0: Header, Now Playing, Controls & Active Tab Top */}
           {open ? (
             <div className="radio-deck-top">
               <div className="radio-deck-head">
@@ -1127,12 +1195,17 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   </span>
                   <div style={{ minWidth: 0 }}>
                     <div className="card-title" style={{ fontSize: 15 }}>
-                      {t('VICE FM // COMPANION RADIO', 'VICE FM // 全局伴随电台')}
+                      {t(
+                        'VICE FM // COMPANION RADIO',
+                        'VICE FM // 全局伴随电台',
+                        'VICE FM // コンパニオンラジオ'
+                      )}
                     </div>
                     <div className="card-sub">
                       {t(
                         'Persists across tabs · 49 live FM stations, offline ambient synth, playlists & local audio',
-                        '切 Tab / 关抽屉不中断 · 支持北美欧洲直播、离线氛围、VIP 歌单与本地音频'
+                        '切 Tab / 关抽屉不中断 · 支持北美欧洲直播、离线氛围、VIP 歌单与本地音频',
+                        'タブ切替でも再生継続 · 49局の海外ライブFM・オフライン環境音・プレイリスト・ローカル音源'
                       )}
                     </div>
                   </div>
@@ -1141,7 +1214,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   type="button"
                   className="btn btn-icon"
                   onClick={() => setOpen(false)}
-                  aria-label="收起电台面板"
+                  aria-label={t('Close radio panel', '收起电台面板', 'ラジオパネルを閉じる')}
                 >
                   <X size={16} />
                 </button>
@@ -1165,7 +1238,10 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       <span className="radio-now-title">{nowPlaying.title}</span>
                     </div>
                     <div className="radio-now-sub">
-                      {statusMsg || (status === 'loading' ? t('Tuning live audio stream...', '正在调频连接音频流...') : nowPlaying.sub)}
+                      {statusMsg ||
+                        (status === 'loading'
+                          ? t('Tuning live audio stream...', '正在调频连接音频流...', 'ライブストリーム接続中...')
+                          : nowPlaying.sub)}
                     </div>
                   </div>
                 </div>
@@ -1179,16 +1255,12 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           onClick={() => setDeckTab('custom')}
                         >
                           <Disc3 size={13} />
-                          <span>{t('Open Embed', '前往内嵌')}</span>
+                          <span>{t('Open Embed', '前往内嵌', '埋込へ')}</span>
                         </button>
                       )}
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={stopEmbed}
-                      >
+                      <button type="button" className="btn btn-sm" onClick={stopEmbed}>
                         <X size={13} />
-                        <span>{t('Stop Embed', '停止内嵌')}</span>
+                        <span>{t('Stop Embed', '停止内嵌', '停止')}</span>
                       </button>
                     </>
                   ) : (
@@ -1197,25 +1269,23 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         type="button"
                         className="btn btn-icon btn-sm"
                         onClick={() => stepTrack(-1)}
-                        title={t('Previous station', '上一频道')}
-                        aria-label={t('Previous station', '上一频道')}
+                        title={t('Previous station', '上一频道', '前の局')}
+                        aria-label={t('Previous station', '上一频道', '前の局')}
                       >
                         <SkipBack size={14} />
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={togglePlayPause}
-                      >
+                      <button type="button" className="btn btn-primary btn-sm" onClick={togglePlayPause}>
                         {isPlayingOrLoading ? <Pause size={14} /> : <Play size={14} />}
-                        <span>{isPlayingOrLoading ? t('Pause', '暂停') : t('Play', '播放')}</span>
+                        <span>
+                          {isPlayingOrLoading ? t('Pause', '暂停', '一時停止') : t('Play', '播放', '再生')}
+                        </span>
                       </button>
                       <button
                         type="button"
                         className="btn btn-icon btn-sm"
                         onClick={() => stepTrack(1)}
-                        title={t('Next station', '下一频道')}
-                        aria-label={t('Next station', '下一频道')}
+                        title={t('Next station', '下一频道', '次の局')}
+                        aria-label={t('Next station', '下一频道', '次の局')}
                       >
                         <SkipForward size={14} />
                       </button>
@@ -1231,7 +1301,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                     type="button"
                     className={`btn btn-icon btn-sm ${muted ? 'active-toggle' : ''}`}
                     onClick={() => setMuted((m) => !m)}
-                    title={muted ? t('Unmute', '取消静音') : t('Mute', '静音')}
+                    title={muted ? t('Unmute', '取消静音', 'ミュート解除') : t('Mute', '静音', 'ミュート')}
                   >
                     {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                   </button>
@@ -1247,7 +1317,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       setVolume(v);
                       if (v > 0 && muted) setMuted(false);
                     }}
-                    aria-label={t('Master volume', '主音量')}
+                    aria-label={t('Master volume', '主音量', 'マスター音量')}
                   />
                   <span className="radio-pct">{Math.round((muted ? 0 : volume) * 100)}%</span>
                 </div>
@@ -1257,10 +1327,14 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                     type="button"
                     className={`btn btn-sm ${rainOverlay ? 'btn-accent' : ''}`}
                     onClick={() => setRainOverlay((r) => !r)}
-                    title={t('Layer offline procedural rain over any station', '在任意电台/音乐上叠加零流量离线雨声')}
+                    title={t(
+                      'Layer offline procedural rain over any station',
+                      '在任意电台/音乐上叠加零流量离线雨声',
+                      '任意のラジオや音楽に通信量ゼロの雨音を重ねて再生'
+                    )}
                   >
                     <CloudRain size={13} />
-                    <span>{t('Rain Layer', '雨声叠底')}</span>
+                    <span>{t('Rain Layer', '雨声叠底', '雨音重ね')}</span>
                   </button>
                   {rainOverlay && (
                     <>
@@ -1272,7 +1346,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         step={0.05}
                         value={rainVol}
                         onChange={(e) => setRainVol(parseFloat(e.target.value))}
-                        aria-label={t('Rain layer volume', '雨声叠底音量')}
+                        aria-label={t('Rain layer volume', '雨声叠底音量', '雨音音量')}
                       />
                       <span className="radio-pct">{Math.round(rainVol * 100)}%</span>
                     </>
@@ -1281,7 +1355,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
               </div>
 
               {/* 4 Switchable Mode Tabs */}
-              <div className="radio-mode-tabs" role="tablist" aria-label={t('Radio modes', '电台功能模式')}>
+              <div className="radio-mode-tabs" role="tablist" aria-label={t('Radio modes', '电台功能模式', 'ラジオモード')}>
                 <button
                   type="button"
                   role="tab"
@@ -1290,7 +1364,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   onClick={() => setDeckTab('fm')}
                 >
                   <Radio size={13} />
-                  <span>{t('FM Radio', 'FM 电台')}</span>
+                  <span>{t('FM Radio', 'FM 电台', 'FM ラジオ')}</span>
                 </button>
                 <button
                   type="button"
@@ -1300,7 +1374,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   onClick={() => setDeckTab('ambient')}
                 >
                   <Sparkles size={13} />
-                  <span>{t('Offline Ambient', '离线氛围')}</span>
+                  <span>{t('Offline Ambient', '离线氛围', 'オフライン環境音')}</span>
                 </button>
                 <button
                   type="button"
@@ -1310,7 +1384,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   onClick={() => setDeckTab('custom')}
                 >
                   <Headphones size={13} />
-                  <span>{t('Playlists / Local', '歌单 / VIP / 本地')}</span>
+                  <span>{t('Playlists / Local', '歌单 / VIP / 本地', 'プレイリスト / ローカル')}</span>
                 </button>
                 <button
                   type="button"
@@ -1321,7 +1395,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                 >
                   <Timer size={13} />
                   <span>
-                    {t('Focus Timer', '专注电台')}
+                    {t('Focus Timer', '专注电台', '集中タイマー')}
                     {focusRunning ? ` ${formatCountdown(focusRemainingSec)}` : ''}
                   </span>
                 </button>
@@ -1336,28 +1410,28 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       className={`btn btn-sm ${regionFilter === 'all' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('all')}
                     >
-                      {t(`All (${regionCounts.all})`, `全部 (${regionCounts.all})`)}
+                      {t(`All (${regionCounts.all})`, `全部 (${regionCounts.all})`, `すべて (${regionCounts.all})`)}
                     </button>
                     <button
                       type="button"
                       className={`btn btn-sm ${regionFilter === 'na' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('na')}
                     >
-                      🇺🇸 {t(`North America (${regionCounts.na})`, `北美 (${regionCounts.na})`)}
+                      🇺🇸 {t(`North America (${regionCounts.na})`, `北美 (${regionCounts.na})`, `北米 (${regionCounts.na})`)}
                     </button>
                     <button
                       type="button"
                       className={`btn btn-sm ${regionFilter === 'eu' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('eu')}
                     >
-                      🇪🇺 {t(`Europe (${regionCounts.eu})`, `欧洲 (${regionCounts.eu})`)}
+                      🇪🇺 {t(`Europe (${regionCounts.eu})`, `欧洲 (${regionCounts.eu})`, `欧州 (${regionCounts.eu})`)}
                     </button>
                     <button
                       type="button"
                       className={`btn btn-sm ${regionFilter === 'asia' ? 'btn-primary' : ''}`}
                       onClick={() => setRegionFilter('asia')}
                     >
-                      🌏 {t(`APAC (${regionCounts.asia})`, `亚太 (${regionCounts.asia})`)}
+                      🌏 {t(`APAC (${regionCounts.asia})`, `亚太 (${regionCounts.asia})`, `アジア (${regionCounts.asia})`)}
                     </button>
                     <button
                       type="button"
@@ -1378,16 +1452,17 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         onChange={(e) => setFmQuery(e.target.value)}
                         placeholder={t(
                           'Search station / city / genre (Jazz, Paris, 320k, Synth...)',
-                          '搜台名 / 城市 / 风格（爵士、巴黎、320k、港乐…）'
+                          '搜台名 / 城市 / 风格（爵士、巴黎、320k、港乐…）',
+                          '局名・都市・ジャンルを検索（ジャズ、東京、320k、シンセ…）'
                         )}
-                        aria-label={t('Filter stations', '筛选电台')}
+                        aria-label={t('Filter stations', '筛选电台', '放送局を検索')}
                       />
                       {fmQuery && (
                         <button
                           type="button"
                           className="radio-fm-clear"
                           onClick={() => setFmQuery('')}
-                          aria-label={t('Clear search', '清空筛选')}
+                          aria-label={t('Clear search', '清空筛选', '検索をクリア')}
                         >
                           <X size={12} />
                         </button>
@@ -1402,16 +1477,24 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         const picked = candidates[Math.floor(Math.random() * candidates.length)];
                         if (picked) playFmStation(picked);
                       }}
-                      title={t('Tune a random station in current region', '在当前分区随机切换一个电台')}
+                      title={t(
+                        'Tune a random station in current region',
+                        '在当前分区随机切换一个电台',
+                        '現在のカテゴリからランダム選局'
+                      )}
                     >
                       <Shuffle size={13} />
-                      <span>{t('Shuffle', '随机切台')}</span>
+                      <span>{t('Shuffle', '随机切台', 'シャッフル')}</span>
                     </button>
                   </div>
 
                   {visibleStations.length === 0 ? (
                     <div className="muted-gap" style={{ marginTop: 4 }}>
-                      {t('No stations match your search. Clear filter or switch to All.', '当前筛选下没有匹配的电台，试试清空关键词或切回「全部」。')}
+                      {t(
+                        'No stations match your search. Clear filter or switch to All.',
+                        '当前筛选下没有匹配的电台，试试清空关键词或切回「全部」。',
+                        '該当する放送局が見つかりません。検索条件をクリアするか「すべて」をお試しください。'
+                      )}
                     </div>
                   ) : (
                     <div className="radio-station-grid">
@@ -1450,7 +1533,11 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                               <span>{loc.city}</span>
                               {isCur && (
                                 <span className="radio-station-state">
-                                  {status === 'loading' ? t('BUFFERING', '缓冲中') : status === 'playing' ? 'ON AIR' : t('PAUSED', '已暂停')}
+                                  {status === 'loading'
+                                    ? t('BUFFERING', '缓冲中', '接続中')
+                                    : status === 'playing'
+                                    ? 'ON AIR'
+                                    : t('PAUSED', '已暂停', '一時停止')}
                                 </span>
                               )}
                             </div>
@@ -1469,7 +1556,8 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                   <div className="muted-gap" style={{ marginTop: 0, marginBottom: 10 }}>
                     {t(
                       'Pure Web Audio API procedural synthesis · zero bandwidth, works offline on flights or subways. Stack with Rain Layer above.',
-                      '纯 Web Audio API 实时合成，0 流量消耗、断网/地铁/高铁均可用。支持叠加顶部「雨声叠底」。'
+                      '纯 Web Audio API 实时合成，0 流量消耗、断网/地铁/高铁均可用。支持叠加顶部「雨声叠底」。',
+                      '純粋な Web Audio API リアルタイム合成。通信量ゼロ・オフライン環境でも再生可能。上部の「雨音重ね」と併用できます。'
                     )}
                   </div>
                   <div className="radio-station-grid">
@@ -1488,7 +1576,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           <div className="radio-station-top">
                             <span className="radio-station-freq">{ch.code}</span>
                             <span className={`pill ${isLive ? 'pill-good' : 'pill-muted'}`}>
-                              {isLive ? t('ACTIVE', '合成中') : t('OFFLINE', '离线可用')}
+                              {isLive ? t('ACTIVE', '合成中', '再生中') : t('OFFLINE', '离线可用', 'オフライン可')}
                             </span>
                           </div>
                           <div className="radio-station-name">{loc.name}</div>
@@ -1500,12 +1588,14 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                 </div>
               )}
 
-              {/* TAB 3 (Top Part): VIP Launch Bar + Smart Link Form + Saved List + QQ VIP Card */}
+              {/* TAB 3: Quick Music Launchers + Saved Playlists + Direct Streams */}
               {deckTab === 'custom' && (
                 <div className="radio-tab-body">
                   <div className="radio-vip-bar">
                     <div className="radio-vip-head">
-                      <span className="pill pill-gold">双平台 VIP 快捷直达</span>
+                      <span className="pill pill-gold">
+                        {t('MUSIC QUICK LAUNCH', '双平台 VIP 快捷直达', '音楽サービス直リンク')}
+                      </span>
                       <div className="radio-vip-links">
                         <a
                           className="btn btn-sm btn-primary"
@@ -1513,7 +1603,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          网易云音乐 <ExternalLink size={12} />
+                          {t('NetEase Music', '网易云音乐', '網易雲音楽')} <ExternalLink size={12} />
                         </a>
                         <a
                           className="btn btn-sm btn-accent"
@@ -1521,12 +1611,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          QQ 音乐 <ExternalLink size={12} />
+                          {t('QQ Music', 'QQ 音乐', 'QQ音楽')} <ExternalLink size={12} />
                         </a>
                       </div>
                     </div>
                     <div className="radio-vip-tip">
-                      你已有双平台 VIP：网易云支持歌单内嵌 + VIP 原站直达无损；QQ 音乐支持收藏歌单卡片 + 一键唤起 VIP 播放
+                      {t(
+                        'Supports Spotify, Apple Music, NetEase embedded players, QQ Music quick cards, and direct MP3/stream URLs.',
+                        '支持网易云 / Spotify / Apple Music 内嵌歌单、QQ 音乐快捷卡片与 MP3 音频直链收藏。',
+                        'Spotify・Apple Music・網易雲音楽の埋込再生、QQ音楽カード、MP3直リンク保存に対応しています。'
+                      )}
                     </div>
                   </div>
 
@@ -1537,7 +1631,11 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         type="text"
                         value={linkInput}
                         onChange={(e) => setLinkInput(e.target.value)}
-                        placeholder="粘贴网易云 / QQ 音乐 / Spotify / Apple Music 链接或 MP3 直链..."
+                        placeholder={t(
+                          'Paste Spotify / Apple Music / NetEase / QQ Music link or direct MP3 stream...',
+                          '粘贴网易云 / QQ 音乐 / Spotify / Apple Music 链接或 MP3 直链...',
+                          'Spotify / Apple Music / 網易雲 / MP3 直リンクを貼り付け...'
+                        )}
                       />
                       <div className="radio-link-row2">
                         <input
@@ -1545,26 +1643,29 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           type="text"
                           value={titleInput}
                           onChange={(e) => setTitleInput(e.target.value)}
-                          placeholder="歌单名称（可选，留空自动识别）"
+                          placeholder={t(
+                            'Playlist title (optional, auto-detected)',
+                            '歌单名称（可选，留空自动识别）',
+                            'プレイリスト名（任意・自動判別）'
+                          )}
                         />
                         <button type="submit" className="btn btn-primary">
-                          <Plus size={14} /> 收藏并打开
+                          <Plus size={14} /> {t('Save & Open', '收藏并打开', '保存して開く')}
                         </button>
                       </div>
                     </div>
                     {linkErr && <div className="radio-err-text">{linkErr}</div>}
                   </form>
 
-                  {/* QQ Music Honest VIP Launch Card */}
                   {activeQqSource && (
                     <div className="radio-qq-card">
                       <div className="radio-qq-head">
-                        <span className="pill pill-gold">QQ音乐 VIP 卡片</span>
+                        <span className="pill pill-gold">{t('QQ Music VIP Card', 'QQ音乐 VIP 卡片', 'QQ音楽 VIP カード')}</span>
                         <button
                           type="button"
                           className="btn btn-icon btn-sm"
                           onClick={() => setActiveQqSource(null)}
-                          aria-label="关闭卡片"
+                          aria-label={t('Close card', '关闭卡片', 'カードを閉じる')}
                         >
                           <X size={13} />
                         </button>
@@ -1572,7 +1673,11 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       <div className="radio-qq-title">{activeQqSource.title}</div>
                       <div className="radio-qq-note">
                         {activeQqSource.note ||
-                          'QQ音乐官方限制第三方 iframe 播放 VIP 完整音频，点右侧按钮直接唤起 QQ 音乐 VIP 播放'}
+                          t(
+                            'QQ Music restricts third-party iframe VIP playback — click below to launch directly in QQ Music.',
+                            'QQ音乐官方限制第三方 iframe 播放 VIP 完整音频，点右侧按钮直接唤起 QQ 音乐 VIP 播放',
+                            'QQ音楽は外部 iframe での VIP 再生を制限しているため、下のボタンから直接開いてください。'
+                          )}
                       </div>
                       <div className="radio-qq-actions">
                         <a
@@ -1581,17 +1686,20 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          一键唤起 QQ 音乐 VIP 播放 <ExternalLink size={13} />
+                          {t('Launch in QQ Music', '一键唤起 QQ 音乐 VIP 播放', 'QQ音楽で再生')} <ExternalLink size={13} />
                         </a>
                       </div>
                     </div>
                   )}
 
-                  {/* Saved Custom Sources */}
                   {customSources.length > 0 && (
                     <div className="radio-saved-list">
                       <div className="field-label" style={{ marginBottom: 6 }}>
-                        已收藏歌单 / 音频源（{customSources.length}）
+                        {t(
+                          `Saved Playlists / Streams (${customSources.length})`,
+                          `已收藏歌单 / 音频源（${customSources.length}）`,
+                          `保存済みプレイリスト / ストリーム（${customSources.length}）`
+                        )}
                       </div>
                       {customSources.map((src) => {
                         const isCur =
@@ -1605,7 +1713,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                               className="radio-saved-main"
                               onClick={() => activateCustomSource(src)}
                             >
-                              <span className="pill pill-primary">{PLATFORM_LABELS[src.platform]}</span>
+                              <span className="pill pill-primary">{platformLabels[src.platform]}</span>
                               <span className="radio-saved-title">{src.title}</span>
                             </button>
                             <div className="radio-saved-actions">
@@ -1614,16 +1722,16 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                                 href={src.rawUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                title="在原站打开 VIP 无损播放"
+                                title={t('Open original link', '在原站打开 VIP 无损播放', '元サイトで開く')}
                               >
-                                <Link2 size={12} /> VIP原站
+                                <Link2 size={12} /> {t('Source', 'VIP原站', '元サイト')}
                               </a>
                               <button
                                 type="button"
                                 className="btn btn-icon btn-sm"
                                 onClick={() => handleDeleteCustomSource(src.id)}
-                                title="删除收藏"
-                                aria-label="删除收藏"
+                                title={t('Delete', '删除收藏', '削除')}
+                                aria-label={t('Delete', '删除收藏', '削除')}
                               >
                                 <Trash2 size={13} />
                               </button>
@@ -1648,7 +1756,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                           className={`btn btn-sm ${focusPresetMin === min ? 'btn-primary' : ''}`}
                           onClick={() => selectFocusPreset(min)}
                         >
-                          {min} 分钟
+                          {t(`${min} min`, `${min} 分钟`, `${min} 分`)}
                         </button>
                       ))}
                     </div>
@@ -1656,27 +1764,37 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                     <div className="radio-focus-clock">{formatCountdown(focusRemainingSec)}</div>
 
                     <div className="radio-focus-actions">
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={toggleFocusTimer}
-                      >
+                      <button type="button" className="btn btn-primary" onClick={toggleFocusTimer}>
                         {focusRunning ? <Pause size={15} /> : <Play size={15} />}
-                        <span>{focusRunning ? '暂停计时' : '开始专注'}</span>
+                        <span>
+                          {focusRunning
+                            ? t('Pause Timer', '暂停计时', '一時停止')
+                            : t('Start Focus', '开始专注', '集中を開始')}
+                        </span>
                       </button>
                       <button type="button" className="btn" onClick={resetFocusTimer}>
-                        <RotateCcw size={14} /> 重置
+                        <RotateCcw size={14} /> {t('Reset', '重置', 'リセット')}
                       </button>
                     </div>
 
                     <div style={{ width: '100%' }}>
-                      <label className="field-label">本次专注主题（可选，仅在你手动确认入账时记录）</label>
+                      <label className="field-label">
+                        {t(
+                          'Focus topic (optional — only saved if you confirm logging XP)',
+                          '本次专注主题（可选，仅在你手动确认入账时记录）',
+                          '集中テーマ（任意・完了後に手動確定した場合のみ記録）'
+                        )}
+                      </label>
                       <input
                         className="input"
                         type="text"
                         value={focusNote}
                         onChange={(e) => setFocusNote(e.target.value)}
-                        placeholder="例如：系统架构重构 / 深度写作 / 代码调试"
+                        placeholder={t(
+                          'e.g., System architecture refactor / Deep writing / Debugging',
+                          '例如：系统架构重构 / 深度写作 / 代码调试',
+                          '例：アーキテクチャ設計 / 論文執筆 / デバッグ'
+                        )}
                       />
                     </div>
 
@@ -1685,11 +1803,19 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                         <div className="radio-focus-confirm-head">
                           <CheckCircle2 size={16} />
                           <span>
-                            专注完成（{focusCompletedMin} 分钟）· 是否记入 CRAFT（deep_work +25 XP）？
+                            {t(
+                              `Focus complete (${focusCompletedMin}m) · Log to CRAFT (deep_work +25 XP)?`,
+                              `专注完成（${focusCompletedMin} 分钟）· 是否记入 CRAFT（deep_work +25 XP）？`,
+                              `集中完了（${focusCompletedMin}分）· CRAFT（deep_work +25 XP）に記録しますか？`
+                            )}
                           </span>
                         </div>
                         <div className="radio-focus-confirm-sub">
-                          专注电台绝不自动刷分；确认本段确实为有效深度推进后再写入事件流。
+                          {t(
+                            'Focus Radio never auto-farms XP — confirm only after real deep work.',
+                            '专注电台绝不自动刷分；确认本段确实为有效深度推进后再写入事件流。',
+                            '自動加算は行いません。実のある集中作業だった場合のみ記録してください。'
+                          )}
                         </div>
                         {focusLogErr && <div className="radio-err-text">{focusLogErr}</div>}
                         <div className="radio-focus-confirm-btns">
@@ -1699,7 +1825,9 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                             disabled={focusLogging}
                             onClick={handleConfirmFocusXp}
                           >
-                            {focusLogging ? '写入中...' : '确认记入 CRAFT (+25 XP)'}
+                            {focusLogging
+                              ? t('Saving...', '写入中...', '記録中...')
+                              : t('Confirm & Log CRAFT (+25 XP)', '确认记入 CRAFT (+25 XP)', 'CRAFT に記録 (+25 XP)')}
                           </button>
                           <button
                             type="button"
@@ -1710,13 +1838,17 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                               setFocusRemainingSec(focusPresetMin * 60);
                             }}
                           >
-                            暂不记录
+                            {t('Skip', '暂不记录', '記録しない')}
                           </button>
                         </div>
                       </div>
                     ) : (
                       <div className="muted-gap" style={{ width: '100%', textAlign: 'center' }}>
-                        倒计时可在收起面板后继续在悬浮条运行；结束时会提示音效并由你手动确认是否记入 CRAFT。
+                        {t(
+                          'Countdown keeps running in the floating mini-bar when closed; plays a chime on finish for manual CRAFT confirmation.',
+                          '倒计时可在收起面板后继续在悬浮条运行；结束时会提示音效并由你手动确认是否记入 CRAFT。',
+                          'パネルを閉じてもミニバーでカウント継続。終了時にサウンド通知し、手動で CRAFT に記録できます。'
+                        )}
                       </div>
                     )}
                   </div>
@@ -1725,7 +1857,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
             </div>
           ) : null}
 
-          {/* Slot 1: Persistent Embed Player Host (ALWAYS same fiber slot so iframe never unmounts!) */}
+          {/* Slot 1: Persistent Embed Player Host */}
           {activeEmbedSource?.embedUrl ? (
             <div
               key="radio-embed-host"
@@ -1734,7 +1866,7 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
               {open && deckTab === 'custom' ? (
                 <div className="radio-embed-bar">
                   <div className="radio-embed-meta">
-                    <span className="pill pill-accent">{PLATFORM_LABELS[activeEmbedSource.platform]}</span>
+                    <span className="pill pill-accent">{platformLabels[activeEmbedSource.platform]}</span>
                     <span className="radio-embed-title">{activeEmbedSource.title}</span>
                   </div>
                   <div className="radio-embed-btns">
@@ -1744,10 +1876,10 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      VIP 原站打开 <ExternalLink size={12} />
+                      {t('Open Original', 'VIP 原站打开', '元サイトで開く')} <ExternalLink size={12} />
                     </a>
                     <button type="button" className="btn btn-sm" onClick={stopEmbed}>
-                      停止内嵌
+                      {t('Stop Embed', '停止内嵌', '停止')}
                     </button>
                   </div>
                 </div>
@@ -1765,15 +1897,25 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
             </div>
           ) : null}
 
-          {/* Slot 2: Local Device Audio Picker (shown in custom tab when open) */}
+          {/* Slot 2: Local Device Audio Picker */}
           {open && deckTab === 'custom' ? (
             <div className="radio-local-box">
               <div className="radio-local-head">
                 <div>
                   <div className="field-label" style={{ marginBottom: 2 }}>
-                    本地设备音频（纯浏览器本地解码，不上传服务器）
+                    {t(
+                      'Local Device Audio (decoded strictly in browser, never uploaded)',
+                      '本地设备音频（纯浏览器本地解码，不上传服务器）',
+                      'ローカル音声ファイル（ブラウザ内で直接再生・アップロードなし）'
+                    )}
                   </div>
-                  <div className="card-sub">支持 MP3 / FLAC / M4A / WAV / OGG 多选连续播放</div>
+                  <div className="card-sub">
+                    {t(
+                      'Supports multi-file continuous playback: MP3 / FLAC / M4A / WAV / OGG',
+                      '支持 MP3 / FLAC / M4A / WAV / OGG 多选连续播放',
+                      'MP3 / FLAC / M4A / WAV / OGG 複数選択・連続再生に対応'
+                    )}
+                  </div>
                 </div>
                 <div className="radio-local-actions">
                   <input
@@ -1789,11 +1931,11 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
                     className="btn btn-sm"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <FolderOpen size={13} /> 选择本地音频
+                    <FolderOpen size={13} /> {t('Pick Audio Files', '选择本地音频', 'ファイルを選択')}
                   </button>
                   {localTracks.length > 0 && (
                     <button type="button" className="btn btn-sm" onClick={handleClearLocalTracks}>
-                      清空列表
+                      {t('Clear List', '清空列表', 'リストをクリア')}
                     </button>
                   )}
                 </div>
@@ -1801,24 +1943,24 @@ export const RadioDock: React.FC<Props> = ({ soundOn, today, onUpdated }) => {
 
               {localTracks.length > 0 && (
                 <div className="radio-local-list">
-                  {localTracks.map((t, idx) => {
+                  {localTracks.map((tr, idx) => {
                     const isCur = activeKind === 'local' && localIndex === idx;
                     return (
-                      <div key={t.id} className={`radio-saved-item ${isCur ? 'active' : ''}`}>
+                      <div key={tr.id} className={`radio-saved-item ${isCur ? 'active' : ''}`}>
                         <button
                           type="button"
                           className="radio-saved-main"
                           onClick={() => playLocalTrackAt(idx)}
                         >
                           <span className="pill pill-good">{idx + 1}</span>
-                          <span className="radio-saved-title">{t.name}</span>
-                          {t.size > 0 && <span className="card-sub">{formatFileSize(t.size)}</span>}
+                          <span className="radio-saved-title">{tr.name}</span>
+                          {tr.size > 0 && <span className="card-sub">{formatFileSize(tr.size)}</span>}
                         </button>
                         <button
                           type="button"
                           className="btn btn-icon btn-sm"
                           onClick={() => handleRemoveLocalTrack(idx)}
-                          aria-label="移除本地音频"
+                          aria-label={t('Remove track', '移除本地音频', 'トラックを削除')}
                         >
                           <Trash2 size={13} />
                         </button>

@@ -5,28 +5,29 @@
 **A Local-First, Git-Backed, AI-Native Real-Time Life Console & Personal OS Template**
 
 [![Live Website](https://img.shields.io/badge/Website-caseclose.github.io%2Fvice--life--hud-00f0ff.svg)](https://caseclose.github.io/vice-life-hud/)
-[![Interactive Sandbox](https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20HUD-ff2e93.svg)](https://caseclose.github.io/vice-life-hud/demo/?lang=en)
+[![Interactive Sandbox](https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20HUD-ff2e93.svg)](https://caseclose.github.io/vice-life-hud/demo/)
 [![Platforms](https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-38bdf8.svg)](#1-minute-local-quick-start)
+[![Languages](https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-10b981.svg)](#key-features)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ef2a4.svg)](./LICENSE)
 [![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#cloud-private-pwa-deployment)
 [![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#key-features)
 
-**English** | [简体中文](./README.zh-CN.md)
+**English** | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
-[🌐 **Project Homepage**](https://caseclose.github.io/vice-life-hud/) · [▶ **Try Live Interactive Sandbox**](https://caseclose.github.io/vice-life-hud/demo/?lang=en)
+[🌐 **Project Homepage**](https://caseclose.github.io/vice-life-hud/) · [▶ **Try Live Interactive Sandbox**](https://caseclose.github.io/vice-life-hud/demo/)
 
 </div>
 
 > **Privacy & Synthetic Data Notice**: All profiles (`Alex` / `@alex`), journal entries, decisions, behavioral events, and `sample-finance/` CSV snapshots included in this repository are **100% synthetic fictional demo data**. **Before recording any real personal or financial data, fork or clone into your own Private GitHub repository.**
 
 <p align="center">
-  <a href="https://caseclose.github.io/vice-life-hud/demo/?lang=en">
+  <a href="https://caseclose.github.io/vice-life-hud/demo/">
     <img src="./docs/screenshots/en/desktop-vice-dark.png" alt="VICE LIFE HUD - Vice Neon Dark Theme (English)" width="100%" />
   </a>
 </p>
 
 <details>
-<summary><b>More Previews: Warm Study Light Theme / Finance Pulse / 360px Mobile VICE FM</b></summary>
+<summary><b>More Previews: Warm Study Light Theme / Finance Pulse / 360px Mobile VICE FM / Desktop Tray</b></summary>
 
 #### Warm Study (Light Mode)
 <p align="center">
@@ -45,7 +46,7 @@
 
 #### Desktop System Tray & Menu Bar Companion (macOS · Windows · Linux)
 <p align="center">
-  <a href="https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=en">
+  <a href="https://caseclose.github.io/vice-life-hud/demo/?surface=menubar">
     <img src="./docs/screenshots/en/menubar-vice-dark.png" alt="VICE LIFE HUD - Desktop Tray / Menu Bar Companion (English)" width="384" />
   </a>
 </p>
@@ -72,18 +73,18 @@ Most personal dashboards lock your life history inside proprietary SaaS database
 
 ## Key Features
 
-- **Bilingual UI (`EN / 中文`)**: Switch interface language on the fly in the top bar (defaults to English, remembers your choice).
+- **Tri-Lingual UI (`English / 中文 / 日本語`)**: GitHub README & Project Homepage default to **English**; every HUD surface (Web HUD, Cloud Login Gate, macOS/Windows/Linux Tray, Offline Static Dashboard) **automatically follows your OS / browser language** and lets you switch anytime with persistent preference sync.
 - **Six-Axis RPG Attributes**: `PHYSIQUE`, `CRAFT`, `COMMS`, `DISCIPLINE`, `BONDS`, and `RUNWAY`, fully configurable in `metrics/config.json`.
-- **Daily Vitals & One-Tap Logging**: Hydration (`+1 Cup / +250 ml`), Standing breaks (`+1x`), Steps, Sleep, Workouts, Weight, 24-Hour Impulse Cooling-Off Brakes, Pure Leisure Experiences, Presentations, Social Bonds, plus wearable JSON/CSV import.
+- **Daily Vitals & One-Tap Logging**: Hydration (`+1 Cup / +250 ml`), Standing breaks (`+1x`), Steps, Tea Break, Sleep, Workouts, Weight, 24-Hour Impulse Cooling-Off Brakes, Pure Leisure Experiences, Presentations, Social Bonds, plus wearable JSON/CSV import.
 - **Finance Pulse (Optional Dual-Repo)**: Connects to your private finance repo (or `./sample-finance` out of the box) to compute Net Worth, Defensive Liquidity, interactive **Freedom Runway Simulator**, Monthly Leisure Hard Cap, Cooling-Off Savings, DCA discipline checks, and one-tap **Privacy / Boss Blur Mode**.
 - **VICE FM Companion Radio**:
-  - **49 curated HD live FM streams** (🇺🇸 North America 20, 🇪🇺 Europe 15, 🌏 APAC 7, 🌴 Vice 7) with bitrate badges, instant bilingual search, and shuffle;
+  - **49 curated HD live FM streams** (🇺🇸 North America 20, 🇪🇺 Europe 15, 🌏 APAC 7, 🌴 Vice 7) with bitrate badges, instant tri-lingual search, and shuffle;
   - **4 offline Web Audio API ambient generators** + independent **Rain Layer**;
   - Quick launchers for NetEase / QQ Music / Spotify / Apple Music playlists, local audio file playback, and a built-in Focus Timer.
 - **6 Visual Themes + Auto System Mode**: 3 Palettes (`Vice Neon`, `Tactical HUD`, `Warm Study`) × `Follow System / Light / Dark`, tested down to `360px` mobile viewports with zero horizontal overflow.
 - **Cross-Platform Desktop Tray / Menu Bar Companion (`macOS · Windows · Linux`)**:
   - **macOS**: Ultra-lightweight native Swift app (`hud/macos/`, ~180 KB binary, zero Electron runtime) in your top menu bar;
-  - **Windows 10/11 & Linux (X11 / Wayland)**: Cross-platform System Tray companion (`hud/desktop/`) with live HiDPI sculpted XP-ring icon, taskbar-aware floating popover (`?surface=menubar`), one-tap Daily Vitals, background VICE FM, local or Cloud PWA URL switching, Launch at Login (Windows registry / Linux XDG autostart), and CI-built `.exe` (NSIS + Portable) / `.AppImage` / `.deb` installers. ([Preview popover online](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=en))
+  - **Windows 10/11 & Linux (X11 / Wayland)**: Cross-platform System Tray companion (`hud/desktop/`) with live HiDPI sculpted XP-ring icon, taskbar-aware floating popover (`?surface=menubar`), one-tap Daily Vitals, background VICE FM, native `EN / 中文 / 日本語` menus, local or Cloud PWA URL switching, Launch at Login (Windows registry / Linux XDG autostart), and CI-built `.exe` (NSIS + Portable) / `.AppImage` / `.deb` installers. ([Preview popover online](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar))
 - **Real-Time Freshness Bar**: Displays the exact latest content update timestamp across both repos alongside the frontend build time.
 - **AI Agent Native Workflow**: Ships with [`AGENTS.md`](./AGENTS.md), decision backfill checker (`tools/check_backfill.py`), AI advice ledger auditor (`tools/check_advice.py`), and an offline single-file HTML fallback builder (`tools/build_dashboard.py`).
 
@@ -176,7 +177,7 @@ No secrets or raw financial data are ever committed. Cloud deployments lock all 
 ```text
 vice-life-hud/
 ├── AGENTS.md                   # AI Agent collaboration protocol (append-only, fact-grounded)
-├── site/                       # Official GitHub Pages landing page (EN/ZH synced)
+├── site/                       # Official GitHub Pages landing page (EN default · ZH / JA)
 ├── metrics/
 │   ├── config.json             # Profile, missions, XP rules, guardrails, finance path
 │   └── events-2026.jsonl       # Append-only behavioral event stream
@@ -187,10 +188,12 @@ vice-life-hud/
 ├── sample-finance/             # Fictional CSV demo data (move to a private repo for real use)
 ├── hud/
 │   ├── server/                 # Zero-dependency Python stdlib local backend (HTTP + SSE)
-│   └── web/                    # React 18 + TypeScript + Vite + Recharts PWA (EN/ZH + Demo mode)
+│   ├── web/                    # React 18 + TypeScript + Vite + Recharts PWA (EN/ZH/JA + Demo)
+│   ├── macos/                  # Native Swift macOS Menu Bar app (EN/ZH/JA)
+│   └── desktop/                # Cross-platform Windows / Linux System Tray companion (EN/ZH/JA)
 ├── functions/                  # Cloudflare Pages Functions edge backend (TypeScript)
 ├── api/                        # Vercel Python serverless entry
-└── tools/                      # CLI utilities, demo exporter & launcher script
+└── tools/                      # Cross-platform launchers, demo exporter & audit scripts
 ```
 
 ---

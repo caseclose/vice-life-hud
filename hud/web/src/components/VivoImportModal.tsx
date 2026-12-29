@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, Watch, X } from 'lucide-react';
 import { api } from '../api';
+import { useLang } from '../i18n';
 import { HudState } from '../types';
 
 export const VivoImportModal: React.FC<{
@@ -8,6 +9,7 @@ export const VivoImportModal: React.FC<{
   onClose: () => void;
   onUpdated: (state: HudState) => void;
 }> = ({ open, onClose, onUpdated }) => {
+  const { t } = useLang();
   const [subTab, setSubTab] = useState<'export' | 'keep' | 'json'>('export');
   const [fileName, setFileName] = useState('');
   const [fileB64, setFileB64] = useState('');
@@ -26,8 +28,8 @@ export const VivoImportModal: React.FC<{
           type: 'sleep_hit',
           value: 7.4,
           unit: 'h',
-          note: 'vivo Watch GT2 截图同步睡眠 7.4h',
-          source: 'vivo_screenshot',
+          note: 'Wearable sleep sync 7.4h',
+          source: 'wearable_import',
         },
         {
           date: new Date().toISOString().slice(0, 10),
@@ -35,8 +37,8 @@ export const VivoImportModal: React.FC<{
           type: 'steps',
           value: 7850,
           unit: 'steps',
-          note: 'vivo Watch GT2 今日步数 7,850 步',
-          source: 'vivo_screenshot',
+          note: 'Daily steps 7,850',
+          source: 'wearable_import',
         },
         {
           date: new Date().toISOString().slice(0, 10),
@@ -44,8 +46,8 @@ export const VivoImportModal: React.FC<{
           type: 'stand',
           value: 11,
           unit: '次',
-          note: 'vivo Watch GT2 起立活动 11 次',
-          source: 'vivo_screenshot',
+          note: 'Stand breaks 11x',
+          source: 'wearable_import',
         },
       ],
       null,
@@ -76,7 +78,13 @@ export const VivoImportModal: React.FC<{
 
   const runVivoExport = async (dryRun: boolean) => {
     if (!fileB64) {
-      setErr('请先选择 vivo 官网导出的 .zip / .xlsx / .csv 文件');
+      setErr(
+        t(
+          'Please pick an exported .zip / .xlsx / .csv file first',
+          '请先选择导出的 .zip / .xlsx / .csv 文件',
+          '先に .zip / .xlsx / .csv ファイルを選択してください'
+        )
+      );
       return;
     }
     setBusy(true);
@@ -91,13 +99,25 @@ export const VivoImportModal: React.FC<{
       });
       if (dryRun) {
         setPreview(res);
-        setMsg(`预览成功：扫描 ${res.files_scanned?.length || 0} 个表，解析出 ${res.count} 条健康事件`);
+        setMsg(
+          t(
+            `Preview ready: scanned ${res.files_scanned?.length || 0} tables, parsed ${res.count} health events`,
+            `预览成功：扫描 ${res.files_scanned?.length || 0} 个表，解析出 ${res.count} 条健康事件`,
+            `プレビュー完了：${res.files_scanned?.length || 0} テーブルから ${res.count} 件のイベントを抽出`
+          )
+        );
       } else {
-        setMsg(`导入完成：新增 ${res.inserted} 条，幂等跳过 ${res.skipped} 条`);
+        setMsg(
+          t(
+            `Import complete: inserted ${res.inserted}, skipped ${res.skipped} duplicates`,
+            `导入完成：新增 ${res.inserted} 条，幂等跳过 ${res.skipped} 条`,
+            `インポート完了：新規 ${res.inserted} 件、重複スキップ ${res.skipped} 件`
+          )
+        );
         if (res.state) onUpdated(res.state);
       }
     } catch (ex: any) {
-      setErr(ex.message || '解析失败');
+      setErr(ex.message || t('Parse failed', '解析失败', '解析に失敗しました'));
     } finally {
       setBusy(false);
     }
@@ -109,10 +129,16 @@ export const VivoImportModal: React.FC<{
     setMsg('');
     try {
       const res = await api.importKeepSync({ account: keepAccount, password: keepPwd, dry_run: false });
-      setMsg(`Keep 同步成功：新增 ${res.inserted} 条运动记录，跳过重复 ${res.skipped} 条`);
+      setMsg(
+        t(
+          `Keep synced: inserted ${res.inserted} workouts, skipped ${res.skipped} duplicates`,
+          `Keep 同步成功：新增 ${res.inserted} 条运动记录，跳过重复 ${res.skipped} 条`,
+          `Keep 同期完了：新規 ${res.inserted} 件、重複スキップ ${res.skipped} 件`
+        )
+      );
       if (res.state) onUpdated(res.state);
     } catch (ex: any) {
-      setErr(ex.message || 'Keep 同步失败');
+      setErr(ex.message || t('Keep sync failed', 'Keep 同步失败', 'Keep 同期に失敗しました'));
     } finally {
       setBusy(false);
     }
@@ -126,10 +152,16 @@ export const VivoImportModal: React.FC<{
       const parsed = JSON.parse(jsonText);
       const arr = Array.isArray(parsed) ? parsed : [parsed];
       const res = await api.postEventsBatch(arr);
-      setMsg(`批量写入成功：新增 ${res.inserted} 条，跳过重复 ${res.skipped} 条`);
+      setMsg(
+        t(
+          `Batch imported: inserted ${res.inserted}, skipped ${res.skipped} duplicates`,
+          `批量写入成功：新增 ${res.inserted} 条，跳过重复 ${res.skipped} 条`,
+          `一括取込完了：新規 ${res.inserted} 件、重複スキップ ${res.skipped} 件`
+        )
+      );
       if (res.state) onUpdated(res.state);
     } catch (ex: any) {
-      setErr(ex.message || 'JSON 格式或写入错误');
+      setErr(ex.message || t('Invalid JSON or write error', 'JSON 格式或写入错误', 'JSON 形式または書込エラー'));
     } finally {
       setBusy(false);
     }
@@ -140,37 +172,48 @@ export const VivoImportModal: React.FC<{
       <div className="modal-panel wide" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
           <h3 className="card-title">
-            <Watch size={16} /> VIVO WATCH GT2 &amp; iQOO 健康数据同步中心
+            <Watch size={16} />{' '}
+            {t('WEARABLE & HEALTH DATA SYNC', '穿戴设备 & 健康数据同步中心', 'ウェアラブル & ヘルスデータ同期')}
           </h3>
-          <button className="btn btn-icon" onClick={onClose}>
+          <button className="btn btn-icon" onClick={onClose} aria-label={t('Close', '关闭', '閉じる')}>
             <X size={16} />
           </button>
         </div>
 
         <div className="muted-gap" style={{ marginTop: 0, marginBottom: 14 }}>
-          vivo 健康 App 不原生写入 Health Connect，本看板为你打通三条零阻塞同步路径：<strong>① vivo 官方导出 ZIP/Excel 批量导入</strong>、<strong>② vivo 健康 → Keep 自动同步运动桥</strong>、<strong>③ 截图发 AI 后一键导入结构化 JSON</strong>（全部按 ID 幂等去重）。
+          {t(
+            'Three idempotent zero-friction import paths (deduplicated by event ID): ① Official Health Export ZIP/Excel/CSV, ② Keep Workout Bridge, ③ Structured JSON batch from AI screenshot parsing.',
+            '打通三条零阻塞同步路径（全部按 ID 幂等去重）：① 官方导出 ZIP/Excel/CSV 批量导入、② Keep 自动同步运动桥、③ 截图发 AI 后一键导入结构化 JSON。',
+            'ID 重複排除に対応した3つの取込ルート：① 公式エクスポート ZIP/Excel/CSV 一括取込、② Keep 運動ブリッジ同期、③ AI スクショ解析 JSON の一括登録。'
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
           <button className={`btn btn-sm ${subTab === 'export' ? 'btn-primary' : ''}`} onClick={() => setSubTab('export')}>
-            1. vivo 官方导出包 (.zip / .xlsx / .csv)
+            {t('1. Export Package (.zip / .xlsx / .csv)', '1. 官方导出包 (.zip / .xlsx / .csv)', '1. エクスポート (.zip/.xlsx/.csv)')}
           </button>
           <button className={`btn btn-sm ${subTab === 'keep' ? 'btn-primary' : ''}`} onClick={() => setSubTab('keep')}>
-            2. vivo → Keep 运动桥接
+            {t('2. Keep Workout Bridge', '2. Keep 运动桥接', '2. Keep 運動連携')}
           </button>
           <button className={`btn btn-sm ${subTab === 'json' ? 'btn-primary' : ''}`} onClick={() => setSubTab('json')}>
-            3. AI 读截图 JSON 批量导入
+            {t('3. JSON Batch Import', '3. AI 读截图 JSON 批量导入', '3. JSON 一括インポート')}
           </button>
         </div>
 
         {subTab === 'export' && (
           <div className="stack" style={{ gap: 12 }}>
             <div style={{ fontSize: 12.5, color: 'var(--ink-dim)' }}>
-              路径：vivo 官网「管理 vivo 应用数据 → 健康 → 导出接口」申请（通常半小时收到 ZIP 与短信解压密码），直接在此选择文件预览并去重导入。
+              {t(
+                'Pick your exported health archive (.zip, .xlsx, or .csv) to preview parsed events before idempotent import.',
+                '直接选择导出的健康数据压缩包或表格文件，预览解析结果后一键去重导入。',
+                'エクスポートした健康データ（.zip / .xlsx / .csv）を選択し、プレビュー確認後に重複排除インポートできます。'
+              )}
             </div>
             <div className="form-grid">
               <div>
-                <label className="field-label">选择导出文件 (.zip / .xlsx / .csv)</label>
+                <label className="field-label">
+                  {t('Select file (.zip / .xlsx / .csv)', '选择导出文件 (.zip / .xlsx / .csv)', 'ファイル選択 (.zip / .xlsx / .csv)')}
+                </label>
                 <input
                   className="input"
                   type="file"
@@ -179,22 +222,24 @@ export const VivoImportModal: React.FC<{
                 />
               </div>
               <div>
-                <label className="field-label">ZIP 解压密码（如短信收到密码，可选）</label>
+                <label className="field-label">
+                  {t('ZIP Password (optional)', 'ZIP 解压密码（可选）', 'ZIP パスワード（任意）')}
+                </label>
                 <input
                   className="input"
                   type="password"
                   value={zipPwd}
                   onChange={(e) => setZipPwd(e.target.value)}
-                  placeholder="无密码可留空"
+                  placeholder={t('Leave blank if unprotected', '无密码可留空', 'なければ空欄')}
                 />
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn" disabled={busy || !fileB64} onClick={() => runVivoExport(true)}>
-                <Upload size={14} /> 预览解析结果
+                <Upload size={14} /> {t('Preview Parse', '预览解析结果', '解析プレビュー')}
               </button>
               <button className="btn btn-primary" disabled={busy || !fileB64} onClick={() => runVivoExport(false)}>
-                正式写入事件流（自动去重）
+                {t('Import Events (Deduped)', '正式写入事件流（自动去重）', 'イベントへ正式取込')}
               </button>
             </div>
             {preview?.events?.length > 0 && (
@@ -202,10 +247,10 @@ export const VivoImportModal: React.FC<{
                 <table className="table-clean">
                   <thead>
                     <tr>
-                      <th>日期</th>
-                      <th>类型</th>
-                      <th>数值</th>
-                      <th>说明</th>
+                      <th>{t('Date', '日期', '日付')}</th>
+                      <th>{t('Type', '类型', '種別')}</th>
+                      <th>{t('Value', '数值', '値')}</th>
+                      <th>{t('Note', '说明', 'メモ')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -230,21 +275,40 @@ export const VivoImportModal: React.FC<{
         {subTab === 'keep' && (
           <div className="stack" style={{ gap: 12 }}>
             <div style={{ fontSize: 12.5, color: 'var(--ink-dim)' }}>
-              在手机「vivo 健康 App → 我的 → 第三方账号绑定」里绑定 <strong>Keep</strong> 后，Watch GT2 录制的户外跑/室内跑/徒步/骑行会自动流进 Keep。登录凭证仅用于本机拉取，会话 token 仅存于已被 gitignore 的 <code>hud/.runtime/</code>，绝不进入仓库。
+              {t(
+                'Link your wearable app to Keep to sync runs, hikes, and rides automatically. Credentials are used locally only; session tokens live in gitignored hud/.runtime/ and are never committed.',
+                '在穿戴设备健康 App 绑定 Keep 后，录制的跑步/徒步/骑行会自动流入 Keep。凭证仅用于本机拉取，token 仅存于已被 gitignore 的 hud/.runtime/，绝不进入仓库。',
+                'ウェアラブルを Keep に連携すると運動記録を自動取得できます。認証情報はローカル取得専用で、トークンは gitignore 対象の hud/.runtime/ のみに保存されます。'
+              )}
             </div>
             <div className="form-grid">
               <div>
-                <label className="field-label">Keep 手机号或邮箱（已有本地缓存可留空）</label>
-                <input className="input" value={keepAccount} onChange={(e) => setKeepAccount(e.target.value)} placeholder="138xxxx / email" />
+                <label className="field-label">
+                  {t('Keep Phone or Email (optional if cached)', 'Keep 手机号或邮箱（已有本地缓存可留空）', 'Keep 電話番号またはメール')}
+                </label>
+                <input
+                  className="input"
+                  value={keepAccount}
+                  onChange={(e) => setKeepAccount(e.target.value)}
+                  placeholder="phone / email"
+                />
               </div>
               <div>
-                <label className="field-label">Keep 密码</label>
-                <input className="input" type="password" value={keepPwd} onChange={(e) => setKeepPwd(e.target.value)} placeholder="••••••••" />
+                <label className="field-label">{t('Keep Password', 'Keep 密码', 'Keep パスワード')}</label>
+                <input
+                  className="input"
+                  type="password"
+                  value={keepPwd}
+                  onChange={(e) => setKeepPwd(e.target.value)}
+                  placeholder="••••••••"
+                />
               </div>
             </div>
             <div>
               <button className="btn btn-primary" disabled={busy} onClick={runKeepSync}>
-                {busy ? '正在从 Keep 拉取...' : '拉取 Keep 运动记录并同步到 Physique'}
+                {busy
+                  ? t('Pulling from Keep...', '正在从 Keep 拉取...', 'Keep から取得中...')
+                  : t('Sync Keep Workouts to Physique', '拉取 Keep 运动记录并同步到 Physique', 'Keep 運動記録を Physique に同期')}
               </button>
             </div>
           </div>
@@ -253,7 +317,11 @@ export const VivoImportModal: React.FC<{
         {subTab === 'json' && (
           <div className="stack" style={{ gap: 12 }}>
             <div style={{ fontSize: 12.5, color: 'var(--ink-dim)' }}>
-              把 vivo 健康里的睡眠 / 运动 / 步数 / 站立 / 体重截图发给 AI（跟我平时帮你读财务截图一样），AI 直接写进 <code>metrics/events-YYYY.jsonl</code>，或者把生成的 JSON 贴在这里一键入库：
+              {t(
+                'Paste a structured JSON array of events (e.g. extracted by your AI agent from health screenshots) for one-click idempotent batch import:',
+                '把健康 App 里的睡眠 / 运动 / 步数 / 站立 / 体重截图发给 AI 提取为 JSON，粘贴在下方即可一键去重入库：',
+                'AI エージェントが健康スクショから抽出した JSON 配列を貼り付けて、ワンクリックで重複排除インポートできます：'
+              )}
             </div>
             <textarea
               className="textarea"
@@ -264,7 +332,9 @@ export const VivoImportModal: React.FC<{
             />
             <div>
               <button className="btn btn-primary" disabled={busy} onClick={runJsonBatch}>
-                {busy ? '导入中...' : '批量写入并刷新 HUD'}
+                {busy
+                  ? t('Importing...', '导入中...', 'インポート中...')
+                  : t('Batch Import & Refresh HUD', '批量写入并刷新 HUD', '一括登録して HUD を更新')}
               </button>
             </div>
           </div>

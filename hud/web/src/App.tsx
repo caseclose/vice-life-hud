@@ -18,7 +18,7 @@ import { RadioDock } from './components/RadioDock';
 import { ToastBanner } from './components/ToastBanner';
 import { MobileBottomNav, TopBar } from './components/TopBar';
 import { VivoImportModal } from './components/VivoImportModal';
-import { ATTR_EN_LABELS, useLang } from './i18n';
+import { localizeAttrLabel, useLang } from './i18n';
 import { playHudSound } from './sound';
 import { CodexTab } from './tabs/CodexTab';
 import { FinanceTab } from './tabs/FinanceTab';
@@ -173,19 +173,21 @@ export default function App() {
       if (toast) pushToast(toast);
       if (Array.isArray(level_ups)) {
         for (const lu of level_ups) {
+          const dimLabel = localizeAttrLabel(lu.dim, lu.zh || lu.code, lang);
           pushToast({
             kind: 'levelup',
             headline: `LEVEL UP! ${lu.code} → LV.${lu.level}`,
-            detail:
-              lang === 'en'
-                ? `${ATTR_EN_LABELS[lu.dim] || lu.code} reached a new level · Compounding progress logged`
-                : `${lu.zh} 突破新等级 · 长期复利已入账`,
+            detail: t(
+              `${dimLabel} reached a new level · Compounding progress logged`,
+              `${lu.zh} 突破新等级 · 长期复利已入账`,
+              `${dimLabel} がレベルアップ · 長期複利を記録しました`
+            ),
           });
         }
       }
     });
     return () => setApiFeedbackHandler(null);
-  }, [pushToast, lang]);
+  }, [pushToast, lang, t]);
 
   const loadState = useCallback(
     async (forceRefresh = false) => {
@@ -197,7 +199,7 @@ export default function App() {
         lastSyncRef.current = Date.now();
       } catch (e: any) {
         if (!e.authRequired) {
-          setErr(e.message || t('Unable to connect to HUD server', '无法连接 HUD 服务'));
+          setErr(e.message || t('Unable to connect to HUD server', '无法连接 HUD 服务', 'HUD サーバーに接続できません'));
         }
       } finally {
         setSyncing(false);
@@ -236,13 +238,15 @@ export default function App() {
         if (data.toast) pushToast(data.toast);
         if (Array.isArray(data.level_ups)) {
           for (const lu of data.level_ups) {
+            const dimLabel = localizeAttrLabel(lu.dim, lu.zh || lu.code, lang);
             pushToast({
               kind: 'levelup',
               headline: `LEVEL UP! ${lu.code} → LV.${lu.level}`,
-              detail:
-                lang === 'en'
-                  ? `${ATTR_EN_LABELS[lu.dim] || lu.code} reached a new level`
-                  : `${lu.zh} 突破新等级 · 长期复利已入账`,
+              detail: t(
+                `${dimLabel} reached a new level`,
+                `${lu.zh} 突破新等级 · 长期复利已入账`,
+                `${dimLabel} が新レベルに到達しました`
+              ),
             });
           }
         }
@@ -252,7 +256,7 @@ export default function App() {
     });
     es.onerror = () => setSseConnected(false);
     return () => es.close();
-  }, [session, pushToast, lang]);
+  }, [session, pushToast, lang, t]);
 
   useEffect(() => {
     if (IS_DEMO_MODE || !session || session.mode !== 'cloud' || !session.authenticated) return;
@@ -297,8 +301,12 @@ export default function App() {
       setState(fresh);
       pushToast({
         kind: 'xp',
-        headline: t('Demo sandbox reset', '演示沙盒已重置'),
-        detail: t('Restored initial synthetic Alex profile', '已恢复初始虚构示例数据'),
+        headline: t('Demo sandbox reset', '演示沙盒已重置', 'デモサンドボックスをリセットしました'),
+        detail: t(
+          'Restored initial synthetic Alex profile',
+          '已恢复初始虚构示例数据',
+          '初期デモデータ（Alex）を復元しました'
+        ),
       });
     }
   };
@@ -307,7 +315,7 @@ export default function App() {
     return (
       <div className="login-shell">
         <div className="hud-card" style={{ textAlign: 'center', padding: 36, color: 'var(--ink-dim)' }}>
-          {t('Connecting to VICE LIFE HUD...', '正在连接 VICE LIFE HUD...')}
+          {t('Connecting to VICE LIFE HUD...', '正在连接 VICE LIFE HUD...', 'VICE LIFE HUD に接続中...')}
         </div>
       </div>
     );
@@ -365,16 +373,17 @@ export default function App() {
             <span>
               {t(
                 '100% synthetic demo data (Alex) · Edits stay in browser memory · All 49 VICE FM stations play live',
-                '100% 虚构示例数据 (Alex) · 所有操作仅存于当前浏览器内存 · 49 台 VICE FM 支持实时收听'
+                '100% 虚构示例数据 (Alex) · 所有操作仅存于当前浏览器内存 · 49 台 VICE FM 支持实时收听',
+                '100% 架空のデモデータ（Alex）· 操作はブラウザメモリ内のみに保存 · 全49局の VICE FM が生放送再生可能'
               )}
             </span>
           </div>
           <div className="demo-sandbox-actions">
             <button type="button" className="btn btn-sm" onClick={handleResetDemo}>
-              <RotateCcw size={12} /> {t('Reset', '重置')}
+              <RotateCcw size={12} /> {t('Reset', '重置', 'リセット')}
             </button>
             <a className="btn btn-sm" href={`../?lang=${lang}`}>
-              <ArrowLeft size={12} /> {t('Project Home', '返回主页')}
+              <ArrowLeft size={12} /> {t('Project Home', '返回主页', 'プロジェクトHP')}
             </a>
             <a
               className="btn btn-sm btn-primary"
@@ -382,7 +391,7 @@ export default function App() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Star size={12} /> {t('Star on GitHub', 'Star 支持')} <ExternalLink size={12} />
+              <Star size={12} /> {t('Star on GitHub', 'Star 支持', 'GitHub で Star')} <ExternalLink size={12} />
             </a>
           </div>
         </div>
@@ -421,12 +430,16 @@ export default function App() {
             <span className="freshness-main">
               <Clock size={12} />
               <span className="freshness-label">
-                {t(`Content updated: ${contentUpdatedShort}`, `最新内容更新：${contentUpdatedShort}`)}
+                {t(
+                  `Content updated: ${contentUpdatedShort}`,
+                  `最新内容更新：${contentUpdatedShort}`,
+                  `最新データ更新：${contentUpdatedShort}`
+                )}
               </span>
             </span>
             <span className="freshness-right">
               <span className="freshness-build-badge">
-                {t(`Built: ${buildTimeText}`, `页面构建：${buildTimeText}`)}
+                {t(`Built: ${buildTimeText}`, `页面构建：${buildTimeText}`, `ビルド：${buildTimeText}`)}
               </span>
               <span className="freshness-chevron" aria-hidden="true">
                 {freshnessOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
@@ -439,7 +452,7 @@ export default function App() {
               <div className="freshness-detail-grid">
                 <div className="freshness-detail-item">
                   <span className="freshness-detail-k">
-                    {t('Life Repo Content', '主仓最新内容')}
+                    {t('Life Repo Content', '主仓最新内容', 'メインリポ最新更新')}
                   </span>
                   <span className="freshness-detail-v">
                     <span>{myLifeUpdatedFull}</span>
@@ -450,15 +463,15 @@ export default function App() {
                 </div>
                 <div className="freshness-detail-item">
                   <span className="freshness-detail-k">
-                    {t('Finance Repo Content', '财务仓最新内容')}
+                    {t('Finance Repo Content', '财务仓最新内容', '資産リポ最新更新')}
                   </span>
                   <span className="freshness-detail-v">
                     <span>
                       {state.freshness?.finance_updated_at
                         ? financeUpdatedFull
                         : state.repos.personal_finance_connected
-                        ? t('Connected (no timestamp)', '已连接（无记录）')
-                        : t('Not connected', '未连接')}
+                        ? t('Connected (no timestamp)', '已连接（无记录）', '接続済み（記録なし）')
+                        : t('Not connected', '未连接', '未接続')}
                     </span>
                     {state.freshness?.finance_sha && (
                       <code className="freshness-sha">{state.freshness.finance_sha}</code>
@@ -466,16 +479,22 @@ export default function App() {
                   </span>
                 </div>
                 <div className="freshness-detail-item">
-                  <span className="freshness-detail-k">{t('Frontend Build', '前端站点构建')}</span>
+                  <span className="freshness-detail-k">
+                    {t('Frontend Build', '前端站点构建', 'フロントエンド構築')}
+                  </span>
                   <span className="freshness-detail-v">{buildTimeText}</span>
                 </div>
                 <div className="freshness-detail-item">
-                  <span className="freshness-detail-k">{t('Last Synced', '最近拉取刷新')}</span>
+                  <span className="freshness-detail-k">
+                    {t('Last Synced', '最近拉取刷新', '最終同期時刻')}
+                  </span>
                   <span className="freshness-detail-v">{lastFetchedFull}</span>
                 </div>
               </div>
               <div className="freshness-detail-foot">
-                <span className="card-sub">{t('Timezone: UTC+8', '时区口径：北京时间 (UTC+8)')}</span>
+                <span className="card-sub">
+                  {t('Timezone: UTC+8', '时区口径：北京时间 (UTC+8)', 'タイムゾーン：UTC+8')}
+                </span>
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
@@ -483,7 +502,11 @@ export default function App() {
                   onClick={() => loadState(true)}
                 >
                   <RefreshCw size={12} className={syncing ? 'spin-icon' : ''} />
-                  <span>{syncing ? t('Syncing...', '同步中...') : t('Sync Now', '立即同步')}</span>
+                  <span>
+                    {syncing
+                      ? t('Syncing...', '同步中...', '同期中...')
+                      : t('Sync Now', '立即同步', '今すぐ同期')}
+                  </span>
                 </button>
               </div>
             </div>
@@ -495,16 +518,16 @@ export default function App() {
 
       {err && (
         <div className="hud-card" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}>
-          {t('Failed to load:', '加载失败：')} {err}
+          {t('Failed to load:', '加载失败：', '読み込み失敗：')} {err}
           {session.mode === 'local' && !IS_DEMO_MODE ? (
             <>
               {' '}
-              {t('Make sure you started ', '。请确认已运行 ')}
-              <code>./tools/start_hud.sh</code>.
+              {t('Make sure you started ', '。请确认已运行 ', '。ローカル起動を確認してください：')}
+              <code>python3 tools/start_hud.py</code>.
             </>
           ) : (
             <button className="btn btn-sm" style={{ marginLeft: 10 }} onClick={() => loadState(true)}>
-              {t('Retry Sync', '重试同步')}
+              {t('Retry Sync', '重试同步', '再同期')}
             </button>
           )}
         </div>
@@ -512,7 +535,11 @@ export default function App() {
 
       {!state && !err && (
         <div className="hud-card" style={{ textAlign: 'center', padding: 48, color: 'var(--ink-dim)' }}>
-          {t('Loading VICE LIFE HUD & dual-repo state...', '正在装载 VICE LIFE HUD 与双仓数据...')}
+          {t(
+            'Loading VICE LIFE HUD & dual-repo state...',
+            '正在装载 VICE LIFE HUD 与双仓数据...',
+            'VICE LIFE HUD とリポジトリデータを読み込み中...'
+          )}
         </div>
       )}
 
@@ -555,7 +582,7 @@ export default function App() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {t('Homepage ↗', '项目主页 ↗')}
+          {t('Homepage ↗', '项目主页 ↗', 'プロジェクトHP ↗')}
         </a>
         <span aria-hidden="true">·</span>
         <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer">

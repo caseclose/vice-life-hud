@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { api } from '../api';
+import { useLang } from '../i18n';
 
 function renderInline(text: string): React.ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -139,6 +140,7 @@ export const MarkdownModal: React.FC<{
   docPath: string | null;
   onClose: () => void;
 }> = ({ docPath, onClose }) => {
+  const { t } = useLang();
   const [doc, setDoc] = useState<{ path: string; title: string; words: number; content: string } | null>(null);
   const [err, setErr] = useState('');
 
@@ -151,8 +153,8 @@ export const MarkdownModal: React.FC<{
     api
       .getDoc(docPath)
       .then(setDoc)
-      .catch((e) => setErr(e.message || '加载失败'));
-  }, [docPath]);
+      .catch((e) => setErr(e.message || t('Failed to load', '加载失败', '読み込みに失敗しました')));
+  }, [docPath, t]);
 
   if (!docPath) return null;
 
@@ -162,14 +164,22 @@ export const MarkdownModal: React.FC<{
         <div className="card-head">
           <div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--ink-muted)' }}>{docPath}</div>
-            {doc && <div className="card-sub">约 {doc.words} 字</div>}
+            {doc && (
+              <div className="card-sub">
+                {t(`~${doc.words} words`, `约 ${doc.words} 字`, `約 ${doc.words} 文字`)}
+              </div>
+            )}
           </div>
-          <button className="btn btn-icon" onClick={onClose}>
+          <button className="btn btn-icon" onClick={onClose} aria-label={t('Close', '关闭', '閉じる')}>
             <X size={16} />
           </button>
         </div>
         {err && <div style={{ color: 'var(--danger)' }}>{err}</div>}
-        {!doc && !err && <div style={{ color: 'var(--ink-muted)' }}>读取原文中...</div>}
+        {!doc && !err && (
+          <div style={{ color: 'var(--ink-muted)' }}>
+            {t('Loading document...', '读取原文中...', 'ドキュメントを読み込み中...')}
+          </div>
+        )}
         {doc && <SimpleMarkdown content={doc.content} />}
       </div>
     </div>

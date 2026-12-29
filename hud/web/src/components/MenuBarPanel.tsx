@@ -26,11 +26,12 @@ import {
   X,
 } from 'lucide-react';
 import { api, fmtMoney, IS_DEMO_MODE } from '../api';
-import { useLang } from '../i18n';
+import { HudLangPref, localizeStation, localizeText, useLang } from '../i18n';
 import { FM_STATIONS, playTuneStatic, updateMediaSession } from '../radioEngine';
 import { playHudSound } from '../sound';
 import { HudMode, HudState, HudStyle, ResolvedHudMode } from '../types';
 import { WantedStars } from './CoreRing';
+import { LangMenu } from './LangMenu';
 import { ViceLogo } from './ViceLogo';
 
 declare global {
@@ -47,6 +48,7 @@ declare global {
       platform?: string;
     };
     __viceMenubarRefresh?: () => void;
+    __viceSetLanguage?: (pref: HudLangPref) => void;
   }
 }
 
@@ -169,7 +171,7 @@ export const MenuBarPanel: React.FC<Props> = ({
   onRefresh,
   onUpdated,
 }) => {
-  const { lang, toggleLang, t } = useLang();
+  const { lang, langPref, setLangPref, t } = useLang();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [busyVital, setBusyVital] = useState<'water' | 'stand' | 'tea' | 'steps' | null>(null);
@@ -195,17 +197,18 @@ export const MenuBarPanel: React.FC<Props> = ({
 
   const nativeShell = isNativeMenubarShell();
   const station = FM_STATIONS[stationIdx] || FM_STATIONS[0];
+  const stationLoc = localizeStation(station, lang);
 
   const styleLabel: Record<HudStyle, string> = {
     vice: 'Vice',
     tactical: 'HUD',
-    archive: t('Study', '书房'),
+    archive: t('Study', '书房', '書斎'),
   };
 
   const modeLabel: Record<HudMode, string> = {
-    system: t('System', '跟随系统'),
-    light: t('Light', '浅色'),
-    dark: t('Dark', '深色'),
+    system: t('System', '跟随系统', 'システム'),
+    light: t('Light', '浅色', 'ライト'),
+    dark: t('Dark', '深色', 'ダーク'),
   };
 
   const showFlash = useCallback((kind: 'ok' | 'err', text: string) => {
@@ -217,10 +220,12 @@ export const MenuBarPanel: React.FC<Props> = ({
 
   useEffect(() => {
     window.__viceMenubarRefresh = onRefresh;
+    window.__viceSetLanguage = (pref: HudLangPref) => setLangPref(pref);
     return () => {
       delete window.__viceMenubarRefresh;
+      delete window.__viceSetLanguage;
     };
-  }, [onRefresh]);
+  }, [onRefresh, setLangPref]);
 
   useEffect(() => {
     document.documentElement.classList.add('is-menubar');
@@ -311,7 +316,7 @@ export const MenuBarPanel: React.FC<Props> = ({
           setIsBuffering(false);
           updateMediaSession({
             title: `${target.name} · ${target.freq}`,
-            artist: `${target.city} · VICE FM`,
+            artist: `${localizeStation(target, lang).city} · VICE FM`,
             album: 'VICE LIFE HUD',
             playbackState: 'playing',
             onPlay: () => {
@@ -339,11 +344,13 @@ export const MenuBarPanel: React.FC<Props> = ({
           }
           setIsPlaying(false);
           setIsBuffering(false);
-          setRadioErr(t('Stream unavailable · try next', '该台暂连不上，点下一台试试'));
+          setRadioErr(
+            t('Stream unavailable · try next', '该台暂连不上，点下一台试试', '接続できません · 次の局をお試しください')
+          );
         }
       }
     },
-    [soundOn, t]
+    [soundOn, t, lang]
   );
 
   const togglePlay = useCallback(async () => {
@@ -396,16 +403,19 @@ export const MenuBarPanel: React.FC<Props> = ({
         onUpdated(res.state);
         const label =
           kind === 'water'
-            ? t('Water +250 ml', '喝水 +250 ml')
+            ? t('Water +250 ml', '喝水 +250 ml', '水分 +250 ml')
             : kind === 'stand'
-            ? t('Stand +1x', '起立 +1 次')
-            : t('Tea Break logged', '下午茶已打卡');
-        showFlash('ok', res.xp > 0 ? `${label} · +${res.xp} XP` : `${label} · ${t('Updated', '已更新')}`);
+            ? t('Stand +1x', '起立 +1 次', 'スタンド +1 回')
+            : t('Tea Break logged', '下午茶已打卡', 'ティーブレイク記録済');
+        showFlash(
+          'ok',
+          res.xp > 0 ? `${label} · +${res.xp} XP` : `${label} · ${t('Updated', '已更新', '更新済')}`
+        );
       } else {
-        showFlash('err', res?.message || t('Update failed', '写入失败，请重试'));
+        showFlash('err', res?.message || t('Update failed', '写入失败，请重试', '書き込みに失敗しました'));
       }
     } catch (e: any) {
-      showFlash('err', e?.message || t('Update failed', '写入失败'));
+      showFlash('err', e?.message || t('Update failed', '写入失败', '更新失敗'));
     } finally {
       setBusyVital(null);
     }
@@ -416,7 +426,7 @@ export const MenuBarPanel: React.FC<Props> = ({
     if (!state || busyVital) return;
     const val = parseInt(stepsDraft.replace(/[^\d]/g, ''), 10);
     if (!Number.isFinite(val) || val <= 0) {
-      showFlash('err', t('Enter valid steps', '请输入有效步数'));
+      showFlash('err', t('Enter valid steps', '请输入有效步数', '有効な歩数を入力してください'));
       return;
     }
     setBusyVital('steps');
@@ -438,19 +448,20 @@ export const MenuBarPanel: React.FC<Props> = ({
         showFlash(
           'ok',
           res.xp > 0
-            ? `${t('Steps', '今日步数')} ${val.toLocaleString()} · +${res.xp} XP`
-            : `${t('Steps updated', '步数已更新为')} ${val.toLocaleString()}`
+            ? `${t('Steps', '今日步数', '今日の歩数')} ${val.toLocaleString()} · +${res.xp} XP`
+            : `${t('Steps updated', '步数已更新为', '歩数を更新しました')} ${val.toLocaleString()}`
         );
       }
     } catch (errObj: any) {
-      showFlash('err', errObj?.message || t('Failed to save steps', '步数写入失败'));
+      showFlash('err', errObj?.message || t('Failed to save steps', '步数写入失败', '歩数の保存に失敗しました'));
     } finally {
       setBusyVital(null);
     }
   };
 
   const openFullDashboard = (hashTab?: string) => {
-    const cleanUrl = `${window.location.origin}${window.location.pathname}?lang=${lang}${hashTab ? `#${hashTab}` : ''}`;
+    const langQuery = langPref === 'auto' ? '' : `?lang=${langPref}`;
+    const cleanUrl = `${window.location.origin}${window.location.pathname}${langQuery}${hashTab ? `#${hashTab}` : ''}`;
     if (postNative({ type: 'openFullHud', url: cleanUrl })) {
       return;
     }
@@ -508,7 +519,11 @@ export const MenuBarPanel: React.FC<Props> = ({
               <span className="mb-title">VICE LIFE</span>
               <span
                 className={`mb-live-dot ${sseConnected || runMode === 'cloud' || IS_DEMO_MODE ? 'is-live' : ''}`}
-                title={IS_DEMO_MODE ? t('Interactive Demo Sandbox', '交互演示沙盒') : t('Connected', '实时已连接')}
+                title={
+                  IS_DEMO_MODE
+                    ? t('Interactive Demo Sandbox', '交互演示沙盒', 'インタラクティブデモ')
+                    : t('Connected', '实时已连接', 'リアルタイム接続中')
+                }
               />
             </div>
             <span className="mb-handle">{state?.profile?.handle || 'HUD'}</span>
@@ -516,20 +531,21 @@ export const MenuBarPanel: React.FC<Props> = ({
         </div>
 
         <div className="mb-head-actions">
-          <button
-            type="button"
-            className="mb-icon-btn"
-            onClick={toggleLang}
-            title={t('Switch to 中文', 'Switch to English')}
-            style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, fontWeight: 800 }}
-          >
-            {lang === 'en' ? '中' : 'EN'}
-          </button>
+          <LangMenu
+            compact
+            onSelectPref={(pref) => {
+              postNative({ type: 'setLanguage', lang: pref });
+            }}
+          />
           <button
             type="button"
             className={`mb-icon-btn ${privacy ? 'is-active' : ''}`}
             onClick={onPrivacy}
-            title={privacy ? t('Privacy blur ON', '隐私模糊已开') : t('Enable privacy blur', '开启隐私模糊')}
+            title={
+              privacy
+                ? t('Privacy blur ON', '隐私模糊已开', '金額ぼかし ON')
+                : t('Enable privacy blur', '开启隐私模糊', '金額ぼかしをオン')
+            }
           >
             {privacy ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
@@ -537,7 +553,11 @@ export const MenuBarPanel: React.FC<Props> = ({
             type="button"
             className="mb-icon-btn"
             onClick={cycleStyle}
-            title={t(`Theme: ${styleLabel[style]}`, `切换风格（当前：${styleLabel[style]}）`)}
+            title={t(
+              `Theme: ${styleLabel[style]}`,
+              `切换风格（当前：${styleLabel[style]}）`,
+              `テーマ：${styleLabel[style]}`
+            )}
           >
             <Palette size={14} />
           </button>
@@ -545,7 +565,11 @@ export const MenuBarPanel: React.FC<Props> = ({
             type="button"
             className="mb-icon-btn"
             onClick={cycleMode}
-            title={t(`Appearance: ${modeLabel[mode]}`, `外观模式：${modeLabel[mode]}`)}
+            title={t(
+              `Appearance: ${modeLabel[mode]}`,
+              `外观模式：${modeLabel[mode]}`,
+              `外観：${modeLabel[mode]}`
+            )}
           >
             <ModeIcon size={14} />
           </button>
@@ -554,7 +578,7 @@ export const MenuBarPanel: React.FC<Props> = ({
             className="mb-icon-btn"
             onClick={onRefresh}
             disabled={syncing}
-            title={t('Refresh state', '立即刷新')}
+            title={t('Refresh state', '立即刷新', '今すぐ更新')}
           >
             <RefreshCw size={14} className={syncing ? 'spin-icon' : ''} />
           </button>
@@ -563,11 +587,13 @@ export const MenuBarPanel: React.FC<Props> = ({
 
       {err && !state ? (
         <div className="mb-error-card">
-          <div className="mb-error-title">{t('Unable to reach HUD server', '无法连接 HUD 数据源')}</div>
+          <div className="mb-error-title">
+            {t('Unable to reach HUD server', '无法连接 HUD 数据源', 'HUD サーバーに接続できません')}
+          </div>
           <div className="mb-error-desc">{err}</div>
           <div className="mb-error-actions">
             <button type="button" className="btn btn-sm btn-primary" onClick={onRefresh}>
-              <RefreshCw size={12} /> {t('Retry', '重试连接')}
+              <RefreshCw size={12} /> {t('Retry', '重试连接', '再接続')}
             </button>
             {nativeShell && (
               <button
@@ -575,7 +601,7 @@ export const MenuBarPanel: React.FC<Props> = ({
                 className="btn btn-sm"
                 onClick={() => postNative({ type: 'openSettings' })}
               >
-                <Settings size={12} /> {t('Settings', '数据源设置')}
+                <Settings size={12} /> {t('Settings', '数据源设置', '設定')}
               </button>
             )}
           </div>
@@ -583,7 +609,7 @@ export const MenuBarPanel: React.FC<Props> = ({
       ) : !state ? (
         <div className="mb-loading-card">
           <RefreshCw size={18} className="spin-icon" style={{ color: 'var(--primary)' }} />
-          <span>{t('Loading VICE LIFE HUD...', '正在装载 VICE LIFE HUD...')}</span>
+          <span>{t('Loading VICE LIFE HUD...', '正在装载 VICE LIFE HUD...', 'VICE LIFE HUD を読み込み中...')}</span>
         </div>
       ) : (
         <div className="mb-body">
@@ -596,18 +622,22 @@ export const MenuBarPanel: React.FC<Props> = ({
                     <span className="mb-hero-name">{state.profile.name}</span>
                     <span className="mb-lv-pill">LV.{state.profile.level}</span>
                   </div>
-                  <div className="mb-hero-rank">{state.profile.rank_title}</div>
+                  <div className="mb-hero-rank">{localizeText(state.profile.rank_title, lang)}</div>
                 </div>
               </div>
               <div
                 className={`mb-wanted-box ${state.cores.wanted.stars >= 3 ? 'is-hot' : ''}`}
-                title={state.cores.wanted.status}
+                title={localizeText(state.cores.wanted.status, lang)}
               >
                 <WantedStars stars={state.cores.wanted.stars} />
                 <span className="mb-wanted-label">
                   {state.cores.wanted.stars === 0
                     ? 'OVERLOAD CLEAR'
-                    : t(`OVERLOAD ${state.cores.wanted.stars}★`, `过载 ${state.cores.wanted.stars}★`)}
+                    : t(
+                        `OVERLOAD ${state.cores.wanted.stars}★`,
+                        `过载 ${state.cores.wanted.stars}★`,
+                        `過負荷 ${state.cores.wanted.stars}★`
+                      )}
                 </span>
               </div>
             </div>
@@ -630,21 +660,33 @@ export const MenuBarPanel: React.FC<Props> = ({
                 label="STAMINA"
                 sub={
                   state.cores.stamina.avg_sleep_7d
-                    ? t(`Sleep ${state.cores.stamina.avg_sleep_7d}h`, `睡 ${state.cores.stamina.avg_sleep_7d}h`)
-                    : t('No sleep log', '待补睡眠')
+                    ? t(
+                        `Sleep ${state.cores.stamina.avg_sleep_7d}h`,
+                        `睡 ${state.cores.stamina.avg_sleep_7d}h`,
+                        `睡眠 ${state.cores.stamina.avg_sleep_7d}h`
+                      )
+                    : t('No sleep log', '待补睡眠', '睡眠未記録')
                 }
                 color="var(--good)"
               />
               <MiniRing
                 value={state.cores.stamina.workout_score}
                 label="WORKOUT"
-                sub={t(`7d ${state.cores.stamina.workouts_7d}x`, `7天 ${state.cores.stamina.workouts_7d}次`)}
+                sub={t(
+                  `7d ${state.cores.stamina.workouts_7d}x`,
+                  `7天 ${state.cores.stamina.workouts_7d}次`,
+                  `7日 ${state.cores.stamina.workouts_7d}回`
+                )}
                 color="var(--primary)"
               />
               <MiniRing
                 value={state.cores.freeroam.score}
                 label="FREE ROAM"
-                sub={t(`14d ${state.cores.freeroam.count_14d}x`, `14天 ${state.cores.freeroam.count_14d}次`)}
+                sub={t(
+                  `14d ${state.cores.freeroam.count_14d}x`,
+                  `14天 ${state.cores.freeroam.count_14d}次`,
+                  `14日 ${state.cores.freeroam.count_14d}回`
+                )}
                 color="var(--accent)"
               />
             </div>
@@ -653,9 +695,11 @@ export const MenuBarPanel: React.FC<Props> = ({
           {dh && (
             <section className="mb-card">
               <div className="mb-section-head">
-                <span className="mb-section-title">{t('DAILY VITALS · ONE-TAP', 'DAILY VITALS · 今日速打')}</span>
+                <span className="mb-section-title">
+                  {t('DAILY VITALS · ONE-TAP', 'DAILY VITALS · 今日速打', 'DAILY VITALS · ワンタップ')}
+                </span>
                 <span className={`mb-hit-pill ${vitalsSummary.done === 4 ? 'is-all' : ''}`}>
-                  {vitalsSummary.done}/{vitalsSummary.total} {t('HIT', '达标')}
+                  {vitalsSummary.done}/{vitalsSummary.total} {t('HIT', '达标', '達成')}
                 </span>
               </div>
 
@@ -664,7 +708,7 @@ export const MenuBarPanel: React.FC<Props> = ({
                   <div className="mb-vital-left">
                     <div className="mb-vital-top">
                       <span className="mb-vital-name">
-                        <Droplets size={13} className="mb-vital-ico" /> {t('Water', '喝水')}
+                        <Droplets size={13} className="mb-vital-ico" /> {t('Water', '喝水', '水分')}
                       </span>
                       <span className="mb-vital-stat">
                         <strong>{dh.water.value != null ? `${dh.water.value}` : '—'}</strong>
@@ -687,7 +731,7 @@ export const MenuBarPanel: React.FC<Props> = ({
                     disabled={busyVital !== null}
                     onClick={() => handleBump('water')}
                   >
-                    {busyVital === 'water' ? '...' : t('+1 Cup', '+1杯')}
+                    {busyVital === 'water' ? '...' : t('+1 Cup', '+1杯', '+1杯')}
                   </button>
                 </div>
 
@@ -695,11 +739,11 @@ export const MenuBarPanel: React.FC<Props> = ({
                   <div className="mb-vital-left">
                     <div className="mb-vital-top">
                       <span className="mb-vital-name">
-                        <Activity size={13} className="mb-vital-ico" /> {t('Stand', '起立')}
+                        <Activity size={13} className="mb-vital-ico" /> {t('Stand', '起立', 'スタンド')}
                       </span>
                       <span className="mb-vital-stat">
                         <strong>{dh.stand.value != null ? `${dh.stand.value}` : '—'}</strong>
-                        <span> / {dh.stand.target} {t('x', '次')}</span>
+                        <span> / {dh.stand.target} {t('x', '次', '回')}</span>
                       </span>
                     </div>
                     <div className="mb-vital-bar">
@@ -718,7 +762,7 @@ export const MenuBarPanel: React.FC<Props> = ({
                     disabled={busyVital !== null}
                     onClick={() => handleBump('stand')}
                   >
-                    {busyVital === 'stand' ? '...' : t('+1x', '+1次')}
+                    {busyVital === 'stand' ? '...' : t('+1x', '+1次', '+1回')}
                   </button>
                 </div>
 
@@ -726,11 +770,15 @@ export const MenuBarPanel: React.FC<Props> = ({
                   <div className="mb-vital-left">
                     <div className="mb-vital-top">
                       <span className="mb-vital-name">
-                        <Coffee size={13} className="mb-vital-ico" /> {t('Tea Break', '下午茶')}
+                        <Coffee size={13} className="mb-vital-ico" /> {t('Tea Break', '下午茶', 'お茶休憩')}
                       </span>
                       <span className="mb-vital-stat">
-                        <strong>{teaStat.hit ? t('Done', '已打卡') : t('Pending', '未打卡')}</strong>
-                        <span> · {t(`7d ${teaStat.hits_7d}x`, `7天${teaStat.hits_7d}次`)}</span>
+                        <strong>
+                          {teaStat.hit
+                            ? t('Done', '已打卡', '記録済')
+                            : t('Pending', '未打卡', '未記録')}
+                        </strong>
+                        <span> · {t(`7d ${teaStat.hits_7d}x`, `7天${teaStat.hits_7d}次`, `7日 ${teaStat.hits_7d}回`)}</span>
                       </span>
                     </div>
                     <div className="mb-vital-bar">
@@ -749,7 +797,11 @@ export const MenuBarPanel: React.FC<Props> = ({
                     disabled={busyVital !== null || teaStat.hit}
                     onClick={() => handleBump('tea')}
                   >
-                    {busyVital === 'tea' ? '...' : teaStat.hit ? t('✓ Done', '✓ 已打卡') : t('Check in', '打卡')}
+                    {busyVital === 'tea'
+                      ? '...'
+                      : teaStat.hit
+                      ? t('✓ Done', '✓ 已打卡', '✓ 記録済')
+                      : t('Check in', '打卡', '記録')}
                   </button>
                 </div>
 
@@ -787,7 +839,7 @@ export const MenuBarPanel: React.FC<Props> = ({
                       <div className="mb-vital-left">
                         <div className="mb-vital-top">
                           <span className="mb-vital-name">
-                            <Footprints size={13} className="mb-vital-ico" /> {t('Steps', '步数')}
+                            <Footprints size={13} className="mb-vital-ico" /> {t('Steps', '步数', '歩数')}
                           </span>
                           <span className="mb-vital-stat">
                             <strong>{dh.steps.value != null ? dh.steps.value.toLocaleString() : '—'}</strong>
@@ -813,7 +865,7 @@ export const MenuBarPanel: React.FC<Props> = ({
                           setStepsEditing(true);
                         }}
                       >
-                        {t('Log', '记录')}
+                        {t('Log', '记录', '入力')}
                       </button>
                     </>
                   )}
@@ -834,15 +886,17 @@ export const MenuBarPanel: React.FC<Props> = ({
               className="mb-pulse-card"
               onClick={() => openFullDashboard('finance')}
             >
-              <div className="mb-pulse-k">{t('FREEDOM RUNWAY', '自由缓冲 RUNWAY')}</div>
+              <div className="mb-pulse-k">
+                {t('FREEDOM RUNWAY', '自由缓冲 RUNWAY', '資産防衛 RUNWAY')}
+              </div>
               <div className="mb-pulse-big" style={{ color: 'var(--good)' }}>
                 {state.finance.runway.months.toFixed(1)}
-                <span> {t('mo', '月')}</span>
+                <span> {t('mo', '月', 'ヶ月')}</span>
               </div>
               {gb && (
                 <>
                   <div className="mb-pulse-sub">
-                    {t('Cap', '娱乐')} {fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, false)}
+                    {t('Cap', '娱乐', '娯楽')} {fmtMoney(gb.spent_cny, privacy)} / {fmtMoney(gb.cap_cny, false)}
                   </div>
                   <div className="mb-vital-bar" style={{ marginTop: 4 }}>
                     <div
@@ -858,10 +912,10 @@ export const MenuBarPanel: React.FC<Props> = ({
               type="button"
               className={`mb-pulse-card ${nextMission?.is_urgent || nextMission?.is_overdue ? 'is-urgent' : ''}`}
               onClick={() => openFullDashboard('missions')}
-              title={nextMission ? nextMission.title : undefined}
+              title={nextMission ? localizeText(nextMission.title, lang) : undefined}
             >
               <div className="mb-pulse-k-row">
-                <span className="mb-pulse-k">{t('NEXT MISSION', '临近主线')}</span>
+                <span className="mb-pulse-k">{t('NEXT MISSION', '临近主线', '次の任務')}</span>
                 {nextMission?.days_left != null && (
                   <span
                     className={`mb-ddl-tag ${
@@ -870,15 +924,17 @@ export const MenuBarPanel: React.FC<Props> = ({
                   >
                     <Clock size={9} />
                     {nextMission.days_left < 0
-                      ? t(`-${-nextMission.days_left}d`, `逾${-nextMission.days_left}天`)
+                      ? t(`-${-nextMission.days_left}d`, `逾${-nextMission.days_left}天`, `超過${-nextMission.days_left}日`)
                       : nextMission.days_left === 0
-                      ? t('TODAY', '今日')
-                      : t(`${nextMission.days_left}d`, `剩${nextMission.days_left}天`)}
+                      ? t('TODAY', '今日', '今日')
+                      : t(`${nextMission.days_left}d`, `剩${nextMission.days_left}天`, `残${nextMission.days_left}日`)}
                   </span>
                 )}
               </div>
               <div className="mb-mission-name">
-                {nextMission ? nextMission.title : t('All missions completed', '全部主线已完成')}
+                {nextMission
+                  ? localizeText(nextMission.title, lang)
+                  : t('All missions completed', '全部主线已完成', '全ミッション完了')}
               </div>
               {nextMission && (
                 <div className="mb-mission-prog">
@@ -911,29 +967,44 @@ export const MenuBarPanel: React.FC<Props> = ({
                 <span className="mb-fm-sub">
                   {radioErr ||
                     (isBuffering
-                      ? t('Tuning stream...', '调频连接中...')
+                      ? t('Tuning stream...', '调频连接中...', 'ストリーム接続中...')
                       : isPlaying
-                      ? `${station.city} · ${t('Live', '正在直播')}`
-                      : `${station.city} · ${t('Click to play', '点击收听')}`)}
+                      ? `${stationLoc.city} · ${t('Live', '正在直播', '生放送中')}`
+                      : `${stationLoc.city} · ${t('Click to play', '点击收听', 'クリックして再生')}`)}
                 </span>
               </div>
             </div>
             <div className="mb-fm-controls">
-              <button type="button" className="mb-fm-btn" onClick={() => stepStation(-1)} title={t('Prev', '上一台')}>
+              <button
+                type="button"
+                className="mb-fm-btn"
+                onClick={() => stepStation(-1)}
+                title={t('Prev', '上一台', '前の局')}
+              >
                 <SkipBack size={12} />
               </button>
               <button
                 type="button"
                 className="mb-fm-btn is-play"
                 onClick={togglePlay}
-                title={isPlaying ? t('Pause', '暂停') : t('Play VICE FM', '播放 VICE FM')}
+                title={isPlaying ? t('Pause', '暂停', '一時停止') : t('Play VICE FM', '播放 VICE FM', 'VICE FM を再生')}
               >
                 {isPlaying ? <Pause size={12} /> : <Play size={12} />}
               </button>
-              <button type="button" className="mb-fm-btn" onClick={() => stepStation(1)} title={t('Next', '下一台')}>
+              <button
+                type="button"
+                className="mb-fm-btn"
+                onClick={() => stepStation(1)}
+                title={t('Next', '下一台', '次の局')}
+              >
                 <SkipForward size={12} />
               </button>
-              <button type="button" className="mb-fm-btn" onClick={randomStation} title={t('Shuffle', '随机切台')}>
+              <button
+                type="button"
+                className="mb-fm-btn"
+                onClick={randomStation}
+                title={t('Shuffle', '随机切台', 'シャッフル')}
+              >
                 <Shuffle size={11} />
               </button>
             </div>
@@ -945,9 +1016,9 @@ export const MenuBarPanel: React.FC<Props> = ({
         <div className="mb-foot-left">
           <span className="mb-foot-sync">
             {IS_DEMO_MODE
-              ? t(`DEMO · ${styleLabel[style]}`, `沙盒 · ${styleLabel[style]}`)
+              ? t(`DEMO · ${styleLabel[style]}`, `沙盒 · ${styleLabel[style]}`, `デモ · ${styleLabel[style]}`)
               : syncing
-              ? t('Syncing...', '同步中...')
+              ? t('Syncing...', '同步中...', '同期中...')
               : `${syncTime} · ${styleLabel[style]}`}
           </span>
           <a
@@ -955,8 +1026,8 @@ export const MenuBarPanel: React.FC<Props> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="mb-foot-ico"
-            title={t('VICE LIFE HUD Homepage', '项目主页')}
-            aria-label={t('Homepage', '项目主页')}
+            title={t('VICE LIFE HUD Homepage', '项目主页', 'プロジェクトHP')}
+            aria-label={t('Homepage', '项目主页', 'プロジェクトHP')}
           >
             <Globe size={12} />
           </a>
@@ -975,7 +1046,7 @@ export const MenuBarPanel: React.FC<Props> = ({
         </div>
         <div className="mb-foot-links">
           <button type="button" className="mb-foot-link is-primary" onClick={() => openFullDashboard()}>
-            {t('Full HUD', '完整看板')} <ExternalLink size={11} />
+            {t('Full HUD', '完整看板', 'フル画面')} <ExternalLink size={11} />
           </button>
           {nativeShell && (
             <>
@@ -984,14 +1055,14 @@ export const MenuBarPanel: React.FC<Props> = ({
                 className="mb-foot-link"
                 onClick={() => postNative({ type: 'openSettings' })}
               >
-                {t('Settings', '设置')}
+                {t('Settings', '设置', '設定')}
               </button>
               <button
                 type="button"
                 className="mb-foot-link is-quit"
                 onClick={() => postNative({ type: 'quit' })}
               >
-                <Power size={11} /> {t('Quit', '退出')}
+                <Power size={11} /> {t('Quit', '退出', '終了')}
               </button>
             </>
           )}

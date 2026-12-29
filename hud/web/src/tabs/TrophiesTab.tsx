@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Flag, Lock, Trophy } from 'lucide-react';
+import { useLang } from '../i18n';
 import { HudState } from '../types';
 
 const RARITY_COLOR: Record<string, string> = {
@@ -13,6 +14,7 @@ export const TrophiesTab: React.FC<{
   state: HudState;
   onOpenDoc: (path: string) => void;
 }> = ({ state, onOpenDoc }) => {
+  const { t } = useLang();
   const { trophies } = state;
 
   return (
@@ -22,12 +24,12 @@ export const TrophiesTab: React.FC<{
         <div className="card-head">
           <div>
             <h3 className="card-title">
-              <Flag size={15} /> LIFE MILESTONES · 人生里程碑
+              <Flag size={15} /> {t('LIFE MILESTONES', 'LIFE MILESTONES · 人生里程碑', 'LIFE MILESTONES · 人生のマイルストーン')}
             </h3>
             <div className="card-sub">growth/milestones.md</div>
           </div>
           <button className="btn btn-sm" onClick={() => onOpenDoc('growth/milestones.md')}>
-            阅读全文
+            {t('Read Full Doc', '阅读全文', '全文を読む')}
           </button>
         </div>
         <div className="grid-3">
@@ -55,10 +57,14 @@ export const TrophiesTab: React.FC<{
       <section className="hud-card">
         <div className="card-head">
           <h3 className="card-title">
-            <Trophy size={15} /> ACHIEVEMENTS · 成就奖杯墙
+            <Trophy size={15} /> {t('ACHIEVEMENTS · TROPHY WALL', 'ACHIEVEMENTS · 成就奖杯墙', 'ACHIEVEMENTS · 実績トロフィー')}
           </h3>
           <span className="pill pill-gold">
-            已解锁 {trophies.unlocked_count} / {trophies.total_count}
+            {t(
+              `Unlocked ${trophies.unlocked_count} / ${trophies.total_count}`,
+              `已解锁 ${trophies.unlocked_count} / ${trophies.total_count}`,
+              `解除済 ${trophies.unlocked_count} / ${trophies.total_count}`
+            )}
           </span>
         </div>
 
@@ -88,7 +94,15 @@ export const TrophiesTab: React.FC<{
                     <Lock size={15} style={{ color: 'var(--ink-muted)' }} />
                   )}
                 </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 900, letterSpacing: '0.05em', color: a.unlocked ? rColor : 'var(--ink)' }}>
+                <div
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 14,
+                    fontWeight: 900,
+                    letterSpacing: '0.05em',
+                    color: a.unlocked ? rColor : 'var(--ink)',
+                  }}
+                >
                   {a.title}
                 </div>
                 <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 2 }}>{a.zh}</div>
@@ -97,11 +111,24 @@ export const TrophiesTab: React.FC<{
                 <div className="bar-track" style={{ marginTop: 10, height: 6 }}>
                   <div className="bar-fill" style={{ width: `${pct}%`, background: rColor }} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--ink-muted)', marginTop: 5 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: 11,
+                    fontFamily: 'var(--font-mono)',
+                    color: 'var(--ink-muted)',
+                    marginTop: 5,
+                  }}
+                >
                   <span>
                     {a.progress} / {a.target}
                   </span>
-                  <span>{a.unlocked ? `已解锁 ${a.unlocked_date || ''}` : `${pct}%`}</span>
+                  <span>
+                    {a.unlocked
+                      ? t(`Unlocked ${a.unlocked_date || ''}`, `已解锁 ${a.unlocked_date || ''}`, `解除 ${a.unlocked_date || ''}`)
+                      : `${pct}%`}
+                  </span>
                 </div>
               </div>
             );

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLang } from '../i18n';
 
 interface RingProps {
   value: number;
@@ -50,22 +51,22 @@ export const CoreRing: React.FC<RingProps> = ({ value, label, sub, color, size =
             justifyContent: 'center',
           }}
         >
-          <span className="core-ring-val">
-            {clamped}
-          </span>
+          <span className="core-ring-val">{clamped}</span>
         </div>
       </div>
-      <div className="core-ring-label">
-        {label}
-      </div>
+      <div className="core-ring-label">{label}</div>
       {sub && <div className="core-ring-sub">{sub}</div>}
     </div>
   );
 };
 
 export const WantedStars: React.FC<{ stars: number; max?: number }> = ({ stars, max = 5 }) => {
+  const { t } = useLang();
   return (
-    <div className="wanted-stars" aria-label={`过载警星 ${stars}/${max}`}>
+    <div
+      className="wanted-stars"
+      aria-label={t(`Overload stars ${stars}/${max}`, `过载警星 ${stars}/${max}`, `過負荷スター ${stars}/${max}`)}
+    >
       {Array.from({ length: max }).map((_, i) => {
         const lit = i < stars;
         const hot = lit && stars >= 3;

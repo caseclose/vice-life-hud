@@ -7,11 +7,12 @@
 [![官方主页](https://img.shields.io/badge/Website-caseclose.github.io%2Fvice--life--hud-00f0ff.svg)](https://caseclose.github.io/vice-life-hud/?lang=zh)
 [![在线交互沙盒](https://img.shields.io/badge/Live%20Demo-%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%E5%AE%8C%E6%95%B4%20HUD-ff2e93.svg)](https://caseclose.github.io/vice-life-hud/demo/?lang=zh)
 [![全平台支持](https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-38bdf8.svg)](#1-分钟本地极速体验)
+[![三语支持](https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-10b981.svg)](#核心特性)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ef2a4.svg)](./LICENSE)
 [![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#云端私有-pwa-部署)
 [![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#核心特性)
 
-[English](./README.md) | **简体中文**
+[English](./README.md) | **简体中文** | [日本語](./README.ja.md)
 
 [🌐 **项目主页 (中文)**](https://caseclose.github.io/vice-life-hud/?lang=zh) · [▶ **进入在线可交互 HUD 沙盒**](https://caseclose.github.io/vice-life-hud/demo/?lang=zh)
 
@@ -26,7 +27,7 @@
 </p>
 
 <details>
-<summary><b>查看更多界面预览：书房浅色主题 / 财务护城河看板 / 360px 移动端 VICE FM 电台</b></summary>
+<summary><b>查看更多界面预览：书房浅色主题 / 财务护城河看板 / 360px 移动端 VICE FM / 桌面状态栏</b></summary>
 
 #### 书房（Warm Study · 浅色护眼）
 <p align="center">
@@ -72,18 +73,18 @@
 
 ## 核心特性
 
-- **原生中英双语切换（`EN / 中`）**：顶栏一键切换英文 / 中文界面并自动记忆偏好。
+- **原生三语支持（`中文 / English / 日本語`）**：GitHub README 与项目主页默认展示英文；Web HUD、云端登录门、macOS / Windows / Linux 桌面托盘与离线静态看板**默认自动跟随系统语言**，同时支持在各界面一键手动切换并持久化同步。
 - **六维角色属性（Six-Axis Attributes）**：`PHYSIQUE`（体格精力）、`CRAFT`（专业硬实力）、`COMMS`（表达协作）、`DISCIPLINE`（纪律自控）、`BONDS`（关系与体验）、`RUNWAY`（财务护城河），XP 规则全部在 `metrics/config.json` 中自定义。
-- **Daily Vitals + 一键涨条**：今日喝水（一键 `+1杯 / +250ml`）、起立（一键 `+1次`）、步数、睡眠、运动、体重、24h 冷静消费刹车、纯体验、表达实战、关系互动，并支持穿戴设备 JSON/CSV 导入。
+- **Daily Vitals + 一键涨条**：今日喝水（一键 `+1杯 / +250ml`）、起立（一键 `+1次`）、步数、下午茶、睡眠、运动、体重、24h 冷静消费刹车、纯体验、表达实战、关系互动，并支持穿戴设备 JSON/CSV 导入。
 - **Finance Pulse 财务护城河**：自动对接独立财务仓（本地演示默认指向 `sample-finance/`），计算总资产、防守流动性、**自由缓冲月数（Runway Simulator 滑块试算）**、月度娱乐硬顶血条、24h 冷静省钱统计、投资纪律核验，并内置 **一键隐私模糊（Boss Mode）**。
 - **VICE FM 全局伴随电台**：
-  - 精选 **49 个实测高清直连 FM 直播流**（🇺🇸 北美 20 台 + 🇪🇺 欧洲 15 台 + 🌏 亚太 7 台 + 🌴 Vice 7 台），带码率徽章、中英文关键词秒搜与随机切台；
+  - 精选 **49 个实测高清直连 FM 直播流**（🇺🇸 北美 20 台 + 🇪🇺 欧洲 15 台 + 🌏 亚太 7 台 + 🌴 Vice 7 台），带码率徽章、三语关键词秒搜与随机切台；
   - 内置 **4 路纯 Web Audio API 离线氛围白噪音** + **独立雨声叠底**；
   - 支持网易云 / QQ 音乐 / Spotify / Apple Music 歌单直达与本地音频文件播放 + 专注倒计时。
 - **6 套视觉主题引擎 + 跟随系统**：`Vice 霓虹` / `Tactical HUD` / `温润书房` × `跟随系统 / 浅色 / 深色` 一键切换，完整适配 360px 窄屏移动端 PWA。
 - **全平台桌面状态栏 / 系统托盘看板（macOS · Windows · Linux）**：
   - **macOS**：纯原生 Swift（`hud/macos/`，仅 ~180 KB，零 Electron 负担）常驻顶部菜单栏；
-  - **Windows 10/11 & Linux（X11 / Wayland）**：跨平台系统托盘伴侣（`hud/desktop/`），自带动态高分雕塑 XP 进度环图标、智能贴边浮层（`?surface=menubar`）、一键喝水/起立/下午茶/记步数、后台 VICE FM、本地或云端 PWA 地址切换、开机自启（Windows 注册表 / Linux XDG autostart），并内置 GitHub Actions 一键构建 `.exe` / `.AppImage` / `.deb` 安装包。（[在线预览状态栏浮层](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=zh)）
+  - **Windows 10/11 & Linux（X11 / Wayland）**：跨平台系统托盘伴侣（`hud/desktop/`），自带动态高分雕塑 XP 进度环图标、智能贴边浮层（`?surface=menubar`）、原生三语托盘菜单、一键喝水/起立/下午茶/记步数、后台 VICE FM、本地或云端 PWA 地址切换、开机自启（Windows 注册表 / Linux XDG autostart），并内置 GitHub Actions 一键构建 `.exe` / `.AppImage` / `.deb` 安装包。（[在线预览状态栏浮层](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=zh)）
 - **真实新鲜度遥测条**：顶部实时展示双仓最近一次真实内容更新时间与前端构建时间。
 - **AI Agent 原生协作规范**：内置 `AGENTS.md`、决策回填检查（`tools/check_backfill.py`）、AI 建议台账核验（`tools/check_advice.py`）与静态离线看板兜底（`tools/build_dashboard.py`）。
 
@@ -178,7 +179,7 @@ python3 tools/build_dashboard.py           # 生成单文件离线静态兜底�
 ```text
 vice-life-hud/                  # 你的私有主仓（或开源模板）
 ├── AGENTS.md                   # AI Coding Agent 协作协议（追加优先、事实分层、不编造）
-├── site/                       # GitHub Pages 官方中英双语主页源码
+├── site/                       # GitHub Pages 官方三语主页源码（默认英文，支持中文/日文）
 ├── metrics/
 │   ├── config.json             # 角色档案、任务节点、XP 规则、预算红线与财务仓路径
 │   └── events-2026.jsonl       # 结构化行为事件流（只追加、幂等日汇总 ID）
@@ -189,10 +190,12 @@ vice-life-hud/                  # 你的私有主仓（或开源模板）
 ├── sample-finance/             # 开源演示用虚构 CSV（个人使用请迁移到独立 Private 财务仓）
 ├── hud/
 │   ├── server/                 # Python 零依赖本地实时服务（ThreadingHTTPServer + SSE 文件监听）
-│   └── web/                    # React 18 + TypeScript + Vite + Recharts PWA（支持 EN/中 与沙盒模式）
+│   ├── web/                    # React 18 + TypeScript + Vite + Recharts PWA（支持中/EN/日与沙盒）
+│   ├── macos/                  # macOS 原生 Swift 状态栏常驻应用（三语）
+│   └── desktop/                # Windows / Linux 跨平台系统托盘伴侣（三语）
 ├── functions/                  # Cloudflare Pages Functions (TypeScript 边缘双仓引擎)
 ├── api/                        # Vercel Serverless 入口
-└── tools/                      # start_hud.sh / export_demo_data.py / build_dashboard.py / check_*.py
+└── tools/                      # 全平台启动器 / 演示导出 / 离线构建 / 台账审计脚本
 ```
 
 ---

@@ -14,12 +14,43 @@ enum BarIconStyle: String {
     case mono = "mono"
 }
 
+enum HudLanguagePref: String {
+    case auto = "auto"
+    case zh = "zh"
+    case en = "en"
+    case ja = "ja"
+}
+
+func detectSystemLangCode() -> String {
+    let preferred = Locale.preferredLanguages.first?.lowercased() ?? "en"
+    if preferred.hasPrefix("zh") { return "zh" }
+    if preferred.hasPrefix("ja") { return "ja" }
+    return "en"
+}
+
+func langNativeName(_ code: String) -> String {
+    switch code {
+    case "zh": return "中文"
+    case "ja": return "日本語"
+    default: return "English"
+    }
+}
+
+func L(_ en: String, _ zh: String, _ ja: String) -> String {
+    switch MenuBarSettings.shared.resolvedLang {
+    case "zh": return zh
+    case "ja": return ja
+    default: return en
+    }
+}
+
 final class MenuBarSettings {
     static let shared = MenuBarSettings()
 
     private let urlKey = "ViceHudBaseURL"
     private let modeKey = "ViceHudBarDisplayMode"
     private let iconStyleKey = "ViceHudBarIconStyle"
+    private let languageKey = "ViceHudLanguage"
     private let repoKey = "ViceHudRepoRoot"
     private let launchAgentLabel = "com.vicelifehud.menubar"
 
@@ -61,6 +92,28 @@ final class MenuBarSettings {
         }
     }
 
+    var languagePref: HudLanguagePref {
+        get {
+            if let raw = UserDefaults.standard.string(forKey: languageKey),
+               let p = HudLanguagePref(rawValue: raw) {
+                return p
+            }
+            return .auto
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: languageKey)
+        }
+    }
+
+    var resolvedLang: String {
+        switch languagePref {
+        case .auto: return detectSystemLangCode()
+        case .zh: return "zh"
+        case .en: return "en"
+        case .ja: return "ja"
+        }
+    }
+
     var repoRoot: String? {
         get {
             if let bundled = Bundle.main.object(forInfoDictionaryKey: "HUDRepoRoot") as? String,
@@ -92,8 +145,11 @@ final class MenuBarSettings {
         while raw.hasSuffix("/") { raw.removeLast() }
         guard var comps = URLComponents(string: raw) else { return nil }
         var items = comps.queryItems ?? []
-        items.removeAll { $0.name == "surface" || $0.name == "menubar" }
+        items.removeAll { $0.name == "surface" || $0.name == "menubar" || $0.name == "lang" }
         items.append(URLQueryItem(name: "surface", value: "menubar"))
+        if languagePref != .auto {
+            items.append(URLQueryItem(name: "lang", value: languagePref.rawValue))
+        }
         comps.queryItems = items
         return comps.url
     }
@@ -101,7 +157,14 @@ final class MenuBarSettings {
     func fullHudURL() -> URL? {
         var raw = baseURL
         while raw.hasSuffix("/") { raw.removeLast() }
-        return URL(string: raw + "/")
+        guard var comps = URLComponents(string: raw + "/") else { return nil }
+        if languagePref != .auto {
+            var items = comps.queryItems ?? []
+            items.removeAll { $0.name == "lang" }
+            items.append(URLQueryItem(name: "lang", value: languagePref.rawValue))
+            comps.queryItems = items
+        }
+        return comps.url
     }
 
     private var launchAgentPath: String {
@@ -311,6 +374,7 @@ func makeCompactStatusImage(telemetry: StatusTelemetry, mode: BarDisplayMode, ic
 
 protocol HudPopoverDelegate: AnyObject {
     func hudDidUpdateTelemetry(_ t: StatusTelemetry)
+    func hudDidUpdateLanguage(_ pref: HudLanguagePref)
     func hudDidRequestResize(height: CGFloat)
     func hudDidRequestOpenURL(_ url: URL)
     func hudDidRequestOpenSettings()
@@ -350,7 +414,11 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
 
     func loadConfiguredURL() {
         guard let url = MenuBarSettings.shared.menubarURL() else {
-            showFallbackHTML(message: "数据源 URL 格式无效，请检查设置。")
+            showFallbackHTML(message: L(
+                "Invalid data source URL — please check Settings.",
+                "数据源 URL 格式无效，请检查设置。",
+                "データソース URL の形式が無効です。設定を確認してください。"
+            ))
             return
         }
         lastLoadedURL = url
@@ -367,6 +435,11 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
         }
     }
 
+    func syncLanguage(_ pref: HudLanguagePref) {
+        let js = "window.__viceSetLanguage && window.__viceSetLanguage('\(pref.rawValue)');"
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
     func showConnectingHTML(statusText: String) {
         let escaped = statusText
             .replacingOccurrences(of: "&", with: "&amp;")
@@ -380,7 +453,7 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
         <style>
           :root { color-scheme: dark light; }
           body {
-            margin: 0; padding: 28px 20px; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+            margin: 0; padding: 28px 20px; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans', sans-serif;
             background: #0d081d; color: #f7f4ff; display: flex; flex-direction: column; align-items: center;
             justify-content: center; min-height: 260px; text-align: center;
           }
@@ -419,7 +492,12 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
         let isLocal = MenuBarSettings.shared.isLocalBaseURL
-        let localBtn = isLocal ? "<button class='btn primary' onclick=\"send('startLocal')\">一键启动本地服务</button>" : ""
+        let offlineTitle = L("VICE LIFE HUD Disconnected", "VICE LIFE HUD 未连接", "VICE LIFE HUD 未接続")
+        let startBtnLbl = L("Start Local Server", "一键启动本地服务", "ローカル起動")
+        let retryLbl = L("Retry", "重试连接", "再試行")
+        let settingsLbl = L("Settings", "切换数据源", "設定を開く")
+        let quitLbl = L("Quit", "退出", "終了")
+        let localBtn = isLocal ? "<button class='btn primary' onclick=\"send('startLocal')\">\(startBtnLbl)</button>" : ""
         let html = """
         <!doctype html>
         <html>
@@ -428,7 +506,7 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
         <style>
           :root { color-scheme: dark light; }
           body {
-            margin: 0; padding: 24px 18px; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+            margin: 0; padding: 24px 18px; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans', sans-serif;
             background: #0d081d; color: #f7f4ff; display: flex; flex-direction: column; align-items: center;
           }
           @media (prefers-color-scheme: light) {
@@ -450,14 +528,14 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
         <body>
           <div class="bar"></div>
           <div class="card">
-            <div class="title">VICE LIFE HUD 未连接</div>
+            <div class="title">\(offlineTitle)</div>
             <div class="sub">\(escaped)</div>
             <div class="url">\(urlText)</div>
             <div class="actions">
               \(localBtn)
-              <button class="btn" onclick="send('reload')">重试连接</button>
-              <button class="btn" onclick="send('openSettings')">切换数据源</button>
-              <button class="btn" onclick="send('quit')">退出</button>
+              <button class="btn" onclick="send('reload')">\(retryLbl)</button>
+              <button class="btn" onclick="send('openSettings')">\(settingsLbl)</button>
+              <button class="btn" onclick="send('quit')">\(quitLbl)</button>
             </div>
           </div>
           <script>
@@ -499,6 +577,10 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
                 t.isPlaying = (body["isPlaying"] as? Bool) ?? false
                 t.stationName = (body["stationName"] as? String) ?? ""
                 self.hudDelegate?.hudDidUpdateTelemetry(t)
+            case "setLanguage":
+                if let raw = body["lang"] as? String, let pref = HudLanguagePref(rawValue: raw) {
+                    self.hudDelegate?.hudDidUpdateLanguage(pref)
+                }
             case "resize":
                 if let h = body["height"] as? CGFloat {
                     self.hudDelegate?.hudDidRequestResize(height: h)
@@ -530,13 +612,21 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let nsErr = error as NSError
         if nsErr.code == NSURLErrorCancelled { return }
-        showFallbackHTML(message: "无法连接到 HUD 服务（\(error.localizedDescription)）。")
+        showFallbackHTML(message: L(
+            "Unable to connect to HUD server (\(error.localizedDescription)).",
+            "无法连接到 HUD 服务（\(error.localizedDescription)）。",
+            "HUD サーバーに接続できません（\(error.localizedDescription)）。"
+        ))
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         let nsErr = error as NSError
         if nsErr.code == NSURLErrorCancelled { return }
-        showFallbackHTML(message: "页面加载失败（\(error.localizedDescription)）。")
+        showFallbackHTML(message: L(
+            "Failed to load page (\(error.localizedDescription)).",
+            "页面加载失败（\(error.localizedDescription)）。",
+            "ページの読み込みに失敗しました（\(error.localizedDescription)）。"
+        ))
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
@@ -592,7 +682,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "退出 VICE LIFE HUD", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: L("Quit VICE LIFE HUD", "退出 VICE LIFE HUD", "VICE LIFE HUD を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem()
@@ -620,7 +710,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
             mode: MenuBarSettings.shared.displayMode,
             iconStyle: MenuBarSettings.shared.iconStyle
         )
-        btn.toolTip = "VICE LIFE HUD · 左键打开看板，右键切换紧凑/纯图标与配色"
+        btn.toolTip = L(
+            "VICE LIFE HUD · Left-click to open HUD, right-click for options",
+            "VICE LIFE HUD · 左键打开看板，右键切换紧凑/纯图标、配色与语言",
+            "VICE LIFE HUD · 左クリックで開閉、右クリックで設定・言語切替"
+        )
         btn.target = self
         btn.action = #selector(handleStatusItemClick(_:))
         btn.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -652,7 +746,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
             let xpPart = telemetry.totalXp != nil ? " (\(telemetry.totalXp!) XP · \(Int(round(telemetry.progressPct)))%)" : ""
             let teaPart = telemetry.teaHit ? "✓" : "—"
             let fmPart = telemetry.isPlaying && !telemetry.stationName.isEmpty ? " · FM: \(telemetry.stationName)" : ""
-            btn.toolTip = "VICE LIFE HUD · LV.\(lv)\(xpPart) · 喝水 \(telemetry.waterVal)ml · 起立 \(telemetry.standVal)/\(telemetry.standTarget) · 下午茶 \(teaPart)\(fmPart)"
+            let waterLbl = L("Water", "喝水", "水分")
+            let standLbl = L("Stand", "起立", "スタンド")
+            let teaLbl = L("Tea", "下午茶", "お茶")
+            btn.toolTip = "VICE LIFE HUD · LV.\(lv)\(xpPart) · \(waterLbl) \(telemetry.waterVal)ml · \(standLbl) \(telemetry.standVal)/\(telemetry.standTarget) · \(teaLbl) \(teaPart)\(fmPart)"
+        } else {
+            btn.toolTip = L(
+                "VICE LIFE HUD · Left-click to open HUD, right-click for options",
+                "VICE LIFE HUD · 左键打开看板，右键切换紧凑/纯图标、配色与语言",
+                "VICE LIFE HUD · 左クリックで開閉、右クリックで設定・言語切替"
+            )
         }
     }
 
@@ -756,7 +859,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         }
 
         startingLocalServer = true
-        popoverVC.showConnectingHTML(statusText: "正在后台启动本地 VICE LIFE HUD 服务...")
+        popoverVC.showConnectingHTML(statusText: L(
+            "Starting local VICE LIFE HUD server in background...",
+            "正在后台启动本地 VICE LIFE HUD 服务...",
+            "ローカルの VICE LIFE HUD サーバーを起動中..."
+        ))
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let proc = Process()
@@ -843,11 +950,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         closePopover()
         let menu = NSMenu()
 
-        let openFull = NSMenuItem(title: "打开完整 VICE LIFE HUD ↗", action: #selector(menuOpenFullHud), keyEquivalent: "o")
+        let openFull = NSMenuItem(
+            title: L("Open Full VICE LIFE HUD ↗", "打开完整 VICE LIFE HUD ↗", "フル VICE LIFE HUD を開く ↗"),
+            action: #selector(menuOpenFullHud),
+            keyEquivalent: "o"
+        )
         openFull.target = self
         menu.addItem(openFull)
 
-        let refreshItem = NSMenuItem(title: "立即刷新数据", action: #selector(menuRefresh), keyEquivalent: "r")
+        let refreshItem = NSMenuItem(
+            title: L("Refresh Now", "立即刷新数据", "今すぐ更新"),
+            action: #selector(menuRefresh),
+            keyEquivalent: "r"
+        )
         refreshItem.target = self
         menu.addItem(refreshItem)
 
@@ -857,9 +972,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         let displayMenu = NSMenu()
         let currentMode = MenuBarSettings.shared.displayMode
         let modes: [(String, BarDisplayMode)] = [
-            ("紧凑徽标 (图标 + 3 · 推荐)", .level),
-            ("极简纯图标 (最省宽度)", .icon),
-            ("紧凑进度 (图标 + 3·2/4)", .vitals),
+            (L("Compact Badge (Icon + 3 · Recommended)", "紧凑徽标 (图标 + 3 · 推荐)", "コンパクト（アイコン + 3 · 推奨）"), .level),
+            (L("Icon Only (Minimal Width)", "极简纯图标 (最省宽度)", "アイコンのみ（最小幅）"), .icon),
+            (L("Compact Progress (Icon + 3·2/4)", "紧凑进度 (图标 + 3·2/4)", "コンパクト進捗（アイコン + 3·2/4）"), .vitals),
         ]
         for (title, m) in modes {
             let item = NSMenuItem(title: title, action: #selector(menuSelectDisplayMode(_:)), keyEquivalent: "")
@@ -871,8 +986,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         displayMenu.addItem(NSMenuItem.separator())
         let currentIconStyle = MenuBarSettings.shared.iconStyle
         let iconStyles: [(String, BarIconStyle)] = [
-            ("Vice 霓虹彩标 (深浅自适应)", .neon),
-            ("原生黑白模板", .mono),
+            (L("Vice Neon (Adaptive Light/Dark)", "Vice 霓虹彩标 (深浅自适应)", "Vice ネオン（自動適応）"), .neon),
+            (L("Native Monochrome Template", "原生黑白模板", "ネイティブ・モノクロ"), .mono),
         ]
         for (title, s) in iconStyles {
             let item = NSMenuItem(title: title, action: #selector(menuSelectIconStyle(_:)), keyEquivalent: "")
@@ -881,22 +996,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
             item.state = (s == currentIconStyle) ? .on : .off
             displayMenu.addItem(item)
         }
-        let displayRoot = NSMenuItem(title: "状态栏图标与宽度", action: nil, keyEquivalent: "")
+        let displayRoot = NSMenuItem(
+            title: L("Menu Bar Icon & Width", "状态栏图标与宽度", "メニューバーアイコン・幅"),
+            action: nil,
+            keyEquivalent: ""
+        )
         displayRoot.submenu = displayMenu
         menu.addItem(displayRoot)
 
-        let settingsItem = NSMenuItem(title: "数据源与启动设置…", action: #selector(menuOpenSettings), keyEquivalent: ",")
+        // Language submenu
+        let langMenu = NSMenu()
+        let curLangPref = MenuBarSettings.shared.languagePref
+        let sysName = langNativeName(detectSystemLangCode())
+        let langOptions: [(String, HudLanguagePref)] = [
+            (L("System (\(sysName))", "跟随系统 (\(sysName))", "システム設定 (\(sysName))"), .auto),
+            ("中文", .zh),
+            ("English", .en),
+            ("日本語", .ja),
+        ]
+        for (title, pref) in langOptions {
+            let item = NSMenuItem(title: title, action: #selector(menuSelectLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = pref.rawValue
+            item.state = (pref == curLangPref) ? .on : .off
+            langMenu.addItem(item)
+        }
+        let langRoot = NSMenuItem(
+            title: L("Language", "界面语言", "表示言語"),
+            action: nil,
+            keyEquivalent: ""
+        )
+        langRoot.submenu = langMenu
+        menu.addItem(langRoot)
+
+        let settingsItem = NSMenuItem(
+            title: L("Data Source & Startup Settings…", "数据源与启动设置…", "データソース・起動設定…"),
+            action: #selector(menuOpenSettings),
+            keyEquivalent: ","
+        )
         settingsItem.target = self
         menu.addItem(settingsItem)
 
-        let loginItem = NSMenuItem(title: "开机自动启动", action: #selector(menuToggleLaunchAtLogin), keyEquivalent: "")
+        let loginItem = NSMenuItem(
+            title: L("Launch at Login", "开机自动启动", "ログイン時に自動起動"),
+            action: #selector(menuToggleLaunchAtLogin),
+            keyEquivalent: ""
+        )
         loginItem.target = self
         loginItem.state = MenuBarSettings.shared.launchAtLogin ? .on : .off
         menu.addItem(loginItem)
 
         menu.addItem(NSMenuItem.separator())
 
-        let quitItem = NSMenuItem(title: "退出 VICE LIFE HUD", action: #selector(menuQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(
+            title: L("Quit VICE LIFE HUD", "退出 VICE LIFE HUD", "VICE LIFE HUD を終了"),
+            action: #selector(menuQuit),
+            keyEquivalent: "q"
+        )
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -929,6 +1085,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         }
     }
 
+    @objc private func menuSelectLanguage(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let pref = HudLanguagePref(rawValue: raw) {
+            MenuBarSettings.shared.languagePref = pref
+            setupEditMenu()
+            updateStatusItemDisplay()
+            popoverVC.syncLanguage(pref)
+        }
+    }
+
     @objc private func menuToggleLaunchAtLogin() {
         let next = !MenuBarSettings.shared.launchAtLogin
         MenuBarSettings.shared.setLaunchAtLogin(next)
@@ -953,33 +1118,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         NSApp.activate(ignoringOtherApps: true)
 
         let alert = NSAlert()
-        alert.messageText = "VICE LIFE HUD · 状态栏设置"
-        alert.informativeText = "可无缝连接本地实时双仓服务 (127.0.0.1:8765) 或云端私有 PWA 地址（如 Cloudflare Pages）。"
-        alert.addButton(withTitle: "保存并刷新")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = L(
+            "VICE LIFE HUD · Menu Bar Settings",
+            "VICE LIFE HUD · 状态栏设置",
+            "VICE LIFE HUD · メニューバー設定"
+        )
+        alert.informativeText = L(
+            "Connect seamlessly to your local dual-repo server (127.0.0.1:8765) or private cloud PWA URL (Cloudflare Pages / Vercel).",
+            "可无缝连接本地实时双仓服务 (127.0.0.1:8765) 或云端私有 PWA 地址（如 Cloudflare Pages）。",
+            "ローカル双リポジトリサーバー (127.0.0.1:8765) またはクラウド PWA URL（Cloudflare Pages 等）に接続できます。"
+        )
+        alert.addButton(withTitle: L("Save & Refresh", "保存并刷新", "保存して更新"))
+        alert.addButton(withTitle: L("Cancel", "取消", "キャンセル"))
 
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 170))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 350, height: 204))
 
-        let urlLabel = NSTextField(labelWithString: "HUD 数据源地址 (本地或云端 URL)：")
-        urlLabel.frame = NSRect(x: 0, y: 148, width: 340, height: 18)
+        let urlLabel = NSTextField(labelWithString: L(
+            "HUD Data Source URL (Local or Cloud):",
+            "HUD 数据源地址 (本地或云端 URL)：",
+            "HUD データソース URL（ローカル / クラウド）："
+        ))
+        urlLabel.frame = NSRect(x: 0, y: 182, width: 350, height: 18)
         urlLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
         container.addSubview(urlLabel)
 
-        let urlField = NSTextField(frame: NSRect(x: 0, y: 120, width: 340, height: 24))
+        let urlField = NSTextField(frame: NSRect(x: 0, y: 154, width: 350, height: 24))
         urlField.stringValue = MenuBarSettings.shared.baseURL
-        urlField.placeholderString = "http://127.0.0.1:8765 或 https://your-hud.pages.dev"
+        urlField.placeholderString = L(
+            "http://127.0.0.1:8765 or https://your-hud.pages.dev",
+            "http://127.0.0.1:8765 或 https://your-hud.pages.dev",
+            "http://127.0.0.1:8765 または https://your-hud.pages.dev"
+        )
         container.addSubview(urlField)
 
         // Preset buttons helper row
-        let localBtn = NSButton(title: "本地 8765", target: nil, action: nil)
+        let localBtn = NSButton(title: L("Local 8765", "本地 8765", "ローカル 8765"), target: nil, action: nil)
         localBtn.bezelStyle = .rounded
-        localBtn.frame = NSRect(x: 0, y: 90, width: 88, height: 24)
+        localBtn.frame = NSRect(x: 0, y: 124, width: 102, height: 24)
         localBtn.font = NSFont.systemFont(ofSize: 11)
         container.addSubview(localBtn)
 
-        let demoBtn = NSButton(title: "开源 Demo 预览", target: nil, action: nil)
+        let demoBtn = NSButton(title: L("Demo Sandbox", "开源 Demo 预览", "Demo サンドボックス"), target: nil, action: nil)
         demoBtn.bezelStyle = .rounded
-        demoBtn.frame = NSRect(x: 94, y: 90, width: 112, height: 24)
+        demoBtn.frame = NSRect(x: 108, y: 124, width: 132, height: 24)
         demoBtn.font = NSFont.systemFont(ofSize: 11)
         container.addSubview(demoBtn)
 
@@ -995,16 +1176,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         demoBtn.target = helper
         demoBtn.action = #selector(PresetHelper.setDemo)
 
-        let modeLabel = NSTextField(labelWithString: "状态栏宽度：")
-        modeLabel.frame = NSRect(x: 0, y: 60, width: 82, height: 20)
+        let modeLabel = NSTextField(labelWithString: L("Bar Width:", "状态栏宽度：", "表示幅："))
+        modeLabel.frame = NSRect(x: 0, y: 92, width: 86, height: 20)
         modeLabel.font = NSFont.systemFont(ofSize: 12)
         container.addSubview(modeLabel)
 
-        let modePopup = NSPopUpButton(frame: NSRect(x: 84, y: 56, width: 256, height: 26))
+        let modePopup = NSPopUpButton(frame: NSRect(x: 88, y: 88, width: 262, height: 26))
         modePopup.addItems(withTitles: [
-            "紧凑徽标 (图标 + 3 · 推荐)",
-            "极简纯图标 (最省宽度)",
-            "紧凑进度 (图标 + 3·2/4)"
+            L("Compact Badge (Icon + 3 · Recommended)", "紧凑徽标 (图标 + 3 · 推荐)", "コンパクト（アイコン + 3 · 推奨）"),
+            L("Icon Only (Minimal Width)", "极简纯图标 (最省宽度)", "アイコンのみ（最小幅）"),
+            L("Compact Progress (Icon + 3·2/4)", "紧凑进度 (图标 + 3·2/4)", "コンパクト進捗（アイコン + 3·2/4）")
         ])
         switch MenuBarSettings.shared.displayMode {
         case .level: modePopup.selectItem(at: 0)
@@ -1013,21 +1194,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         }
         container.addSubview(modePopup)
 
-        let styleLabel = NSTextField(labelWithString: "图标配色：")
-        styleLabel.frame = NSRect(x: 0, y: 30, width: 82, height: 20)
+        let styleLabel = NSTextField(labelWithString: L("Icon Style:", "图标配色：", "アイコン："))
+        styleLabel.frame = NSRect(x: 0, y: 62, width: 86, height: 20)
         styleLabel.font = NSFont.systemFont(ofSize: 12)
         container.addSubview(styleLabel)
 
-        let stylePopup = NSPopUpButton(frame: NSRect(x: 84, y: 26, width: 256, height: 26))
+        let stylePopup = NSPopUpButton(frame: NSRect(x: 88, y: 58, width: 262, height: 26))
         stylePopup.addItems(withTitles: [
-            "Vice 霓虹彩标 (深浅自适应)",
-            "原生黑白模板"
+            L("Vice Neon (Adaptive Light/Dark)", "Vice 霓虹彩标 (深浅自适应)", "Vice ネオン（自動適応）"),
+            L("Native Monochrome Template", "原生黑白模板", "ネイティブ・モノクロ")
         ])
         stylePopup.selectItem(at: MenuBarSettings.shared.iconStyle == .neon ? 0 : 1)
         container.addSubview(stylePopup)
 
-        let loginCheck = NSButton(checkboxWithTitle: "开机自动启动 VICE LIFE HUD 状态栏看板", target: nil, action: nil)
-        loginCheck.frame = NSRect(x: 0, y: 0, width: 340, height: 20)
+        let langLabel = NSTextField(labelWithString: L("Language:", "界面语言：", "表示言語："))
+        langLabel.frame = NSRect(x: 0, y: 32, width: 86, height: 20)
+        langLabel.font = NSFont.systemFont(ofSize: 12)
+        container.addSubview(langLabel)
+
+        let sysName = langNativeName(detectSystemLangCode())
+        let langPopup = NSPopUpButton(frame: NSRect(x: 88, y: 28, width: 262, height: 26))
+        langPopup.addItems(withTitles: [
+            L("System (\(sysName))", "跟随系统 (\(sysName))", "システム設定 (\(sysName))"),
+            "中文",
+            "English",
+            "日本語"
+        ])
+        let langOrder: [HudLanguagePref] = [.auto, .zh, .en, .ja]
+        langPopup.selectItem(at: langOrder.firstIndex(of: MenuBarSettings.shared.languagePref) ?? 0)
+        container.addSubview(langPopup)
+
+        let loginCheck = NSButton(
+            checkboxWithTitle: L(
+                "Launch VICE LIFE HUD automatically at login",
+                "开机自动启动 VICE LIFE HUD 状态栏看板",
+                "ログイン時に VICE LIFE HUD を自動起動"
+            ),
+            target: nil,
+            action: nil
+        )
+        loginCheck.frame = NSRect(x: 0, y: 0, width: 350, height: 20)
         loginCheck.state = MenuBarSettings.shared.launchAtLogin ? .on : .off
         container.addSubview(loginCheck)
 
@@ -1036,13 +1242,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         _ = helper // keep alive during modal
 
         if resp == .alertFirstButtonReturn {
+            let prevUrl = MenuBarSettings.shared.baseURL
             MenuBarSettings.shared.baseURL = urlField.stringValue
             let modes: [BarDisplayMode] = [.level, .icon, .vitals]
             MenuBarSettings.shared.displayMode = modes[max(0, min(2, modePopup.indexOfSelectedItem))]
             MenuBarSettings.shared.iconStyle = (stylePopup.indexOfSelectedItem == 0) ? .neon : .mono
+            let pickedLang = langOrder[max(0, min(langOrder.count - 1, langPopup.indexOfSelectedItem))]
+            MenuBarSettings.shared.languagePref = pickedLang
             MenuBarSettings.shared.setLaunchAtLogin(loginCheck.state == .on)
+            setupEditMenu()
             updateStatusItemDisplay()
-            bootstrapAndLoad()
+            if MenuBarSettings.shared.baseURL != prevUrl {
+                bootstrapAndLoad()
+            } else {
+                popoverVC.syncLanguage(pickedLang)
+            }
         }
     }
 
@@ -1050,6 +1264,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
 
     func hudDidUpdateTelemetry(_ t: StatusTelemetry) {
         telemetry = t
+        updateStatusItemDisplay()
+    }
+
+    func hudDidUpdateLanguage(_ pref: HudLanguagePref) {
+        MenuBarSettings.shared.languagePref = pref
+        setupEditMenu()
         updateStatusItemDisplay()
     }
 

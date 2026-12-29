@@ -555,17 +555,206 @@ const DATA = __DATA__;
 const SUN_ICON = '__SUN_ICON__';
 const MOON_ICON = '__MOON_ICON__';
 
+// ── 三语切换（默认跟随系统语言，支持中文 / English / 日本語）────────
+function detectSystemLang() {
+  const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
+  for (const item of list) {
+    const l = String(item || "").toLowerCase();
+    if (l.startsWith("zh")) return "zh";
+    if (l.startsWith("ja")) return "ja";
+    if (l.startsWith("en")) return "en";
+  }
+  return "en";
+}
+const LANG_NATIVE = { zh: "中文", en: "English", ja: "日本語" };
+const I18N = {
+  zh: {
+    brandSub: "人生档案与自省书房",
+    searchBtn: "搜索",
+    themeLight: "浅色",
+    themeDark: "深色",
+    themeToLight: "切换到浅色主题",
+    themeToDark: "切换到深色主题",
+    navOverview: "概览",
+    navHeat: "写作脉络",
+    navJournal: "日记",
+    navValues: "价值观",
+    navWork: "职业与科研",
+    navThoughts: "思考随笔",
+    navDecisions: "决策日志",
+    navMilestones: "人生里程碑",
+    kpiDays: "累计日记天数",
+    kpiRecent: "近一年写作天数",
+    kpiStreak: "当前连续天数",
+    kpiLongest: "最长连续天数",
+    kpiWords: "累计记录字数",
+    unitDay: "天",
+    kpiRecentSub: "滚动 365 天活跃",
+    kpiLongestSub: "历史最佳纪录",
+    heatTitle: "写作脉络",
+    heatSub: "有记录的格子均可点击直达当日内容",
+    hmYear: "近一年",
+    hmHalf: "近半年",
+    weekdays: ["一", "", "三", "", "五", "", ""],
+    legendLess: "少",
+    legendMore: "多",
+    valuesCompass: "个人坐标系",
+    thoughtFilterPh: "筛选标题或摘要…",
+    sortDesc: "最新",
+    sortAsc: "最早",
+    sortWords: "字数",
+    thoughtEmpty: "没有匹配的思考随笔",
+    footerLocal: "纯本地生成，无外网请求，个人数据不离开本机。",
+    searchPh: "搜索所有日记、思考随笔、决策与原则…",
+    searchMove: "↑↓ 选择",
+    searchOpen: "Enter 打开",
+    searchClose: "Esc 关闭",
+    sysOpt: (n) => `自动 (${n})`,
+  },
+  en: {
+    brandSub: "Personal Archive & Reflection Study",
+    searchBtn: "Search",
+    themeLight: "Light",
+    themeDark: "Dark",
+    themeToLight: "Switch to light theme",
+    themeToDark: "Switch to dark theme",
+    navOverview: "Overview",
+    navHeat: "Writing Pulse",
+    navJournal: "Journal",
+    navValues: "Values",
+    navWork: "Career & Research",
+    navThoughts: "Essays",
+    navDecisions: "Decisions",
+    navMilestones: "Milestones",
+    kpiDays: "Total Journal Days",
+    kpiRecent: "Active Days (1Y)",
+    kpiStreak: "Current Streak",
+    kpiLongest: "Longest Streak",
+    kpiWords: "Total Words Logged",
+    unitDay: "d",
+    kpiRecentSub: "Rolling 365-day activity",
+    kpiLongestSub: "All-time best record",
+    heatTitle: "Writing Pulse",
+    heatSub: "Click any active cell to open that day's entry",
+    hmYear: "Past Year",
+    hmHalf: "Past 6M",
+    weekdays: ["Mon", "", "Wed", "", "Fri", "", ""],
+    legendLess: "Less",
+    legendMore: "More",
+    valuesCompass: "Personal Compass",
+    thoughtFilterPh: "Filter title or excerpt…",
+    sortDesc: "Newest",
+    sortAsc: "Oldest",
+    sortWords: "Words",
+    thoughtEmpty: "No matching essays",
+    footerLocal: "Generated 100% locally with zero network requests. Your data never leaves this device.",
+    searchPh: "Search journals, essays, decisions, and values…",
+    searchMove: "↑↓ Select",
+    searchOpen: "Enter Open",
+    searchClose: "Esc Close",
+    sysOpt: (n) => `Auto (${n})`,
+  },
+  ja: {
+    brandSub: "人生アーカイブ & 内省書斎",
+    searchBtn: "検索",
+    themeLight: "ライト",
+    themeDark: "ダーク",
+    themeToLight: "ライトテーマに切替",
+    themeToDark: "ダークテーマに切替",
+    navOverview: "概要",
+    navHeat: "執筆パルス",
+    navJournal: "日記",
+    navValues: "価値観",
+    navWork: "キャリア・研究",
+    navThoughts: "思考エッセイ",
+    navDecisions: "意思決定",
+    navMilestones: "マイルストーン",
+    kpiDays: "累計日記日数",
+    kpiRecent: "直近1年の執筆日",
+    kpiStreak: "現在の連続日数",
+    kpiLongest: "最長連続日数",
+    kpiWords: "累計記録文字数",
+    unitDay: "日",
+    kpiRecentSub: "過去365日の記録",
+    kpiLongestSub: "自己ベスト記録",
+    heatTitle: "執筆パルス",
+    heatSub: "記録のあるマスをクリックして当日の記事を開く",
+    hmYear: "過去1年",
+    hmHalf: "過去6ヶ月",
+    weekdays: ["月", "", "水", "", "金", "", ""],
+    legendLess: "少",
+    legendMore: "多",
+    valuesCompass: "個人の羅針盤",
+    thoughtFilterPh: "タイトルや抜粋で絞り込み…",
+    sortDesc: "新着順",
+    sortAsc: "古い順",
+    sortWords: "文字数順",
+    thoughtEmpty: "一致するエッセイがありません",
+    footerLocal: "完全ローカル生成・外部通信なし。個人データは端末外に送信されません。",
+    searchPh: "日記・エッセイ・意思決定・価値観を全文検索…",
+    searchMove: "↑↓ 選択",
+    searchOpen: "Enter 開く",
+    searchClose: "Esc 閉じる",
+    sysOpt: (n) => `自動 (${n})`,
+  },
+};
+
+function getInitialLangPref() {
+  try {
+    const q = new URLSearchParams(window.location.search).get("lang");
+    if (q === "zh" || q === "en" || q === "ja" || q === "auto") return q;
+  } catch (_) {}
+  const saved = localStorage.getItem("myLifeLang");
+  if (saved === "zh" || saved === "en" || saved === "ja" || saved === "auto") return saved;
+  return "auto";
+}
+
+let currentLangPref = getInitialLangPref();
+let currentLang = currentLangPref === "auto" ? detectSystemLang() : currentLangPref;
+const langSelect = document.getElementById("lang-select");
+
+function applyLang(pref) {
+  currentLangPref = (pref === "zh" || pref === "en" || pref === "ja") ? pref : "auto";
+  localStorage.setItem("myLifeLang", currentLangPref);
+  const sys = detectSystemLang();
+  currentLang = currentLangPref === "auto" ? sys : currentLangPref;
+  const dict = I18N[currentLang] || I18N.en;
+  document.documentElement.lang = currentLang === "zh" ? "zh-CN" : currentLang;
+  if (langSelect) {
+    langSelect.value = currentLangPref;
+    const autoOpt = langSelect.querySelector('option[value="auto"]');
+    if (autoOpt) autoOpt.textContent = dict.sysOpt(LANG_NATIVE[sys] || "English");
+  }
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (key && typeof dict[key] === "string") el.textContent = dict[key];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-ph");
+    if (key && typeof dict[key] === "string") el.setAttribute("placeholder", dict[key]);
+  });
+  const wdSpans = document.querySelectorAll(".hm-weekdays span");
+  if (wdSpans.length === 7 && Array.isArray(dict.weekdays)) {
+    wdSpans.forEach((sp, i) => { sp.textContent = dict.weekdays[i] || ""; });
+  }
+  applyTheme(document.documentElement.dataset.theme || "light");
+}
+
 // ── 主题切换 ───────────────────────────────────────────────────────
 const themeBtn = document.getElementById("theme-toggle");
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   localStorage.setItem("myLifeTheme", t);
-  themeBtn.innerHTML = (t === "dark" ? SUN_ICON + "<span>浅色</span>" : MOON_ICON + "<span>深色</span>");
-  themeBtn.setAttribute("aria-label", t === "dark" ? "切换到浅色主题" : "切换到深色主题");
+  const dict = I18N[currentLang] || I18N.zh;
+  themeBtn.innerHTML = (t === "dark" ? SUN_ICON + `<span>${dict.themeLight}</span>` : MOON_ICON + `<span>${dict.themeDark}</span>`);
+  themeBtn.setAttribute("aria-label", t === "dark" ? dict.themeToLight : dict.themeToDark);
 }
 themeBtn.addEventListener("click", () =>
   applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-applyTheme(document.documentElement.dataset.theme || "light");
+if (langSelect) {
+  langSelect.addEventListener("change", () => applyLang(langSelect.value));
+}
+applyLang(currentLangPref);
 
 // ── 文档索引 ───────────────────────────────────────────────────────
 const docMap = new Map(DATA.all.map(d => [d.path, d]));
@@ -1737,6 +1926,12 @@ def main():
   }
   .action-btn:active { transform: scale(.97); }
   .action-btn.icon-only { width: 36px; padding: 0; justify-content: center; }
+  select.action-btn {
+    padding: 0 11px;
+    font-family: inherit;
+    font-weight: 500;
+    appearance: auto;
+  }
   .kbd {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -2960,7 +3155,7 @@ def main():
       <div class="eyebrow">PERSONAL ARCHIVE · __YEAR__</div>
       <div class="brand-row">
         <h1 class="brand-title">my-life</h1>
-        <span class="brand-cn">人生档案与自省书房</span>
+        <span class="brand-cn" data-i18n="brandSub">人生档案与自省书房</span>
       </div>
       <div class="masthead-meta">
         <span class="mono">生成于 __GEN__</span>
@@ -2975,9 +3170,15 @@ def main():
     <div class="masthead-actions">
       <button id="search-trigger" class="action-btn" title="全文搜索（⌘K 或 /）">
         __ICON_SEARCH__
-        <span>搜索</span>
+        <span data-i18n="searchBtn">搜索</span>
         <span class="kbd">⌘K</span>
       </button>
+      <select id="lang-select" class="action-btn" aria-label="Language" title="Language / 语言 / 言語">
+        <option value="auto">Auto</option>
+        <option value="zh">中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+      </select>
       <button id="theme-toggle" class="action-btn" title="切换浅色 / 深色主题"></button>
       <a class="action-btn icon-only" href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer" title="在 GitHub 查看开源仓库" aria-label="GitHub 仓库">
         __ICON_GITHUB__
@@ -2986,39 +3187,39 @@ def main():
   </header>
 
   <nav class="section-nav" aria-label="模块导航">
-    <a href="#top" class="active">概览</a>
-    <a href="#sec-heat">写作脉络</a>
-    <a href="#sec-journal">日记</a>
-    <a href="#sec-values">价值观</a>
-    <a href="#sec-work">职业与科研</a>
-    <a href="#sec-thoughts">思考随笔</a>
-    <a href="#sec-decisions">决策日志</a>
-    <a href="#sec-milestones">人生里程碑</a>
+    <a href="#top" class="active" data-i18n="navOverview">概览</a>
+    <a href="#sec-heat" data-i18n="navHeat">写作脉络</a>
+    <a href="#sec-journal" data-i18n="navJournal">日记</a>
+    <a href="#sec-values" data-i18n="navValues">价值观</a>
+    <a href="#sec-work" data-i18n="navWork">职业与科研</a>
+    <a href="#sec-thoughts" data-i18n="navThoughts">思考随笔</a>
+    <a href="#sec-decisions" data-i18n="navDecisions">决策日志</a>
+    <a href="#sec-milestones" data-i18n="navMilestones">人生里程碑</a>
   </nav>
 
   <section class="kpi-strip" aria-label="核心写作指标">
     <div class="kpi">
-      <div class="kpi-label">__ICON_BOOK__<span>累计日记天数</span></div>
-      <div class="kpi-val">__DAYS_TOTAL__<span class="kpi-unit">天</span></div>
+      <div class="kpi-label">__ICON_BOOK__<span data-i18n="kpiDays">累计日记天数</span></div>
+      <div class="kpi-val">__DAYS_TOTAL__<span class="kpi-unit" data-i18n="unitDay">天</span></div>
       <div class="kpi-sub mono">始于 __FIRST_DATE__</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">__ICON_CALENDAR__<span>近一年写作天数</span></div>
-      <div class="kpi-val">__DAYS_RECENT__<span class="kpi-unit">天</span></div>
-      <div class="kpi-sub">滚动 365 天活跃</div>
+      <div class="kpi-label">__ICON_CALENDAR__<span data-i18n="kpiRecent">近一年写作天数</span></div>
+      <div class="kpi-val">__DAYS_RECENT__<span class="kpi-unit" data-i18n="unitDay">天</span></div>
+      <div class="kpi-sub" data-i18n="kpiRecentSub">滚动 365 天活跃</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">__ICON_FLAME__<span>当前连续天数</span></div>
-      <div class="kpi-val">__STREAK__<span class="kpi-unit">天</span></div>
+      <div class="kpi-label">__ICON_FLAME__<span data-i18n="kpiStreak">当前连续天数</span></div>
+      <div class="kpi-val">__STREAK__<span class="kpi-unit" data-i18n="unitDay">天</span></div>
       <div class="kpi-sub"><span class="status-dot __STREAK_DOT_CLS__"></span>__STREAK_SUB__</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">__ICON_MOUNTAIN__<span>最长连续天数</span></div>
-      <div class="kpi-val">__LONGEST__<span class="kpi-unit">天</span></div>
-      <div class="kpi-sub">历史最佳纪录</div>
+      <div class="kpi-label">__ICON_MOUNTAIN__<span data-i18n="kpiLongest">最长连续天数</span></div>
+      <div class="kpi-val">__LONGEST__<span class="kpi-unit" data-i18n="unitDay">天</span></div>
+      <div class="kpi-sub" data-i18n="kpiLongestSub">历史最佳纪录</div>
     </div>
     <div class="kpi kpi-accent">
-      <div class="kpi-label">__ICON_FEATHER__<span>累计记录字数</span></div>
+      <div class="kpi-label">__ICON_FEATHER__<span data-i18n="kpiWords">累计记录字数</span></div>
       <div class="kpi-val">__WORDS__</div>
       <div class="kpi-sub">日记 __JWORDS__ · 随笔 __TWORDS__</div>
     </div>
@@ -3027,13 +3228,13 @@ def main():
   <section class="card heatmap-card" id="sec-heat" aria-label="写作脉络热力图">
     <div class="card-head">
       <div class="card-title-group">
-        <h2 class="card-title">写作脉络</h2>
-        <span class="card-sub">有记录的格子均可点击直达当日内容</span>
+        <h2 class="card-title" data-i18n="heatTitle">写作脉络</h2>
+        <span class="card-sub" data-i18n="heatSub">有记录的格子均可点击直达当日内容</span>
       </div>
       <div class="card-tools">
         <div class="seg-group" role="tablist" aria-label="热力图时间范围">
-          <button class="seg-btn active" data-hm-range="year">近一年</button>
-          <button class="seg-btn" data-hm-range="half">近半年</button>
+          <button class="seg-btn active" data-hm-range="year" data-i18n="hmYear">近一年</button>
+          <button class="seg-btn" data-hm-range="half" data-i18n="hmHalf">近半年</button>
         </div>
       </div>
     </div>
@@ -3049,9 +3250,9 @@ def main():
     </div>
     <div class="hm-footer">
       <div>活跃日均约 <strong class="mono">__AVG_WORDS__</strong> 字 · 累计 <strong class="mono">__ALL_DOC_COUNT__</strong> 篇归档文档</div>
-      <div class="legend">少
+      <div class="legend"><span data-i18n="legendLess">少</span>
         <span class="cell"></span><span class="cell lv1"></span><span class="cell lv2"></span><span class="cell lv3"></span><span class="cell lv4"></span>
-      多</div>
+      <span data-i18n="legendMore">多</span></div>
     </div>
   </section>
 
@@ -3059,9 +3260,9 @@ def main():
     <section class="card" id="sec-journal" aria-label="最近日记">
       <div class="card-head">
         <div class="card-title-group">
-          <h2 class="card-title">日记</h2>
+          <h2 class="card-title" data-i18n="navJournal">日记</h2>
           <span class="card-count">__DAYS_TOTAL__</span>
-          <span class="card-sub mono">更新于 __JOURNAL_UPDATED__</span>
+          <span class="card-sub mono">__JOURNAL_UPDATED__</span>
         </div>
         <div class="card-tools">
           __JOURNAL_EXPAND_BTN__
@@ -3074,10 +3275,10 @@ def main():
       <section class="card" id="sec-values" aria-label="价值观">
         <div class="card-head">
           <div class="card-title-group">
-            <h2 class="card-title">价值观</h2>
+            <h2 class="card-title" data-i18n="navValues">价值观</h2>
             <span class="card-sub mono">__VALUES_UPDATED__</span>
           </div>
-          <span class="card-sub" style="display:inline-flex;align-items:center;gap:4px;">__ICON_COMPASS__ 个人坐标系</span>
+          <span class="card-sub" style="display:inline-flex;align-items:center;gap:4px;">__ICON_COMPASS__ <span data-i18n="valuesCompass">个人坐标系</span></span>
         </div>
         __VALUES_QUOTE__
         <div class="index-list">__VALUES_LIST__</div>
@@ -3086,7 +3287,7 @@ def main():
       <section class="card" id="sec-work" aria-label="职业与科研">
         <div class="card-head">
           <div class="card-title-group">
-            <h2 class="card-title">职业与科研</h2>
+            <h2 class="card-title" data-i18n="navWork">职业与科研</h2>
             <span class="card-sub mono">__WORK_UPDATED__</span>
           </div>
         </div>
@@ -3099,28 +3300,28 @@ def main():
   <section class="card" id="sec-thoughts" aria-label="思考随笔">
     <div class="card-head">
       <div class="card-title-group">
-        <h2 class="card-title">思考随笔</h2>
+        <h2 class="card-title" data-i18n="navThoughts">思考随笔</h2>
         <span class="card-count">__THOUGHTS_COUNT__</span>
-        <span class="card-sub mono">更新于 __THOUGHTS_UPDATED__</span>
+        <span class="card-sub mono">__THOUGHTS_UPDATED__</span>
       </div>
       <div class="card-tools">
-        <input id="thought-filter" class="filter-input" type="search" placeholder="筛选标题或摘要…" aria-label="筛选思考随笔">
+        <input id="thought-filter" class="filter-input" type="search" placeholder="筛选标题或摘要…" data-i18n-ph="thoughtFilterPh" aria-label="筛选思考随笔">
         <div class="seg-group" aria-label="思考随笔排序">
-          <button class="seg-btn active" data-thought-sort="desc">最新</button>
-          <button class="seg-btn" data-thought-sort="asc">最早</button>
-          <button class="seg-btn" data-thought-sort="words">字数</button>
+          <button class="seg-btn active" data-thought-sort="desc" data-i18n="sortDesc">最新</button>
+          <button class="seg-btn" data-thought-sort="asc" data-i18n="sortAsc">最早</button>
+          <button class="seg-btn" data-thought-sort="words" data-i18n="sortWords">字数</button>
         </div>
       </div>
     </div>
     <div id="thoughts-grid" class="thoughts-grid">__THOUGHTS_HTML__</div>
-    <div id="thought-empty" class="empty-note" hidden>没有匹配的思考随笔</div>
+    <div id="thought-empty" class="empty-note" hidden data-i18n="thoughtEmpty">没有匹配的思考随笔</div>
   </section>
 
   <div class="bento-bottom">
     <section class="card" id="sec-decisions" aria-label="决策日志">
       <div class="card-head">
         <div class="card-title-group">
-          <h2 class="card-title">决策日志</h2>
+          <h2 class="card-title" data-i18n="navDecisions">决策日志</h2>
           <span class="card-count">__DECISIONS_COUNT__</span>
           <span class="card-sub mono">__DECISIONS_UPDATED__</span>
         </div>
@@ -3132,7 +3333,7 @@ def main():
     <section class="card" id="sec-milestones" aria-label="人生里程碑">
       <div class="card-head">
         <div class="card-title-group">
-          <h2 class="card-title">人生里程碑</h2>
+          <h2 class="card-title" data-i18n="navMilestones">人生里程碑</h2>
           <span class="card-count">__MILESTONES_COUNT__</span>
           <span class="card-sub mono">__MILESTONES_UPDATED__</span>
         </div>
@@ -3142,8 +3343,8 @@ def main():
   </div>
 
   <footer>
-    <span>纯本地生成，无外网请求，个人数据不离开本机。</span>
-    <span>刷新命令：<code>python3 tools/build_dashboard.py</code> · <a href="https://caseclose.github.io/vice-life-hud/" target="_blank" rel="noopener noreferrer" style="color:inherit">Homepage ↗</a> · <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer" style="color:inherit">GitHub ↗</a></span>
+    <span data-i18n="footerLocal">纯本地生成，无外网请求，个人数据不离开本机。</span>
+    <span><code>python3 tools/build_dashboard.py</code> · <a href="https://caseclose.github.io/vice-life-hud/" target="_blank" rel="noopener noreferrer" style="color:inherit">Homepage ↗</a> · <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer" style="color:inherit">GitHub ↗</a></span>
   </footer>
 </div>
 
@@ -3156,9 +3357,9 @@ def main():
       <div class="modal-topbar">
         <span id="modal-cat" class="modal-cat"></span>
         <div class="modal-controls">
-          <button id="font-dec" class="font-btn" title="缩小字号">A-</button>
-          <button id="font-inc" class="font-btn" title="增大字号">A+</button>
-          <button id="modal-close" title="关闭 (Esc)">__ICON_CLOSE__<span>Esc</span></button>
+          <button id="font-dec" class="font-btn" title="A-">A-</button>
+          <button id="font-inc" class="font-btn" title="A+">A+</button>
+          <button id="modal-close" title="Esc">__ICON_CLOSE__<span>Esc</span></button>
         </div>
       </div>
       <h2 id="modal-title"></h2>
@@ -3174,14 +3375,14 @@ def main():
   <div class="search-box">
     <div class="search-head">
       __ICON_SEARCH__
-      <input id="search-input" type="search" placeholder="搜索所有日记、思考随笔、决策与原则…" autocomplete="off">
+      <input id="search-input" type="search" placeholder="搜索所有日记、思考随笔、决策与原则…" data-i18n-ph="searchPh" autocomplete="off">
       <span class="kbd">Esc</span>
     </div>
     <div id="search-results"></div>
     <div class="search-foot">
-      <span>↑↓ 选择</span>
-      <span>Enter 打开</span>
-      <span>Esc 关闭</span>
+      <span data-i18n="searchMove">↑↓ 选择</span>
+      <span data-i18n="searchOpen">Enter 打开</span>
+      <span data-i18n="searchClose">Esc 关闭</span>
     </div>
   </div>
 </div>

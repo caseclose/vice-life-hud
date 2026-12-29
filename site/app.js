@@ -11,10 +11,12 @@
       mode_system: 'System',
       mode_light: 'Light',
       mode_dark: 'Dark',
+      mode_dark_short: 'Dark',
+      mode_light_short: 'Light',
       cta_star_short: 'Star',
       cta_star_hero: 'Star on GitHub',
       cta_try_short: '▶ Live Demo',
-      hero_kicker: 'OPEN SOURCE · MIT LICENSE · ZERO DATABASE · EN / 中文',
+      hero_kicker: 'OPEN SOURCE · MIT LICENSE · ZERO DATABASE · EN / 中文 / 日本語',
       crafted_by: 'Crafted by',
       hero_title:
         'Your Life OS in <span class="grad-text">Plain-Text Git</span>.<br />Played Like a Real-Time HUD.',
@@ -27,12 +29,12 @@
       stat_db: 'Databases (100% Git)',
       stat_fm: 'Live HD FM Stations',
       stat_themes: 'Visual Themes',
-      stat_privacy: 'Finance Privacy Isolation',
+      stat_langs: 'Languages (EN / 中 / 日)',
       stat_python: 'Pure Python Stdlib Server',
       show_eyebrow: 'LIVE PRODUCT GALLERY',
       show_title: 'Every Theme, Tab & Language — Ready Out of the Box',
       show_sub:
-        'Switch between EN and 中文 in the top bar — every screenshot below automatically switches to the matching real UI capture.',
+        'Switch between English, 中文, and 日本語 in the top bar — every screenshot below automatically switches to the matching real UI capture.',
       shot_vice: 'Vice Neon Dark',
       shot_study: 'Warm Study Light',
       shot_finance: 'Finance Pulse & Runway',
@@ -118,10 +120,12 @@
       mode_system: '跟随系统',
       mode_light: '浅色模式',
       mode_dark: '深色模式',
+      mode_dark_short: '深色',
+      mode_light_short: '浅色',
       cta_star_short: 'Star',
       cta_star_hero: '点个 Star 支持',
       cta_try_short: '▶ 在线体验',
-      hero_kicker: 'MIT 开源 · 零数据库 · 本地 + 云端 PWA · 中英双语',
+      hero_kicker: 'MIT 开源 · 零数据库 · 本地 + 云端 PWA · 中 / EN / 日语',
       crafted_by: '作者',
       hero_title:
         '用<span class="grad-text">纯文本 Git</span> 打造个人操作系统，<br />像实时游戏 HUD 一样掌控人生。',
@@ -134,11 +138,11 @@
       stat_db: '数据库（100% 纯文本 Git）',
       stat_fm: '实测高清全球直播 FM',
       stat_themes: '视觉主题（3风格×深/浅）',
-      stat_privacy: '双仓物理财务隐私隔离',
+      stat_langs: '界面语言（中 / EN / 日）',
       stat_python: '零 pip 依赖 Python 后端',
       show_eyebrow: '实机界面画廊',
       show_title: '6 套主题、财务护城河与移动端电台 — 开箱即用',
-      show_sub: '在顶部一键切换 EN / 中文 时，下方全部 5 张实机界面截图（含跨平台桌面状态栏/托盘看板）也会随语言自动联动切换。',
+      show_sub: '在顶部一键切换 English / 中文 / 日本語 时，下方全部 5 张实机界面截图（含跨平台桌面状态栏/托盘看板）也会随语言自动联动切换。',
       shot_vice: 'Vice 霓虹深色',
       shot_study: '温润书房浅色',
       shot_finance: '财务护城河看板',
@@ -205,6 +209,107 @@
       footer_demo: '在线沙盒',
       footer_home: '项目主页',
     },
+    ja: {
+      page_title: 'VICE LIFE HUD — ローカル優先・Git管理・AIネイティブ人生OS',
+      nav_preview: 'プレビュー',
+      nav_features: '特徴',
+      nav_radio: 'VICE FM',
+      nav_arch: '構成',
+      nav_start: 'クイックスタート',
+      theme_study: '書斎',
+      mode_system: 'システム',
+      mode_light: 'ライト',
+      mode_dark: 'ダーク',
+      mode_dark_short: 'ダーク',
+      mode_light_short: 'ライト',
+      cta_star_short: 'Star',
+      cta_star_hero: 'GitHub で Star',
+      cta_try_short: '▶ ライブデモ',
+      hero_kicker: 'MIT オープンソース · DB不要 · ローカル + クラウド PWA · EN / 中文 / 日本語',
+      crafted_by: '作者',
+      hero_title:
+        '<span class="grad-text">プレーンテキスト Git</span> で人生OSを構築。<br />リアルタイム HUD のようにプレイする。',
+      hero_desc:
+        'Markdown 日記、追記専用 JSONL 行動ログ、分離されたプライベート資産リポジトリで構成されるローカル優先・AI エージェント協働型パーソナルコンソール。燃え尽きない持続可能な複利成長のために設計。',
+      cta_sandbox: 'オンライン対話サンドボックスを開く',
+      cta_github: 'GitHub でソースを見る',
+      btn_copy: 'コピー',
+      btn_copied: 'コピー済',
+      stat_db: 'データベース（100% Git）',
+      stat_fm: '厳選グローバル FM 局',
+      stat_themes: 'ビジュアルテーマ',
+      stat_langs: '3言語対応（EN / 中 / 日）',
+      stat_python: 'Python 標準ライブラリのみ',
+      show_eyebrow: '実機インターフェースギャラリー',
+      show_title: '6テーマ・資産ランウェイ・モバイル FM — すぐに使える',
+      show_sub:
+        '上部バーから English / 中文 / 日本語 を切り替えると、下の全5枚のスクリーンショット（デスクトップトレイ含む）も自動で該当言語に切り替わります。',
+      shot_vice: 'Vice ネオン・ダーク',
+      shot_study: '書斎・ウォームライト',
+      shot_finance: '資産パルス & ランウェイ',
+      shot_mobile: '360px モバイル · VICE FM',
+      shot_menubar: 'デスクトップトレイ / バー',
+      shot_open: 'ライブで開く ↗',
+      shot_hint: 'クリックで拡大表示 · 架空キャラクター Alex のデモデータを使用',
+      cap_vice: 'Vice ネオン・ダーク · 6軸 RPG ステータス、過負荷ウォンテッド星、コアリング＆今日の習慣ワンタップ記録。',
+      cap_study: '書斎・ウォームライト · 目に優しい紙色パレットで、静かな内省・日記閲覧・ミッション整理に最適。',
+      cap_finance: '資産パルス · 対話型フリーダム・ランウェイ試算、資産配分ドーナツ、純資産推移、月間娯楽上限バー。',
+      cap_mobile: '360px モバイル PWA · VICE FM 49局の世界ライブ局、即座の検索・シャッフル＆オフライン雨音レイヤー。',
+      cap_menubar: '全プラットフォーム対応トレイ / メニューバー（macOS・Windows・Linux）· 動的 XP リングアイコン、習慣1タップ記録、バックグラウンド FM。',
+      feat_eyebrow: 'WHY VICE LIFE HUD',
+      feat_title: 'SaaS ロックインではなく、20年残る純テキスト資産へ',
+      f1_title: 'プレーンテキスト Git が唯一の真実',
+      f1_desc: '日記は Markdown、行動イベントは追記専用 JSONL、資産は追記専用 CSV。どのエディタでも読め、Git で完全に追跡可能です。',
+      f2_title: '燃え尽き防止のゲーミフィケーション',
+      f2_desc: '記録が抜けても減点なし。過負荷スターが睡眠不足やストレスを検知して回復を促し、すべての XP は計算式と元ファイル証拠まで完全公開。',
+      f3_title: '2リポジトリ構成の資産プライバシー',
+      f3_desc: '資産スナップショットと支出明細を別個のプライベートリポに完全隔離。自由緩衝月数シミュレーターと Boss ぼかしモードを搭載。',
+      f4_title: 'AI エージェント原生対応 (AGENTS.md)',
+      f4_desc: 'Cursor / Claude Code / Codex 向けルールを同梱。会話から自然に習慣を追記し、事実と計画を分離、AI 提案台帳と意思決定の振り返りを支援。',
+      axis_title: '6軸 RPG 属性 · 根拠ファイル付きの透明な複利成長',
+      axis_sub: 'metrics/config.json で XP 配点・ミッション・1日の目標値を自由にカスタマイズ可能。',
+      axis_try: 'サンドボックスで計算式を確認 ↗',
+      ax_phy: '睡眠 · 運動 · 水分/スタンド/歩数',
+      ax_cra: 'ディープワーク · マイルストーン · 成果',
+      ax_com: '発表 · 執筆 · 構造化された説明力',
+      ax_dis: '24時間冷却ブレーキ · 指数定額積立',
+      ax_bon: '大切な人との時間 · 純粋な余暇体験',
+      ax_run: '防衛的流動性 · 自由緩衝月数',
+      rad_eyebrow: '内蔵コンパニオンオーディオ',
+      rad_title: 'VICE FM — 49局の海外ライブ FM + オフライン環境音シンセ',
+      rad_desc: '全6タブを切り替えても途切れないバックグラウンド再生。シアトル・NY・ロンドン・パリ・ベルリン・湘南の厳選局に加え、通信量ゼロの Web Audio 雨音を重ねられます。',
+      reg_na: '北米 · 20局',
+      reg_eu: '欧州 · 15局',
+      reg_ap: 'アジア太平洋 · 7局',
+      reg_vc: 'Vice シンセウェーブ · 7局',
+      reg_amb: '4種のオフライン環境音 + 雨音重ね',
+      reg_foc: '集中タイマー (+CRAFT XP)',
+      rad_cta: '▶ サンドボックスで VICE FM を聴く',
+      arch_eyebrow: 'ローカル即応 + クラウド PWA のデュアル構成',
+      arch_title: '1分でローカル起動、または Cloudflare エッジへプライベート配備',
+      m1_badge: 'MODE A · ローカル即時同期',
+      m1_title: '依存ゼロ Python 標準ライブラリ + SSE',
+      m1_desc: '127.0.0.1:8765 限定で待ち受け。メインリポと ../personal-finance を監視し、ファイル編集と同時に全タブをミリ秒更新します。',
+      m1_l1: 'pip install 不要（純 Python 3.10+ 標準ライブラリで動作）',
+      m1_l2: 'SSE による即時プッシュ更新＆レベルアップ効果音',
+      m1_l3: 'macOS（ネイティブ Swift）・Windows・Linux デスクトップトレイ＆単体オフライン版付属',
+      m2_badge: 'MODE B · クラウド専用暗号化 PWA',
+      m2_title: 'Cloudflare Pages / Vercel / Render / Docker',
+      m2_desc: '静的バンドルに個人データを一切埋め込まず、パスフレーズ + HMAC-SHA256 HttpOnly Cookie で保護した上で Fine-Grained Token 経由で GitHub プライベートリポを安全に読み書きします。',
+      m2_l1: 'コールドスタートゼロの Cloudflare Pages Functions (TypeScript)',
+      m2_l2: '360px モバイル PWA ＋ macOS / Windows / Linux トレイからクラウド URL 直結',
+      m2_l3: '単一リポ構成にも、独立資産リポ HUD_FINANCE_REPO にも柔軟対応',
+      qs_eyebrow: '1分でセットアップ完了',
+      qs_title: 'Clone・ビルド・起動 — 設定不要ですぐ体験',
+      qs_local_head: 'ローカル起動（架空 Alex デモデータ＆サンプル財務 CSV 同梱）',
+      qs_cloud_head: 'Cloudflare Pages / Vercel / Docker 環境変数 (.env.example)',
+      priv_title: 'プライバシーに関する注意：',
+      priv_body:
+        '本公開リポジトリの Alex (@alex)・サンプル日記・sample-finance/*.csv はすべて100%架空データです。ご自身の記録を始める前に、必ずライフログ用と資産用の Private リポジトリを作成してください。',
+      footer_note: 'MIT ライセンス公開 · ローカル優先・Git管理・AI協働パーソナルOSテンプレート。',
+      footer_demo: 'ライブデモ',
+      footer_home: 'ホームページ',
+    },
   };
 
   const SHOTS = {
@@ -212,23 +317,31 @@
     study: { file: 'desktop-study-light.png', capKey: 'cap_study', mobile: false },
     finance: { file: 'desktop-finance.png', capKey: 'cap_finance', mobile: false },
     mobile: { file: 'mobile-vice-fm.png', capKey: 'cap_mobile', mobile: true },
-    menubar: { file: 'menubar-vice-dark.png', capKey: 'cap_menubar', mobile: true, query: 'surface=menubar&' },
+    menubar: { file: 'menubar-vice-dark.png', capKey: 'cap_menubar', mobile: true, query: 'surface=menubar' },
   };
 
-  function detectLang() {
+  const SHORT_LANG = { en: 'EN', zh: '中文', ja: '日本語' };
+
+  function detectInitialLang() {
     try {
       const q = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
-      if (q === 'zh' || q === 'zh-cn') return 'zh';
-      if (q === 'en') return 'en';
+      if (q === 'zh' || q === 'zh-cn') return { lang: 'zh', explicit: true };
+      if (q === 'ja' || q === 'jp') return { lang: 'ja', explicit: true };
+      if (q === 'en') return { lang: 'en', explicit: true };
     } catch {}
     try {
       const saved = localStorage.getItem('vice_site_lang');
-      if (saved === 'en' || saved === 'zh') return saved;
+      if (saved === 'en' || saved === 'zh' || saved === 'ja') {
+        return { lang: saved, explicit: true };
+      }
     } catch {}
-    return 'en'; // Default English!
+    // Project homepage defaults strictly to English!
+    return { lang: 'en', explicit: false };
   }
 
-  let lang = detectLang();
+  const initLang = detectInitialLang();
+  let lang = initLang.lang;
+  let userPickedLang = initLang.explicit;
   let currentShot = 'vice';
   const modeMedia =
     typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -241,7 +354,9 @@
   const stageFrame = document.getElementById('stageFrame');
   const shotCaption = document.getElementById('shotCaption');
   const shotUrl = document.getElementById('shotUrl');
+  const langMenuWrap = document.getElementById('langMenuWrap');
   const langToggle = document.getElementById('langToggle');
+  const langPopover = document.getElementById('langPopover');
   const modeMenuWrap = document.getElementById('modeMenuWrap');
   const modeToggle = document.getElementById('modeToggle');
   const modeIcon = document.getElementById('modeIcon');
@@ -268,14 +383,37 @@
     modeToggle.setAttribute('aria-expanded', String(open));
   }
 
+  function setLangMenuOpen(open) {
+    if (!langPopover || !langToggle) return;
+    langPopover.hidden = !open;
+    langToggle.classList.toggle('mode-open', open);
+    langToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function buildDemoHref(extraQuery) {
+    const params = [];
+    if (extraQuery) params.push(extraQuery);
+    if (userPickedLang) params.push(`lang=${lang}`);
+    return params.length ? `./demo/?${params.join('&')}` : './demo/';
+  }
+
+  function buildDemoDisplayUrl(extraQuery) {
+    const params = [];
+    if (extraQuery) params.push(extraQuery);
+    if (userPickedLang) params.push(`lang=${lang}`);
+    return params.length
+      ? `https://caseclose.github.io/vice-life-hud/demo/?${params.join('&')}`
+      : 'https://caseclose.github.io/vice-life-hud/demo/';
+  }
+
   function applyTheme() {
     const resolved = mode === 'system' ? systemMode : mode;
     document.documentElement.setAttribute('data-style', style);
     document.documentElement.setAttribute('data-mode', resolved);
     if (modeIcon) modeIcon.innerHTML = MODE_ICONS[mode] || MODE_ICONS.system;
     if (modeAutoDot) modeAutoDot.hidden = mode !== 'system';
-    const dict = I18N[lang];
-    const resolvedText = resolved === 'dark' ? (lang === 'en' ? 'Dark' : '深色') : (lang === 'en' ? 'Light' : '浅色');
+    const dict = I18N[lang] || I18N.en;
+    const resolvedText = resolved === 'dark' ? dict.mode_dark_short : dict.mode_light_short;
     if (modeSystemSub) modeSystemSub.textContent = resolvedText;
     if (modeToggle) {
       const label =
@@ -313,17 +451,26 @@
     }
   }
 
+  // Graceful fallback to English screenshot if a localized screenshot is unavailable
+  stageImg.addEventListener('error', () => {
+    const meta = SHOTS[currentShot] || SHOTS.vice;
+    const fallback = `./screenshots/en/${meta.file}`;
+    if (!stageImg.src.endsWith(`/en/${meta.file}`)) {
+      stageImg.src = fallback;
+    }
+  });
+
   function renderShot() {
     const meta = SHOTS[currentShot] || SHOTS.vice;
+    const dict = I18N[lang] || I18N.en;
     const src = `./screenshots/${lang}/${meta.file}`;
-    const qPrefix = meta.query || '';
     stageImg.src = src;
-    stageImg.alt = I18N[lang][meta.capKey];
+    stageImg.alt = dict[meta.capKey];
     stageFrame.classList.toggle('is-mobile', Boolean(meta.mobile));
-    shotCaption.textContent = I18N[lang][meta.capKey];
-    shotUrl.textContent = `https://caseclose.github.io/vice-life-hud/demo/?${qPrefix}lang=${lang}`;
+    shotCaption.textContent = dict[meta.capKey];
+    shotUrl.textContent = buildDemoDisplayUrl(meta.query);
     const shotOpenLink = document.getElementById('shotOpenLink');
-    if (shotOpenLink) shotOpenLink.setAttribute('href', `./demo/?${qPrefix}lang=${lang}`);
+    if (shotOpenLink) shotOpenLink.setAttribute('href', buildDemoHref(meta.query));
     document.querySelectorAll('.gallery-tab').forEach((btn) => {
       const active = btn.getAttribute('data-shot') === currentShot;
       btn.classList.toggle('active', active);
@@ -332,8 +479,8 @@
   }
 
   function applyLang() {
-    const dict = I18N[lang];
-    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    const dict = I18N[lang] || I18N.en;
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
     document.title = dict.page_title;
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -345,29 +492,56 @@
       if (key && dict[key] !== undefined) el.innerHTML = dict[key];
     });
 
-    langToggle.querySelector('.lang-code').textContent = lang === 'en' ? '中文' : 'EN';
+    const codeEl = langToggle && langToggle.querySelector('.lang-code');
+    if (codeEl) codeEl.textContent = SHORT_LANG[lang] || 'EN';
+    document.querySelectorAll('[data-lang-opt]').forEach((btn) => {
+      const active = btn.getAttribute('data-lang-opt') === lang;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
+
+    const demoHref = buildDemoHref('');
     document.querySelectorAll('.demo-link').forEach((a) => {
-      a.setAttribute('href', `./demo/?lang=${lang}`);
+      if (a.id !== 'shotOpenLink') {
+        a.setAttribute('href', demoHref);
+      }
     });
 
     renderShot();
     applyTheme();
-
-    try {
-      localStorage.setItem('vice_site_lang', lang);
-    } catch {}
   }
 
   // Event bindings
-  langToggle.addEventListener('click', () => {
-    lang = lang === 'en' ? 'zh' : 'en';
-    applyLang();
+  if (langToggle) {
+    langToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setModeMenuOpen(false);
+      setLangMenuOpen(langPopover ? langPopover.hidden : false);
+    });
+  }
+
+  document.querySelectorAll('[data-lang-opt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-lang-opt');
+      if (next === 'en' || next === 'zh' || next === 'ja') {
+        lang = next;
+        userPickedLang = true;
+        try {
+          localStorage.setItem('vice_site_lang', lang);
+        } catch {}
+        applyLang();
+      }
+      setLangMenuOpen(false);
+    });
   });
 
-  modeToggle.addEventListener('click', (e) => {
-    e.stopPropagation();
-    setModeMenuOpen(modePopover ? modePopover.hidden : false);
-  });
+  if (modeToggle) {
+    modeToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setLangMenuOpen(false);
+      setModeMenuOpen(modePopover ? modePopover.hidden : false);
+    });
+  }
 
   document.querySelectorAll('[data-mode-opt]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -384,10 +558,16 @@
     if (modeMenuWrap && !modeMenuWrap.contains(e.target)) {
       setModeMenuOpen(false);
     }
+    if (langMenuWrap && !langMenuWrap.contains(e.target)) {
+      setLangMenuOpen(false);
+    }
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') setModeMenuOpen(false);
+    if (e.key === 'Escape') {
+      setModeMenuOpen(false);
+      setLangMenuOpen(false);
+    }
   });
 
   document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
