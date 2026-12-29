@@ -1,6 +1,6 @@
 import Cocoa
 
-// Generates a crisp Vice Neon macOS .iconset using native CoreGraphics (zero external deps)
+// Generates a crisp Vice Neon macOS .iconset matching the sculpted XP-Ring + V-Crest menu bar emblem
 
 guard CommandLine.arguments.count >= 2 else {
     fputs("Usage: swift generate_icon.swift <output_iconset_dir>\n", stderr)
@@ -34,90 +34,107 @@ func renderIcon(px: Int) -> Data? {
     let box = CGRect(x: pad, y: pad, width: s - pad * 2, height: s - pad * 2)
     let radius = box.width * 0.23
     let bgPath = CGPath(roundedRect: box, cornerWidth: radius, cornerHeight: radius, transform: nil)
+    let cs = CGColorSpaceCreateDeviceRGB()
 
-    // Deep Midnight Vice background gradient
+    // 1. Deep Midnight Vice background gradient + subtle neon aura
     cg.saveGState()
     cg.addPath(bgPath)
     cg.clip()
 
-    let cs = CGColorSpaceCreateDeviceRGB()
     let bgColors = [
-        CGColor(colorSpace: cs, components: [0.06, 0.035, 0.14, 1.0])!,
-        CGColor(colorSpace: cs, components: [0.11, 0.06, 0.25, 1.0])!,
-        CGColor(colorSpace: cs, components: [0.04, 0.025, 0.09, 1.0])!
+        CGColor(colorSpace: cs, components: [0.055, 0.032, 0.13, 1.0])!,
+        CGColor(colorSpace: cs, components: [0.105, 0.055, 0.24, 1.0])!,
+        CGColor(colorSpace: cs, components: [0.035, 0.020, 0.085, 1.0])!
     ] as CFArray
     if let grad = CGGradient(colorsSpace: cs, colors: bgColors, locations: [0.0, 0.55, 1.0]) {
         cg.drawLinearGradient(grad, start: CGPoint(x: 0, y: s), end: CGPoint(x: s, y: 0), options: [])
     }
 
-    // Soft magenta & cyan radial neon aura
     let cyanAura = [
-        CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 0.32])!,
+        CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 0.28])!,
         CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 0.0])!
     ] as CFArray
     if let g1 = CGGradient(colorsSpace: cs, colors: cyanAura, locations: [0.0, 1.0]) {
         cg.drawRadialGradient(
             g1,
-            startCenter: CGPoint(x: s * 0.25, y: s * 0.78), startRadius: 0,
-            endCenter: CGPoint(x: s * 0.25, y: s * 0.78), endRadius: s * 0.55,
+            startCenter: CGPoint(x: s * 0.24, y: s * 0.78), startRadius: 0,
+            endCenter: CGPoint(x: s * 0.24, y: s * 0.78), endRadius: s * 0.55,
             options: []
         )
     }
 
     let pinkAura = [
-        CGColor(colorSpace: cs, components: [1.0, 0.18, 0.58, 0.34])!,
+        CGColor(colorSpace: cs, components: [1.0, 0.18, 0.58, 0.30])!,
         CGColor(colorSpace: cs, components: [1.0, 0.18, 0.58, 0.0])!
     ] as CFArray
     if let g2 = CGGradient(colorsSpace: cs, colors: pinkAura, locations: [0.0, 1.0]) {
         cg.drawRadialGradient(
             g2,
-            startCenter: CGPoint(x: s * 0.78, y: s * 0.26), startRadius: 0,
-            endCenter: CGPoint(x: s * 0.78, y: s * 0.26), endRadius: s * 0.52,
+            startCenter: CGPoint(x: s * 0.78, y: s * 0.24), startRadius: 0,
+            endCenter: CGPoint(x: s * 0.78, y: s * 0.24), endRadius: s * 0.52,
             options: []
         )
     }
     cg.restoreGState()
 
-    // Luminous neon rim stroke
+    // Subtle specular rim
     cg.saveGState()
     cg.addPath(bgPath)
-    cg.setLineWidth(max(1.5, s * 0.025))
-    cg.setStrokeColor(CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 0.55])!)
+    cg.setLineWidth(max(1.2, s * 0.018))
+    cg.setStrokeColor(CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 0.38])!)
     cg.strokePath()
     cg.restoreGState()
 
-    // Outer HUD hexagon crest
-    let hex = CGMutablePath()
-    hex.move(to: CGPoint(x: s * 0.50, y: s * 0.80))
-    hex.addLine(to: CGPoint(x: s * 0.77, y: s * 0.64))
-    hex.addLine(to: CGPoint(x: s * 0.68, y: s * 0.24))
-    hex.addLine(to: CGPoint(x: s * 0.32, y: s * 0.24))
-    hex.addLine(to: CGPoint(x: s * 0.23, y: s * 0.64))
-    hex.closeSubpath()
+    // 2. Sculpted Circular XP Telemetry Track + Glowing Active Arc
+    let cx = s * 0.50
+    let cy = s * 0.50
+    let r = s * 0.285
+    let ringW = max(2.0, s * 0.068)
 
     cg.saveGState()
-    cg.setShadow(offset: .zero, blur: s * 0.06, color: CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 0.75])!)
-    cg.addPath(hex)
-    cg.setLineWidth(max(2.0, s * 0.045))
-    cg.setLineJoin(.round)
-    cg.setStrokeColor(CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 1.0])!)
+    cg.setLineWidth(ringW * 0.88)
+    cg.setStrokeColor(CGColor(colorSpace: cs, components: [0.65, 0.88, 1.0, 0.18])!)
+    cg.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: 0, endAngle: .pi * 2, clockwise: false)
     cg.strokePath()
     cg.restoreGState()
 
-    // Inner Vice Magenta V-mark
-    let vMark = CGMutablePath()
-    vMark.move(to: CGPoint(x: s * 0.36, y: s * 0.59))
-    vMark.addLine(to: CGPoint(x: s * 0.50, y: s * 0.36))
-    vMark.addLine(to: CGPoint(x: s * 0.64, y: s * 0.59))
+    let arcPath = CGMutablePath()
+    arcPath.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: .pi / 2.0, endAngle: .pi / 2.0 - .pi * 1.48, clockwise: true)
+    let strokedArc = arcPath.copy(strokingWithWidth: ringW, lineCap: .round, lineJoin: .round, miterLimit: 4)
 
     cg.saveGState()
-    cg.setShadow(offset: .zero, blur: s * 0.06, color: CGColor(colorSpace: cs, components: [1.0, 0.18, 0.58, 0.85])!)
-    cg.addPath(vMark)
-    cg.setLineWidth(max(2.2, s * 0.068))
-    cg.setLineCap(.round)
-    cg.setLineJoin(.round)
-    cg.setStrokeColor(CGColor(colorSpace: cs, components: [1.0, 0.22, 0.60, 1.0])!)
-    cg.strokePath()
+    cg.setShadow(offset: .zero, blur: s * 0.055, color: CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 0.65])!)
+    cg.addPath(strokedArc)
+    cg.clip()
+    let ringColors = [
+        CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 1.0])!,
+        CGColor(colorSpace: cs, components: [1.0, 0.18, 0.58, 1.0])!
+    ] as CFArray
+    if let rg = CGGradient(colorsSpace: cs, colors: ringColors, locations: [0.0, 1.0]) {
+        cg.drawLinearGradient(rg, start: CGPoint(x: cx - r, y: cy + r), end: CGPoint(x: cx + r, y: cy - r), options: [])
+    }
+    cg.restoreGState()
+
+    // 3. Sculpted Tapered Geometric V-Crest
+    let u = s / 27.0
+    let yShift = 0.25 * u
+    let vPath = CGMutablePath()
+    vPath.move(to: CGPoint(x: cx - 4.05 * u, y: cy + 3.15 * u + yShift))
+    vPath.addLine(to: CGPoint(x: cx - 1.95 * u, y: cy + 3.15 * u + yShift))
+    vPath.addLine(to: CGPoint(x: cx, y: cy - 1.15 * u + yShift))
+    vPath.addLine(to: CGPoint(x: cx + 1.95 * u, y: cy + 3.15 * u + yShift))
+    vPath.addLine(to: CGPoint(x: cx + 4.05 * u, y: cy + 3.15 * u + yShift))
+    vPath.addLine(to: CGPoint(x: cx + 0.68 * u, y: cy - 3.75 * u + yShift))
+    vPath.addLine(to: CGPoint(x: cx - 0.68 * u, y: cy - 3.75 * u + yShift))
+    vPath.closeSubpath()
+
+    cg.saveGState()
+    cg.setShadow(offset: .zero, blur: s * 0.045, color: CGColor(colorSpace: cs, components: [1.0, 0.18, 0.58, 0.72])!)
+    cg.addPath(vPath)
+    cg.clip()
+    if let vg = CGGradient(colorsSpace: cs, colors: ringColors, locations: [0.0, 1.0]) {
+        cg.drawLinearGradient(vg, start: CGPoint(x: cx - 2 * u, y: cy + 3.5 * u), end: CGPoint(x: cx + 2 * u, y: cy - 3.8 * u), options: [])
+    }
     cg.restoreGState()
 
     NSGraphicsContext.restoreGraphicsState()

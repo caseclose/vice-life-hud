@@ -9,11 +9,17 @@ enum BarDisplayMode: String {
     case icon = "icon"
 }
 
+enum BarIconStyle: String {
+    case neon = "neon"
+    case mono = "mono"
+}
+
 final class MenuBarSettings {
     static let shared = MenuBarSettings()
 
     private let urlKey = "ViceHudBaseURL"
     private let modeKey = "ViceHudBarDisplayMode"
+    private let iconStyleKey = "ViceHudBarIconStyle"
     private let repoKey = "ViceHudRepoRoot"
     private let launchAgentLabel = "com.vicelifehud.menubar"
 
@@ -39,6 +45,19 @@ final class MenuBarSettings {
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: modeKey)
+        }
+    }
+
+    var iconStyle: BarIconStyle {
+        get {
+            if let raw = UserDefaults.standard.string(forKey: iconStyleKey),
+               let s = BarIconStyle(rawValue: raw) {
+                return s
+            }
+            return .neon
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: iconStyleKey)
         }
     }
 
@@ -121,6 +140,7 @@ final class MenuBarSettings {
 struct StatusTelemetry {
     var level: Int?
     var totalXp: Int?
+    var progressPct: Double = 56.0
     var vitalsDone: Int = 0
     var vitalsTotal: Int = 4
     var waterVal: Int = 0
@@ -144,44 +164,146 @@ final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
     }
 }
 
-// MARK: - Menu Bar Icon Renderer (Vector Template)
+// MARK: - Sculpted Compact Menu Bar Badge Renderer (Retina Vector, Zero Extra Padding)
 
-func makeMenuBarTemplateIcon(playing: Bool) -> NSImage {
-    let size = NSSize(width: 18, height: 18)
-    let img = NSImage(size: size, flipped: false) { rect in
-        NSColor.black.setStroke()
-        NSColor.black.setFill()
+func makeCompactStatusImage(telemetry: StatusTelemetry, mode: BarDisplayMode, iconStyle: BarIconStyle) -> NSImage {
+    let glyphDiameter: CGFloat = (mode == .icon) ? 18.0 : 17.0
+    let height: CGFloat = 20.0
 
-        // Outer geometric HUD hexagon crest
-        let hex = NSBezierPath()
-        hex.lineWidth = 1.55
-        hex.lineJoinStyle = .round
-        hex.move(to: NSPoint(x: 9.0, y: 16.3))
-        hex.line(to: NSPoint(x: 15.8, y: 12.2))
-        hex.line(to: NSPoint(x: 13.6, y: 2.3))
-        hex.line(to: NSPoint(x: 4.4, y: 2.3))
-        hex.line(to: NSPoint(x: 2.2, y: 12.2))
-        hex.close()
-        hex.stroke()
+    let text: String
+    switch mode {
+    case .icon:
+        text = ""
+    case .level:
+        text = telemetry.level != nil ? "\(telemetry.level!)" : ""
+    case .vitals:
+        if let lv = telemetry.level {
+            text = "\(lv)·\(telemetry.vitalsDone)/\(telemetry.vitalsTotal)"
+        } else {
+            text = ""
+        }
+    }
 
-        // Inner sharp V mark
-        let vMark = NSBezierPath()
-        vMark.lineWidth = 1.75
-        vMark.lineCapStyle = .round
-        vMark.lineJoinStyle = .round
-        vMark.move(to: NSPoint(x: 6.1, y: 11.2))
-        vMark.line(to: NSPoint(x: 9.0, y: 5.8))
-        vMark.line(to: NSPoint(x: 11.9, y: 11.2))
-        vMark.stroke()
+    let font = NSFont.monospacedDigitSystemFont(ofSize: mode == .vitals ? 10.5 : 11.5, weight: .semibold)
+    let measureAttrs: [NSAttributedString.Key: Any] = [.font: font]
+    let textSize = text.isEmpty ? .zero : (text as NSString).size(withAttributes: measureAttrs)
+    let gap: CGFloat = text.isEmpty ? 0 : 2.5
+    let padX: CGFloat = 1.0
+    let totalWidth = ceil(padX * 2 + glyphDiameter + gap + textSize.width)
 
-        // Subtle live indicator dot at top-right when VICE FM is playing
+    let isTemplate = (iconStyle == .mono)
+    let pct = CGFloat(max(22.0, min(100.0, telemetry.progressPct)) / 100.0)
+    let playing = telemetry.isPlaying
+
+    let img = NSImage(size: NSSize(width: totalWidth, height: height), flipped: false) { _ in
+        guard let cg = NSGraphicsContext.current?.cgContext else { return false }
+
+        let isDarkBar = NSAppearance.currentDrawing().bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let cs = CGColorSpaceCreateDeviceRGB()
+
+        let monoInk: NSColor = .black
+        let textInk: NSColor = isTemplate
+            ? .black
+            : (isDarkBar ? NSColor.white.withAlphaComponent(0.95) : NSColor.black.withAlphaComponent(0.86))
+
+        let cyanCol = isDarkBar
+            ? CGColor(colorSpace: cs, components: [0.0, 0.94, 1.0, 1.0])!
+            : CGColor(colorSpace: cs, components: [0.0, 0.55, 0.63, 1.0])!
+        let pinkCol = isDarkBar
+            ? CGColor(colorSpace: cs, components: [1.0, 0.18, 0.58, 1.0])!
+            : CGColor(colorSpace: cs, components: [0.88, 0.16, 0.45, 1.0])!
+        let trackCol = isTemplate
+            ? monoInk.withAlphaComponent(0.24).cgColor
+            : (isDarkBar
+                ? CGColor(colorSpace: cs, components: [0.55, 0.85, 1.0, 0.24])!
+                : CGColor(colorSpace: cs, components: [0.15, 0.10, 0.28, 0.17])!)
+
+        let cx = padX + glyphDiameter / 2.0
+        let cy = height / 2.0
+        let r = glyphDiameter * 0.435
+
+        // 1. Subtle background track ring
+        cg.saveGState()
+        cg.setLineWidth(glyphDiameter * 0.105)
+        cg.setStrokeColor(trackCol)
+        cg.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: 0, endAngle: .pi * 2, clockwise: false)
+        cg.strokePath()
+        cg.restoreGState()
+
+        // 2. Active XP progress arc (12 o'clock sweeping clockwise)
+        let startAngle = CGFloat.pi / 2.0
+        let endAngle = startAngle - pct * CGFloat.pi * 2.0
+        cg.saveGState()
+        let arcPath = CGMutablePath()
+        arcPath.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: startAngle, endAngle: endAngle, clockwise: true)
+        if isTemplate {
+            cg.addPath(arcPath)
+            cg.setLineWidth(glyphDiameter * 0.125)
+            cg.setLineCap(.round)
+            cg.setStrokeColor(monoInk.cgColor)
+            cg.strokePath()
+        } else {
+            let stroked = arcPath.copy(strokingWithWidth: glyphDiameter * 0.125, lineCap: .round, lineJoin: .round, miterLimit: 4)
+            cg.addPath(stroked)
+            cg.clip()
+            let colors = [cyanCol, pinkCol] as CFArray
+            if let grad = CGGradient(colorsSpace: cs, colors: colors, locations: [0.0, 1.0]) {
+                cg.drawLinearGradient(grad, start: CGPoint(x: cx - r, y: cy + r), end: CGPoint(x: cx + r, y: cy - r), options: [])
+            }
+        }
+        cg.restoreGState()
+
+        // 3. Optically centered, sculpted tapered geometric V crest
+        let u = glyphDiameter / 18.0
+        let yShift = 0.25 * u
+        let vPath = CGMutablePath()
+        vPath.move(to: CGPoint(x: cx - 4.05 * u, y: cy + 3.15 * u + yShift))
+        vPath.addLine(to: CGPoint(x: cx - 1.95 * u, y: cy + 3.15 * u + yShift))
+        vPath.addLine(to: CGPoint(x: cx, y: cy - 1.15 * u + yShift))
+        vPath.addLine(to: CGPoint(x: cx + 1.95 * u, y: cy + 3.15 * u + yShift))
+        vPath.addLine(to: CGPoint(x: cx + 4.05 * u, y: cy + 3.15 * u + yShift))
+        vPath.addLine(to: CGPoint(x: cx + 0.68 * u, y: cy - 3.75 * u + yShift))
+        vPath.addLine(to: CGPoint(x: cx - 0.68 * u, y: cy - 3.75 * u + yShift))
+        vPath.closeSubpath()
+
+        cg.saveGState()
+        cg.addPath(vPath)
+        if isTemplate {
+            cg.setFillColor(monoInk.cgColor)
+            cg.fillPath()
+        } else {
+            cg.clip()
+            let vColors = [cyanCol, pinkCol] as CFArray
+            if let grad = CGGradient(colorsSpace: cs, colors: vColors, locations: [0.0, 1.0]) {
+                cg.drawLinearGradient(grad, start: CGPoint(x: cx - 2 * u, y: cy + 3.2 * u), end: CGPoint(x: cx + 2 * u, y: cy - 3.7 * u), options: [])
+            }
+        }
+        cg.restoreGState()
+
+        // 4. Tiny live green FM pulse dot when playing (zero extra width)
         if playing {
-            let dot = NSBezierPath(ovalIn: NSRect(x: 13.8, y: 13.8, width: 3.4, height: 3.4))
-            dot.fill()
+            cg.saveGState()
+            cg.setFillColor(isTemplate
+                ? monoInk.cgColor
+                : CGColor(colorSpace: cs, components: [0.18, 0.95, 0.64, 1.0])!)
+            let dr = 1.75 * u
+            cg.fillEllipse(in: CGRect(x: cx + r * 0.78 - dr, y: cy - r * 0.78 - dr, width: dr * 2, height: dr * 2))
+            cg.restoreGState()
+        }
+
+        // 5. Ultra-tight tabular label right next to emblem
+        if !text.isEmpty {
+            let drawAttrs: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .foregroundColor: textInk
+            ]
+            let tx = padX + glyphDiameter + gap
+            let ty = floor((height - textSize.height) / 2.0) + 0.5
+            (text as NSString).draw(at: NSPoint(x: tx, y: ty), withAttributes: drawAttrs)
         }
         return true
     }
-    img.isTemplate = true
+    img.isTemplate = isTemplate
     return img
 }
 
@@ -362,6 +484,11 @@ final class HudPopoverViewController: NSViewController, WKScriptMessageHandler, 
                 var t = StatusTelemetry()
                 t.level = body["level"] as? Int
                 t.totalXp = body["totalXp"] as? Int
+                if let p = body["progressPct"] as? Double {
+                    t.progressPct = p
+                } else if let pNum = body["progressPct"] as? NSNumber {
+                    t.progressPct = pNum.doubleValue
+                }
                 t.vitalsDone = (body["vitalsDone"] as? Int) ?? 0
                 t.vitalsTotal = (body["vitalsTotal"] as? Int) ?? 4
                 t.waterVal = (body["waterVal"] as? Int) ?? 0
@@ -486,11 +613,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         guard let btn = statusItem.button else { return }
-        btn.image = makeMenuBarTemplateIcon(playing: false)
-        btn.imagePosition = .imageLeading
-        btn.font = NSFont.monospacedDigitSystemFont(ofSize: 12.0, weight: .semibold)
-        btn.title = " HUD"
-        btn.toolTip = "VICE LIFE HUD · 左键打开看板，右键更多选项"
+        btn.title = ""
+        btn.imagePosition = .imageOnly
+        btn.image = makeCompactStatusImage(
+            telemetry: telemetry,
+            mode: MenuBarSettings.shared.displayMode,
+            iconStyle: MenuBarSettings.shared.iconStyle
+        )
+        btn.toolTip = "VICE LIFE HUD · 左键打开看板，右键切换紧凑/纯图标与配色"
         btn.target = self
         btn.action = #selector(handleStatusItemClick(_:))
         btn.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -510,25 +640,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
 
     private func updateStatusItemDisplay() {
         guard let btn = statusItem.button else { return }
-        btn.image = makeMenuBarTemplateIcon(playing: telemetry.isPlaying)
-
-        let mode = MenuBarSettings.shared.displayMode
-        let lvText = telemetry.level != nil ? "LV.\(telemetry.level!)" : "HUD"
-
-        switch mode {
-        case .icon:
-            btn.title = ""
-            btn.imagePosition = .imageOnly
-        case .level:
-            btn.imagePosition = .imageLeading
-            btn.title = telemetry.isPlaying ? " \(lvText) ♪" : " \(lvText)"
-        case .vitals:
-            btn.imagePosition = .imageLeading
-            btn.title = " \(lvText) · \(telemetry.vitalsDone)/\(telemetry.vitalsTotal)"
-        }
+        btn.title = ""
+        btn.imagePosition = .imageOnly
+        btn.image = makeCompactStatusImage(
+            telemetry: telemetry,
+            mode: MenuBarSettings.shared.displayMode,
+            iconStyle: MenuBarSettings.shared.iconStyle
+        )
 
         if let lv = telemetry.level {
-            let xpPart = telemetry.totalXp != nil ? " (\(telemetry.totalXp!) XP)" : ""
+            let xpPart = telemetry.totalXp != nil ? " (\(telemetry.totalXp!) XP · \(Int(round(telemetry.progressPct)))%)" : ""
             let teaPart = telemetry.teaHit ? "✓" : "—"
             let fmPart = telemetry.isPlaying && !telemetry.stationName.isEmpty ? " · FM: \(telemetry.stationName)" : ""
             btn.toolTip = "VICE LIFE HUD · LV.\(lv)\(xpPart) · 喝水 \(telemetry.waterVal)ml · 起立 \(telemetry.standVal)/\(telemetry.standTarget) · 下午茶 \(teaPart)\(fmPart)"
@@ -569,6 +690,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
             var t = StatusTelemetry()
             t.level = profile["level"] as? Int
             t.totalXp = profile["total_xp"] as? Int
+            if let pct = profile["progress_pct"] as? Double {
+                t.progressPct = pct
+            } else if let pctNum = profile["progress_pct"] as? NSNumber {
+                t.progressPct = pctNum.doubleValue
+            }
             if let cores = json["cores"] as? [String: Any] {
                 if let wanted = cores["wanted"] as? [String: Any] {
                     t.wantedStars = (wanted["stars"] as? Int) ?? 0
@@ -731,9 +857,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         let displayMenu = NSMenu()
         let currentMode = MenuBarSettings.shared.displayMode
         let modes: [(String, BarDisplayMode)] = [
-            ("等级模式 (LV.3)", .level),
-            ("等级 + 今日达标 (LV.3 · 2/4)", .vitals),
-            ("极简纯图标", .icon),
+            ("紧凑徽标 (图标 + 3 · 推荐)", .level),
+            ("极简纯图标 (最省宽度)", .icon),
+            ("紧凑进度 (图标 + 3·2/4)", .vitals),
         ]
         for (title, m) in modes {
             let item = NSMenuItem(title: title, action: #selector(menuSelectDisplayMode(_:)), keyEquivalent: "")
@@ -742,7 +868,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
             item.state = (m == currentMode) ? .on : .off
             displayMenu.addItem(item)
         }
-        let displayRoot = NSMenuItem(title: "状态栏显示样式", action: nil, keyEquivalent: "")
+        displayMenu.addItem(NSMenuItem.separator())
+        let currentIconStyle = MenuBarSettings.shared.iconStyle
+        let iconStyles: [(String, BarIconStyle)] = [
+            ("Vice 霓虹彩标 (深浅自适应)", .neon),
+            ("原生黑白模板", .mono),
+        ]
+        for (title, s) in iconStyles {
+            let item = NSMenuItem(title: title, action: #selector(menuSelectIconStyle(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = s.rawValue
+            item.state = (s == currentIconStyle) ? .on : .off
+            displayMenu.addItem(item)
+        }
+        let displayRoot = NSMenuItem(title: "状态栏图标与宽度", action: nil, keyEquivalent: "")
         displayRoot.submenu = displayMenu
         menu.addItem(displayRoot)
 
@@ -783,6 +922,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         }
     }
 
+    @objc private func menuSelectIconStyle(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let s = BarIconStyle(rawValue: raw) {
+            MenuBarSettings.shared.iconStyle = s
+            updateStatusItemDisplay()
+        }
+    }
+
     @objc private func menuToggleLaunchAtLogin() {
         let next = !MenuBarSettings.shared.launchAtLogin
         MenuBarSettings.shared.setLaunchAtLogin(next)
@@ -812,14 +958,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         alert.addButton(withTitle: "保存并刷新")
         alert.addButton(withTitle: "取消")
 
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 138))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 170))
 
         let urlLabel = NSTextField(labelWithString: "HUD 数据源地址 (本地或云端 URL)：")
-        urlLabel.frame = NSRect(x: 0, y: 116, width: 340, height: 18)
+        urlLabel.frame = NSRect(x: 0, y: 148, width: 340, height: 18)
         urlLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
         container.addSubview(urlLabel)
 
-        let urlField = NSTextField(frame: NSRect(x: 0, y: 88, width: 340, height: 24))
+        let urlField = NSTextField(frame: NSRect(x: 0, y: 120, width: 340, height: 24))
         urlField.stringValue = MenuBarSettings.shared.baseURL
         urlField.placeholderString = "http://127.0.0.1:8765 或 https://your-hud.pages.dev"
         container.addSubview(urlField)
@@ -827,13 +973,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         // Preset buttons helper row
         let localBtn = NSButton(title: "本地 8765", target: nil, action: nil)
         localBtn.bezelStyle = .rounded
-        localBtn.frame = NSRect(x: 0, y: 58, width: 88, height: 24)
+        localBtn.frame = NSRect(x: 0, y: 90, width: 88, height: 24)
         localBtn.font = NSFont.systemFont(ofSize: 11)
         container.addSubview(localBtn)
 
         let demoBtn = NSButton(title: "开源 Demo 预览", target: nil, action: nil)
         demoBtn.bezelStyle = .rounded
-        demoBtn.frame = NSRect(x: 94, y: 58, width: 112, height: 24)
+        demoBtn.frame = NSRect(x: 94, y: 90, width: 112, height: 24)
         demoBtn.font = NSFont.systemFont(ofSize: 11)
         container.addSubview(demoBtn)
 
@@ -849,23 +995,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
         demoBtn.target = helper
         demoBtn.action = #selector(PresetHelper.setDemo)
 
-        let modeLabel = NSTextField(labelWithString: "状态栏显示：")
-        modeLabel.frame = NSRect(x: 0, y: 29, width: 82, height: 20)
+        let modeLabel = NSTextField(labelWithString: "状态栏宽度：")
+        modeLabel.frame = NSRect(x: 0, y: 60, width: 82, height: 20)
         modeLabel.font = NSFont.systemFont(ofSize: 12)
         container.addSubview(modeLabel)
 
-        let modePopup = NSPopUpButton(frame: NSRect(x: 84, y: 25, width: 256, height: 26))
+        let modePopup = NSPopUpButton(frame: NSRect(x: 84, y: 56, width: 256, height: 26))
         modePopup.addItems(withTitles: [
-            "等级模式 (LV.3)",
-            "等级 + 今日达标 (LV.3 · 2/4)",
-            "极简纯图标"
+            "紧凑徽标 (图标 + 3 · 推荐)",
+            "极简纯图标 (最省宽度)",
+            "紧凑进度 (图标 + 3·2/4)"
         ])
         switch MenuBarSettings.shared.displayMode {
         case .level: modePopup.selectItem(at: 0)
-        case .vitals: modePopup.selectItem(at: 1)
-        case .icon: modePopup.selectItem(at: 2)
+        case .icon: modePopup.selectItem(at: 1)
+        case .vitals: modePopup.selectItem(at: 2)
         }
         container.addSubview(modePopup)
+
+        let styleLabel = NSTextField(labelWithString: "图标配色：")
+        styleLabel.frame = NSRect(x: 0, y: 30, width: 82, height: 20)
+        styleLabel.font = NSFont.systemFont(ofSize: 12)
+        container.addSubview(styleLabel)
+
+        let stylePopup = NSPopUpButton(frame: NSRect(x: 84, y: 26, width: 256, height: 26))
+        stylePopup.addItems(withTitles: [
+            "Vice 霓虹彩标 (深浅自适应)",
+            "原生黑白模板"
+        ])
+        stylePopup.selectItem(at: MenuBarSettings.shared.iconStyle == .neon ? 0 : 1)
+        container.addSubview(stylePopup)
 
         let loginCheck = NSButton(checkboxWithTitle: "开机自动启动 VICE LIFE HUD 状态栏看板", target: nil, action: nil)
         loginCheck.frame = NSRect(x: 0, y: 0, width: 340, height: 20)
@@ -878,8 +1037,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Hud
 
         if resp == .alertFirstButtonReturn {
             MenuBarSettings.shared.baseURL = urlField.stringValue
-            let modes: [BarDisplayMode] = [.level, .vitals, .icon]
+            let modes: [BarDisplayMode] = [.level, .icon, .vitals]
             MenuBarSettings.shared.displayMode = modes[max(0, min(2, modePopup.indexOfSelectedItem))]
+            MenuBarSettings.shared.iconStyle = (stylePopup.indexOfSelectedItem == 0) ? .neon : .mono
             MenuBarSettings.shared.setLaunchAtLogin(loginCheck.state == .on)
             updateStatusItemDisplay()
             bootstrapAndLoad()
