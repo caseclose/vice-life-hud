@@ -1,5 +1,6 @@
 export type HudStyle = 'vice' | 'tactical' | 'archive';
-export type HudMode = 'dark' | 'light';
+export type HudMode = 'system' | 'dark' | 'light';
+export type ResolvedHudMode = 'dark' | 'light';
 export type TabId = 'status' | 'stats' | 'missions' | 'finance' | 'trophies' | 'codex';
 
 export interface XpEvidenceItem {

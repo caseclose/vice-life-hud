@@ -8,6 +8,9 @@
       nav_arch: 'Architecture',
       nav_start: 'Quick Start',
       theme_study: 'Study',
+      mode_system: 'System',
+      mode_light: 'Light',
+      mode_dark: 'Dark',
       cta_star_short: 'Star',
       cta_star_hero: 'Star on GitHub',
       cta_try_short: '▶ Live Demo',
@@ -109,6 +112,9 @@
       nav_arch: '双模式架构',
       nav_start: '快速开始',
       theme_study: '书房',
+      mode_system: '跟随系统',
+      mode_light: '浅色模式',
+      mode_dark: '深色模式',
       cta_star_short: 'Star',
       cta_star_hero: '点个 Star 支持',
       cta_try_short: '▶ 在线体验',
@@ -217,24 +223,68 @@
 
   let lang = detectLang();
   let currentShot = 'vice';
+  const modeMedia =
+    typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  let systemMode = modeMedia && !modeMedia.matches ? 'light' : 'dark';
   let style = localStorage.getItem('vice_site_style') || 'vice';
-  let mode = localStorage.getItem('vice_site_mode') || 'dark';
+  const savedMode = localStorage.getItem('vice_site_mode');
+  let mode = savedMode === 'system' || savedMode === 'dark' || savedMode === 'light' ? savedMode : 'system';
 
   const stageImg = document.getElementById('stageImg');
   const stageFrame = document.getElementById('stageFrame');
   const shotCaption = document.getElementById('shotCaption');
   const shotUrl = document.getElementById('shotUrl');
   const langToggle = document.getElementById('langToggle');
+  const modeMenuWrap = document.getElementById('modeMenuWrap');
   const modeToggle = document.getElementById('modeToggle');
   const modeIcon = document.getElementById('modeIcon');
+  const modeAutoDot = document.getElementById('modeAutoDot');
+  const modePopover = document.getElementById('modePopover');
+  const modeSystemSub = document.getElementById('modeSystemSub');
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightboxImg');
   const lightboxClose = document.getElementById('lightboxClose');
 
+  const MODE_ICONS = {
+    system:
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>',
+    light:
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+    dark:
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  };
+
+  function setModeMenuOpen(open) {
+    if (!modePopover || !modeToggle) return;
+    modePopover.hidden = !open;
+    modeToggle.classList.toggle('mode-open', open);
+    modeToggle.setAttribute('aria-expanded', String(open));
+  }
+
   function applyTheme() {
+    const resolved = mode === 'system' ? systemMode : mode;
     document.documentElement.setAttribute('data-style', style);
-    document.documentElement.setAttribute('data-mode', mode);
-    modeIcon.textContent = mode === 'dark' ? '☀' : '☾';
+    document.documentElement.setAttribute('data-mode', resolved);
+    if (modeIcon) modeIcon.innerHTML = MODE_ICONS[mode] || MODE_ICONS.system;
+    if (modeAutoDot) modeAutoDot.hidden = mode !== 'system';
+    const dict = I18N[lang];
+    const resolvedText = resolved === 'dark' ? (lang === 'en' ? 'Dark' : '深色') : (lang === 'en' ? 'Light' : '浅色');
+    if (modeSystemSub) modeSystemSub.textContent = resolvedText;
+    if (modeToggle) {
+      const label =
+        mode === 'system'
+          ? `${dict.mode_system} (${resolvedText})`
+          : mode === 'dark'
+          ? dict.mode_dark
+          : dict.mode_light;
+      modeToggle.title = label;
+      modeToggle.setAttribute('aria-label', label);
+    }
+    document.querySelectorAll('[data-mode-opt]').forEach((btn) => {
+      const active = btn.getAttribute('data-mode-opt') === mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
     document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-theme-btn') === style);
     });
@@ -242,6 +292,18 @@
       localStorage.setItem('vice_site_style', style);
       localStorage.setItem('vice_site_mode', mode);
     } catch {}
+  }
+
+  if (modeMedia) {
+    const onSystemChange = (e) => {
+      systemMode = e.matches ? 'dark' : 'light';
+      if (mode === 'system') applyTheme();
+    };
+    if (typeof modeMedia.addEventListener === 'function') {
+      modeMedia.addEventListener('change', onSystemChange);
+    } else if (typeof modeMedia.addListener === 'function') {
+      modeMedia.addListener(onSystemChange);
+    }
   }
 
   function renderShot() {
@@ -279,6 +341,7 @@
     });
 
     renderShot();
+    applyTheme();
 
     try {
       localStorage.setItem('vice_site_lang', lang);
@@ -291,16 +354,39 @@
     applyLang();
   });
 
-  modeToggle.addEventListener('click', () => {
-    mode = mode === 'dark' ? 'light' : 'dark';
-    applyTheme();
+  modeToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setModeMenuOpen(modePopover ? modePopover.hidden : false);
+  });
+
+  document.querySelectorAll('[data-mode-opt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-mode-opt');
+      if (next === 'system' || next === 'light' || next === 'dark') {
+        mode = next;
+        applyTheme();
+      }
+      setModeMenuOpen(false);
+    });
+  });
+
+  window.addEventListener('pointerdown', (e) => {
+    if (modeMenuWrap && !modeMenuWrap.contains(e.target)) {
+      setModeMenuOpen(false);
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setModeMenuOpen(false);
   });
 
   document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
       style = btn.getAttribute('data-theme-btn') || 'vice';
-      if (style === 'archive') mode = 'light';
-      if (style === 'vice') mode = 'dark';
+      if (mode !== 'system') {
+        if (style === 'archive') mode = 'light';
+        if (style === 'vice') mode = 'dark';
+      }
       applyTheme();
     });
   });

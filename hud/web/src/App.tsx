@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp, Clock, ExternalLink, RefreshCw, RotateCcw, Star } from 'lucide-react';
 import { api, AuthSession, IS_DEMO_MODE, resetDemoSandbox, setApiFeedbackHandler } from './api';
+import {
+  getSystemMode,
+  HUD_MODE_STORAGE_KEY,
+  readStoredMode,
+  resolveHudMode,
+  subscribeSystemMode,
+  themeColorFor,
+} from './colorMode';
 import { EvidenceDrawer } from './components/EvidenceDrawer';
 import { LoginGate } from './components/LoginGate';
 import { MarkdownModal } from './components/MarkdownModal';
@@ -17,7 +25,7 @@ import { MissionsTab } from './tabs/MissionsTab';
 import { StatsTab } from './tabs/StatsTab';
 import { StatusTab } from './tabs/StatusTab';
 import { TrophiesTab } from './tabs/TrophiesTab';
-import { AttributeStat, HudMode, HudState, HudStyle, TabId, ToastPayload } from './types';
+import { AttributeStat, HudMode, HudState, HudStyle, ResolvedHudMode, TabId, ToastPayload } from './types';
 
 function readLS<T extends string>(key: string, fallback: T): T {
   try {
@@ -81,9 +89,13 @@ export default function App() {
 
   const [tab, setTab] = useState<TabId>('status');
   const [style, setStyle] = useState<HudStyle>(() => readLS('hud_style', 'vice'));
-  const [mode, setMode] = useState<HudMode>(() => readLS('hud_mode', 'dark'));
+  const [mode, setMode] = useState<HudMode>(() => readStoredMode('system'));
+  const [systemMode, setSystemMode] = useState<ResolvedHudMode>(() => getSystemMode());
   const [privacy, setPrivacy] = useState<boolean>(initPrivacy);
   const [soundOn, setSoundOn] = useState<boolean>(() => readLS<string>('hud_sound', '1') === '1');
+  const resolvedMode = resolveHudMode(mode, systemMode);
+
+  useEffect(() => subscribeSystemMode(setSystemMode), []);
 
   const [selectedAttrId, setSelectedAttrId] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -97,20 +109,21 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-style', style);
-    document.documentElement.setAttribute('data-mode', mode);
+    document.documentElement.setAttribute('data-mode', resolvedMode);
+    document.documentElement.setAttribute('data-mode-pref', mode);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', mode === 'dark' ? '#090710' : '#f6f5f9');
+      metaTheme.setAttribute('content', themeColorFor(style, resolvedMode));
     }
     try {
       localStorage.setItem('hud_style', style);
-      localStorage.setItem('hud_mode', mode);
+      localStorage.setItem(HUD_MODE_STORAGE_KEY, mode);
       localStorage.setItem('hud_privacy', privacy ? '1' : '0');
       localStorage.setItem('hud_sound', soundOn ? '1' : '0');
     } catch {
       // ignore storage errors
     }
-  }, [style, mode, privacy, soundOn]);
+  }, [style, mode, resolvedMode, privacy, soundOn]);
 
   const pushToast = useCallback(
     (itemIn: ToastPayload) => {
@@ -330,6 +343,7 @@ export default function App() {
         style={style}
         onStyle={setStyle}
         mode={mode}
+        resolvedMode={resolvedMode}
         onMode={setMode}
         privacy={privacy}
         onPrivacy={() => setPrivacy((v) => !v)}

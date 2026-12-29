@@ -12,6 +12,23 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <title>VICE LIFE HUD · 实时人生控制台</title>
+    <script>
+      (function () {
+        try {
+          var s = localStorage.getItem('hud_style');
+          if (s !== 'vice' && s !== 'tactical' && s !== 'archive') s = 'vice';
+          var m = localStorage.getItem('hud_mode') || 'system';
+          var rm =
+            m === 'dark' || m === 'light'
+              ? m
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+          document.documentElement.setAttribute('data-style', s);
+          document.documentElement.setAttribute('data-mode', rm);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

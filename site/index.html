@@ -20,7 +20,23 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
-    <link rel="stylesheet" href="./styles.css?v=20261228-3" />
+    <link rel="stylesheet" href="./styles.css?v=20261229-1" />
+    <script>
+      (function () {
+        try {
+          var s = localStorage.getItem('vice_site_style') || 'vice';
+          var m = localStorage.getItem('vice_site_mode') || 'system';
+          var rm =
+            m === 'dark' || m === 'light'
+              ? m
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+          document.documentElement.setAttribute('data-style', s);
+          document.documentElement.setAttribute('data-mode', rm);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div class="bg-grid" aria-hidden="true"></div>
@@ -50,9 +66,44 @@
             <button type="button" data-theme-btn="archive" data-i18n="theme_study">Study</button>
           </div>
 
-          <button type="button" id="modeToggle" class="icon-btn" title="Toggle Dark / Light mode" aria-label="Toggle color mode">
-            <span id="modeIcon">☀</span>
-          </button>
+          <div class="mode-menu-wrap" id="modeMenuWrap">
+            <button
+              type="button"
+              id="modeToggle"
+              class="icon-btn mode-trigger"
+              title="Color mode"
+              aria-label="Color mode"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <span id="modeIcon" aria-hidden="true"></span>
+              <span id="modeAutoDot" class="mode-auto-dot" hidden aria-hidden="true"></span>
+            </button>
+            <div id="modePopover" class="mode-menu-popover" role="menu" aria-label="Color mode" hidden>
+              <button type="button" class="mode-menu-item" role="menuitemradio" data-mode-opt="system">
+                <span class="mode-menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                  <span data-i18n="mode_system">System</span>
+                  <span class="mode-menu-sub" id="modeSystemSub">Dark</span>
+                </span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="mode-menu-item" role="menuitemradio" data-mode-opt="light">
+                <span class="mode-menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                  <span data-i18n="mode_light">Light</span>
+                </span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="mode-menu-item" role="menuitemradio" data-mode-opt="dark">
+                <span class="mode-menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                  <span data-i18n="mode_dark">Dark</span>
+                </span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </div>
 
           <button type="button" id="langToggle" class="lang-btn" aria-label="Switch Language">
             <span class="lang-code">中文</span>
@@ -479,6 +530,6 @@ HUD_BRANCH=main                      # Default branch</code></pre>
       <img id="lightboxImg" src="" alt="Zoomed screenshot" />
     </div>
 
-    <script src="./app.js?v=20261228-3"></script>
+    <script src="./app.js?v=20261229-1"></script>
   </body>
 </html>

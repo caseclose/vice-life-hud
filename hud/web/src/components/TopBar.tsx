@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
   BookOpen,
+  Check,
   Eye,
   EyeOff,
   Languages,
   LogOut,
+  Monitor,
   Moon,
   Palette,
   Plus,
@@ -21,7 +23,7 @@ import {
 } from 'lucide-react';
 import { IS_DEMO_MODE } from '../api';
 import { useLang } from '../i18n';
-import { HudMode, HudStyle, TabId } from '../types';
+import { HudMode, HudStyle, ResolvedHudMode, TabId } from '../types';
 
 interface Props {
   tab: TabId;
@@ -29,6 +31,7 @@ interface Props {
   style: HudStyle;
   onStyle: (s: HudStyle) => void;
   mode: HudMode;
+  resolvedMode: ResolvedHudMode;
   onMode: (m: HudMode) => void;
   privacy: boolean;
   onPrivacy: () => void;
@@ -59,6 +62,7 @@ export const TopBar: React.FC<Props> = ({
   style,
   onStyle,
   mode,
+  resolvedMode,
   onMode,
   privacy,
   onPrivacy,
@@ -74,6 +78,39 @@ export const TopBar: React.FC<Props> = ({
   onOpenVivoImport,
 }) => {
   const { lang, toggleLang, t } = useLang();
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
+  const modeMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!modeMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) {
+        setModeMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModeMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [modeMenuOpen]);
+
+  const resolvedLabel = resolvedMode === 'dark' ? t('Dark', '深色') : t('Light', '浅色');
+  const modeTitle =
+    mode === 'system'
+      ? t(`Color mode: System (${resolvedLabel})`, `外观模式：跟随系统（当前：${resolvedLabel}）`)
+      : mode === 'dark'
+      ? t('Color mode: Dark', '外观模式：深色模式')
+      : t('Color mode: Light', '外观模式：浅色模式');
+  const modeOptions: Array<{ id: HudMode; label: string; sub?: string; Icon: any }> = [
+    { id: 'system', label: t('System', '跟随系统'), sub: resolvedLabel, Icon: Monitor },
+    { id: 'light', label: t('Light', '浅色模式'), Icon: Sun },
+    { id: 'dark', label: t('Dark', '深色模式'), Icon: Moon },
+  ];
   const isCloud = runMode === 'cloud';
   const online = IS_DEMO_MODE ? true : isCloud ? true : sseConnected;
 
@@ -200,13 +237,54 @@ export const TopBar: React.FC<Props> = ({
           </button>
         )}
 
-        <button
-          className="btn btn-icon"
-          onClick={() => onMode(mode === 'dark' ? 'light' : 'dark')}
-          title={mode === 'dark' ? t('Switch to Light mode', '切换到浅色模式') : t('Switch to Dark mode', '切换到深色模式')}
-        >
-          {mode === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
+        <div className="mode-menu-wrap" ref={modeMenuRef}>
+          <button
+            type="button"
+            className={`btn btn-icon mode-trigger ${modeMenuOpen ? 'mode-open' : ''}`}
+            onClick={() => setModeMenuOpen((v) => !v)}
+            title={modeTitle}
+            aria-label={modeTitle}
+            aria-haspopup="menu"
+            aria-expanded={modeMenuOpen}
+          >
+            {mode === 'system' ? (
+              <Monitor size={15} />
+            ) : mode === 'dark' ? (
+              <Moon size={15} />
+            ) : (
+              <Sun size={15} />
+            )}
+            {mode === 'system' && <span className="mode-auto-dot" aria-hidden="true" />}
+          </button>
+
+          {modeMenuOpen && (
+            <div className="mode-menu-popover" role="menu" aria-label={t('Select color mode', '选择外观模式')}>
+              {modeOptions.map(({ id, label, sub, Icon }) => {
+                const active = mode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    className={`mode-menu-item ${active ? 'active' : ''}`}
+                    onClick={() => {
+                      onMode(id);
+                      setModeMenuOpen(false);
+                    }}
+                  >
+                    <span className="mode-menu-item-left">
+                      <Icon size={14} />
+                      <span>{label}</span>
+                      {sub && <span className="mode-menu-sub">{sub}</span>}
+                    </span>
+                    {active && <Check size={13} />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <button
           className={`btn btn-icon ${privacy ? 'active-toggle' : ''}`}
