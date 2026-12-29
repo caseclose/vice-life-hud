@@ -72,7 +72,8 @@ Most personal dashboards lock your life history inside proprietary SaaS database
   - **49 curated HD live FM streams** (🇺🇸 North America 20, 🇪🇺 Europe 15, 🌏 APAC 7, 🌴 Vice 7) with bitrate badges, instant bilingual search, and shuffle;
   - **4 offline Web Audio API ambient generators** + independent **Rain Layer**;
   - Quick launchers for NetEase / QQ Music / Spotify / Apple Music playlists, local audio file playback, and a built-in Focus Timer.
-- **6 Visual Themes**: 3 Palettes (`Vice Neon`, `Tactical HUD`, `Warm Study`) × `Dark` / `Light`, tested down to `360px` mobile viewports with zero horizontal overflow.
+- **6 Visual Themes + Auto System Mode**: 3 Palettes (`Vice Neon`, `Tactical HUD`, `Warm Study`) × `Follow System / Light / Dark`, tested down to `360px` mobile viewports with zero horizontal overflow.
+- **Native macOS Menu Bar Companion (`VICE LIFE HUD.app`)**: Zero-dependency Swift (`NSStatusItem` + `NSPopover` + `WKWebView`, ~180 KB binary) that lives in your macOS menu bar, shows live level/vitals (`LV.3`), pops open a compact one-tap check-in + VICE FM popover (`?surface=menubar`), connects to either local or Cloud PWA URLs, and supports optional Launch at Login. ([Preview popover online](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=en))
 - **Real-Time Freshness Bar**: Displays the exact latest content update timestamp across both repos alongside the frontend build time.
 - **AI Agent Native Workflow**: Ships with [`AGENTS.md`](./AGENTS.md), decision backfill checker (`tools/check_backfill.py`), AI advice ledger auditor (`tools/check_advice.py`), and an offline single-file HTML fallback builder (`tools/build_dashboard.py`).
 
@@ -101,6 +102,7 @@ Visit `http://127.0.0.1:8765` to explore the full interactive dashboard powered 
 ./tools/start_hud.sh --background          # Run in background
 ./tools/start_hud.sh --rebuild --restart   # Rebuild frontend & restart
 ./tools/start_hud.sh --port 8766 --no-open # Custom port without opening browser
+./tools/start_menubar.sh --install         # Build, install (/Applications) & launch native macOS Menu Bar app
 
 python3 tools/check_advice.py              # Audit open entries in thoughts/AI建议台账.md
 python3 tools/check_backfill.py            # Check due decision retrospectives in decisions/

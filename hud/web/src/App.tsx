@@ -12,6 +12,7 @@ import {
 import { EvidenceDrawer } from './components/EvidenceDrawer';
 import { LoginGate } from './components/LoginGate';
 import { MarkdownModal } from './components/MarkdownModal';
+import { MenuBarPanel } from './components/MenuBarPanel';
 import { QuickLogModal, QuickPresetId } from './components/QuickLogModal';
 import { RadioDock } from './components/RadioDock';
 import { ToastBanner } from './components/ToastBanner';
@@ -78,7 +79,25 @@ function formatBeijingTime(iso: string | null | undefined, variant: 'short' | 'f
   }
 }
 
+function detectMenuBarSurface(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const q = new URLSearchParams(window.location.search);
+    return q.get('surface') === 'menubar' || q.get('menubar') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function detectInitialTab(): TabId {
+  if (typeof window === 'undefined') return 'status';
+  const raw = window.location.hash.replace(/^#/, '') as TabId;
+  const valid: TabId[] = ['status', 'stats', 'missions', 'finance', 'trophies', 'codex'];
+  return valid.includes(raw) ? raw : 'status';
+}
+
 export default function App() {
+  const isMenuBar = detectMenuBarSurface();
   const { lang, t } = useLang();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [state, setState] = useState<HudState | null>(null);
@@ -87,7 +106,7 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const lastSyncRef = useRef<number>(0);
 
-  const [tab, setTab] = useState<TabId>('status');
+  const [tab, setTab] = useState<TabId>(detectInitialTab);
   const [style, setStyle] = useState<HudStyle>(() => readLS('hud_style', 'vice'));
   const [mode, setMode] = useState<HudMode>(() => readStoredMode('system'));
   const [systemMode, setSystemMode] = useState<ResolvedHudMode>(() => getSystemMode());
@@ -290,6 +309,28 @@ export default function App() {
         configured={session.configured}
         configError={session.config_error}
         onUnlocked={handleUnlocked}
+      />
+    );
+  }
+
+  if (isMenuBar) {
+    return (
+      <MenuBarPanel
+        state={state}
+        err={err}
+        syncing={syncing}
+        sseConnected={sseConnected}
+        runMode={session.mode}
+        style={style}
+        onStyle={setStyle}
+        mode={mode}
+        resolvedMode={resolvedMode}
+        onMode={setMode}
+        privacy={privacy}
+        onPrivacy={() => setPrivacy((v) => !v)}
+        soundOn={soundOn}
+        onRefresh={() => loadState(true)}
+        onUpdated={setState}
       />
     );
   }

@@ -72,7 +72,8 @@
   - 精选 **49 个实测高清直连 FM 直播流**（🇺🇸 北美 20 台 + 🇪🇺 欧洲 15 台 + 🌏 亚太 7 台 + 🌴 Vice 7 台），带码率徽章、中英文关键词秒搜与随机切台；
   - 内置 **4 路纯 Web Audio API 离线氛围白噪音** + **独立雨声叠底**；
   - 支持网易云 / QQ 音乐 / Spotify / Apple Music 歌单直达与本地音频文件播放 + 专注倒计时。
-- **6 套视觉主题引擎**：`Vice 霓虹` / `Tactical HUD` / `温润书房` × `深色 / 浅色` 一键切换，完整适配 360px 窄屏移动端 PWA。
+- **6 套视觉主题引擎 + 跟随系统**：`Vice 霓虹` / `Tactical HUD` / `温润书房` × `跟随系统 / 浅色 / 深色` 一键切换，完整适配 360px 窄屏移动端 PWA。
+- **macOS 原生顶部状态栏看板（`VICE LIFE HUD.app`）**：纯原生 Swift（`NSStatusItem` + `NSPopover` + `WKWebView`，仅 ~180 KB）常驻 Mac 状态栏显示实时等级与达标数，点击向下弹出紧凑 HUD 卡片（支持喝水/起立/下午茶/步数一键打卡、财务缓冲、临近主线与后台常驻 VICE FM），支持本地或云端私有 PWA 地址无缝切换与开机自启。（[在线预览状态栏浮层](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=zh)）
 - **真实新鲜度遥测条**：顶部实时展示双仓最近一次真实内容更新时间与前端构建时间。
 - **AI Agent 原生协作规范**：内置 `AGENTS.md`、决策回填检查（`tools/check_backfill.py`）、AI 建议台账核验（`tools/check_advice.py`）与静态离线看板兜底（`tools/build_dashboard.py`）。
 
@@ -101,6 +102,7 @@ cd hud/web && npm ci && npm run build && cd ../..
 ./tools/start_hud.sh --background          # 后台常驻运行
 ./tools/start_hud.sh --rebuild --restart   # 重新构建前端并重启
 ./tools/start_hud.sh --port 8766 --no-open # 指定端口且不自动开浏览器
+./tools/start_menubar.sh --install         # 编译、安装至 /Applications 并启动 macOS 原生状态栏看板
 
 python3 tools/check_advice.py              # 检查 AI 建议台账是否有超期未复盘项
 python3 tools/check_backfill.py            # 检查 decisions/ 决策是否到了回填月份
