@@ -17,7 +17,7 @@
         try {
           var s = localStorage.getItem('hud_style');
           if (s !== 'vice' && s !== 'tactical' && s !== 'archive') s = 'vice';
-          var m = localStorage.getItem('hud_mode') || 'system';
+          var m = localStorage.getItem('hud_mode_v2') || 'system';
           var rm =
             m === 'dark' || m === 'light'
               ? m

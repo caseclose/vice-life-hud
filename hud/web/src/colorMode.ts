@@ -1,6 +1,6 @@
 import { HudMode, HudStyle, ResolvedHudMode } from './types';
 
-export const HUD_MODE_STORAGE_KEY = 'hud_mode';
+export const HUD_MODE_STORAGE_KEY = 'hud_mode_v2';
 
 export function isHudMode(value: unknown): value is HudMode {
   return value === 'system' || value === 'dark' || value === 'light';

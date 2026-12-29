@@ -227,7 +227,7 @@
     typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   let systemMode = modeMedia && !modeMedia.matches ? 'light' : 'dark';
   let style = localStorage.getItem('vice_site_style') || 'vice';
-  const savedMode = localStorage.getItem('vice_site_mode');
+  const savedMode = localStorage.getItem('vice_site_mode_v2');
   let mode = savedMode === 'system' || savedMode === 'dark' || savedMode === 'light' ? savedMode : 'system';
 
   const stageImg = document.getElementById('stageImg');
@@ -290,7 +290,7 @@
     });
     try {
       localStorage.setItem('vice_site_style', style);
-      localStorage.setItem('vice_site_mode', mode);
+      localStorage.setItem('vice_site_mode_v2', mode);
     } catch {}
   }
 
