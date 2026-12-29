@@ -38,6 +38,19 @@ from .parsers import (
 
 IGNORE_DIRS = {".git", "node_modules", "dist", "dashboard", ".runtime", "__pycache__", ".claude", ".workbuddy"}
 
+MIME_OVERRIDES = {
+    ".js": "application/javascript",
+    ".mjs": "application/javascript",
+    ".css": "text/css",
+    ".html": "text/html",
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".webmanifest": "application/manifest+json",
+    ".wasm": "application/wasm",
+}
+
 
 class EventBus:
     """Thread-safe SSE pub/sub bus."""
@@ -157,7 +170,7 @@ class HudRuntime:
                 for k, v in cur_ml.items():
                     if last_ml.get(k) != v:
                         try:
-                            changed_paths.append("my-life/" + str(Path(k).relative_to(self.mylife_root)))
+                            changed_paths.append("my-life/" + Path(k).relative_to(self.mylife_root).as_posix())
                         except Exception:
                             pass
                 last_ml = cur_ml
@@ -165,7 +178,7 @@ class HudRuntime:
                 for k, v in cur_pf.items():
                     if last_pf.get(k) != v:
                         try:
-                            changed_paths.append("personal-finance/" + str(Path(k).relative_to(pf_root)))
+                            changed_paths.append("personal-finance/" + Path(k).relative_to(pf_root).as_posix())
                         except Exception:
                             pass
                 last_pf = cur_pf
@@ -199,8 +212,8 @@ def _git_repo_status(repo_dir: Optional[Path]) -> Dict[str, Any]:
     if repo_dir is None or not repo_dir.exists():
         return {"connected": False}
     try:
-        st = subprocess.run(["git", "status", "-sb"], cwd=str(repo_dir), capture_output=True, text=True)
-        head = subprocess.run(["git", "log", "-1", "--format=%h %s"], cwd=str(repo_dir), capture_output=True, text=True)
+        st = subprocess.run(["git", "status", "-sb"], cwd=str(repo_dir), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        head = subprocess.run(["git", "log", "-1", "--format=%h %s"], cwd=str(repo_dir), capture_output=True, text=True, encoding="utf-8", errors="replace")
         lines = [ln for ln in st.stdout.splitlines() if ln.strip()]
         branch_line = lines[0] if lines else ""
         dirty_files = lines[1:] if len(lines) > 1 else []
@@ -666,7 +679,7 @@ def make_handler(runtime: HudRuntime):
             if not candidate.is_file():
                 candidate = dist / "index.html"
 
-            ctype, _ = mimetypes.guess_type(str(candidate))
+            ctype = MIME_OVERRIDES.get(candidate.suffix.lower()) or mimetypes.guess_type(str(candidate))[0]
             data = candidate.read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", (ctype or "application/octet-stream") + ("; charset=utf-8" if (ctype or "").startswith(("text/", "application/javascript", "application/json", "image/svg")) else ""))

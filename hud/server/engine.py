@@ -245,6 +245,8 @@ def _repo_freshness(repo_dir: Optional[Path]) -> Tuple[Optional[datetime], Optio
             ["git", "-C", str(repo_dir), "log", "-1", "--format=%H%x09%cI"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=2.0,
             check=False,
         )
@@ -264,6 +266,8 @@ def _repo_freshness(repo_dir: Optional[Path]) -> Tuple[Optional[datetime], Optio
             ["git", "-C", str(repo_dir), "-c", "core.quotepath=false", "status", "--porcelain", "-z", "-uall"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=2.0,
             check=False,
         )

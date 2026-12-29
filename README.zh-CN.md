@@ -6,6 +6,7 @@
 
 [![官方主页](https://img.shields.io/badge/Website-caseclose.github.io%2Fvice--life--hud-00f0ff.svg)](https://caseclose.github.io/vice-life-hud/?lang=zh)
 [![在线交互沙盒](https://img.shields.io/badge/Live%20Demo-%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%E5%AE%8C%E6%95%B4%20HUD-ff2e93.svg)](https://caseclose.github.io/vice-life-hud/demo/?lang=zh)
+[![全平台支持](https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-38bdf8.svg)](#1-分钟本地极速体验)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ef2a4.svg)](./LICENSE)
 [![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages%20%7C%20Vercel%20%7C%20Docker-f59e0b.svg)](#云端私有-pwa-部署)
 [![VICE FM](https://img.shields.io/badge/VICE%20FM-49%20Live%20Stations%20%2B%20Ambient-a855f7.svg)](#核心特性)
@@ -42,10 +43,10 @@
   <img src="./docs/screenshots/zh/mobile-vice-fm.png" alt="VICE LIFE HUD - 360px 移动端 VICE FM（中文）" width="360" />
 </p>
 
-#### macOS 原生顶部状态栏看板（`VICE LIFE HUD.app`）
+#### 全平台桌面状态栏 / 系统托盘看板（macOS · Windows · Linux）
 <p align="center">
   <a href="https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=zh">
-    <img src="./docs/screenshots/zh/menubar-vice-dark.png" alt="VICE LIFE HUD - macOS 原生顶部状态栏看板（中文）" width="384" />
+    <img src="./docs/screenshots/zh/menubar-vice-dark.png" alt="VICE LIFE HUD - 全平台桌面状态栏/托盘看板（中文）" width="384" />
   </a>
 </p>
 
@@ -80,7 +81,9 @@
   - 内置 **4 路纯 Web Audio API 离线氛围白噪音** + **独立雨声叠底**；
   - 支持网易云 / QQ 音乐 / Spotify / Apple Music 歌单直达与本地音频文件播放 + 专注倒计时。
 - **6 套视觉主题引擎 + 跟随系统**：`Vice 霓虹` / `Tactical HUD` / `温润书房` × `跟随系统 / 浅色 / 深色` 一键切换，完整适配 360px 窄屏移动端 PWA。
-- **macOS 原生顶部状态栏看板（`VICE LIFE HUD.app`）**：纯原生 Swift（`NSStatusItem` + `NSPopover` + `WKWebView`，仅 ~180 KB）常驻 Mac 状态栏显示实时等级与达标数，点击向下弹出紧凑 HUD 卡片（支持喝水/起立/下午茶/步数一键打卡、财务缓冲、临近主线与后台常驻 VICE FM），支持本地或云端私有 PWA 地址无缝切换与开机自启。（[在线预览状态栏浮层](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=zh)）
+- **全平台桌面状态栏 / 系统托盘看板（macOS · Windows · Linux）**：
+  - **macOS**：纯原生 Swift（`hud/macos/`，仅 ~180 KB，零 Electron 负担）常驻顶部菜单栏；
+  - **Windows 10/11 & Linux（X11 / Wayland）**：跨平台系统托盘伴侣（`hud/desktop/`），自带动态高分雕塑 XP 进度环图标、智能贴边浮层（`?surface=menubar`）、一键喝水/起立/下午茶/记步数、后台 VICE FM、本地或云端 PWA 地址切换、开机自启（Windows 注册表 / Linux XDG autostart），并内置 GitHub Actions 一键构建 `.exe` / `.AppImage` / `.deb` 安装包。（[在线预览状态栏浮层](https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=zh)）
 - **真实新鲜度遥测条**：顶部实时展示双仓最近一次真实内容更新时间与前端构建时间。
 - **AI Agent 原生协作规范**：内置 `AGENTS.md`、决策回填检查（`tools/check_backfill.py`）、AI 建议台账核验（`tools/check_advice.py`）与静态离线看板兜底（`tools/build_dashboard.py`）。
 
@@ -88,33 +91,40 @@
 
 ## 1 分钟本地极速体验
 
-> 环境要求：Python 3.10+、Node.js 18+（仅首次构建前端需要，无需 `pip install`）
+> 完整支持 **macOS、Windows 10/11 与 Linux**。环境要求：Python 3.9+、Node.js 18+（无需 `pip install`）。
 
 ```bash
 git clone https://github.com/caseclose/vice-life-hud.git
 cd vice-life-hud
 
-# 1) 首次安装前端依赖并构建（约 15 秒）
-cd hud/web && npm ci && npm run build && cd ../..
-
-# 2) 一键启动实时 HUD（默认监听 http://127.0.0.1:8765）
+# macOS / Linux — 首次运行自动构建前端并启动 http://127.0.0.1:8765
 ./tools/start_hud.sh
+
+# Windows (PowerShell) — 或任意系统通用 Python 启动器
+.\tools\start_hud.ps1
+# （macOS / Linux / Windows 全平台通用：python3 tools/start_hud.py）
 ```
 
 打开 `http://127.0.0.1:8765`，即可直接体验包含虚构角色 `Alex`、全套模拟财务数据（`./sample-finance`）和 49 台 VICE FM 电台的完整看板。
 
-### 常用本地脚本
+### 桌面状态栏 / 系统托盘伴侣与常用脚本
 
 ```bash
-./tools/start_hud.sh --background          # 后台常驻运行
-./tools/start_hud.sh --rebuild --restart   # 重新构建前端并重启
-./tools/start_hud.sh --port 8766 --no-open # 指定端口且不自动开浏览器
-./tools/start_menubar.sh --install         # 编译、安装至 /Applications 并启动 macOS 原生状态栏看板
+# 一键启动桌面常驻托盘看板（macOS 自动使用轻量原生 Swift；Windows / Linux 自动启动跨平台托盘伴侣）
+./tools/start_tray.sh                      # macOS & Linux
+.\tools\start_tray.ps1                     # Windows PowerShell
+python3 tools/start_tray.py --url https://your-hud.pages.dev  # 直连云端私有 PWA 实时同步
+
+./tools/start_menubar.sh --install         # macOS：编译并安装到 /Applications/VICE LIFE HUD.app
+python3 tools/start_hud.py --background    # 全平台后台常驻运行
+python3 tools/start_hud.py --rebuild --restart  # 全平台重新构建前端并平滑重启
 
 python3 tools/check_advice.py              # 检查 AI 建议台账是否有超期未复盘项
 python3 tools/check_backfill.py            # 检查 decisions/ 决策是否到了回填月份
 python3 tools/build_dashboard.py           # 生成单文件离线静态兜底页 dashboard/index.html
 ```
+
+> **打包桌面安装包**：在 `hud/desktop` 下执行 `npm install && npm run build:win`（Windows NSIS 安装器 + Portable 便携版 `.exe`）或 `npm run build:linux`（Linux `.AppImage` + `.deb`），也可直接在 GitHub Actions 运行内置的 `Build Desktop Tray Companions` 工作流一次打出三端成品。
 
 ---
 

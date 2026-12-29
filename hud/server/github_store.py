@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 GITHUB_API = "https://api.github.com"
-CACHE_ROOT = Path(os.environ.get("HUD_CACHE_DIR", "/tmp/vice_hud_cache"))
+CACHE_ROOT = Path(os.environ.get("HUD_CACHE_DIR", str(Path(tempfile.gettempdir()) / "vice_hud_cache")))
 META_FILE = CACHE_ROOT / ".meta.json"
 SHA_TTL_SECONDS = 8.0
 

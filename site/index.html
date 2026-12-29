@@ -18,9 +18,9 @@
     <meta property="og:url" content="https://caseclose.github.io/vice-life-hud/" />
     <meta property="og:image" content="https://caseclose.github.io/vice-life-hud/screenshots/en/desktop-vice-dark.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="./icon.svg?v=20261229-3" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icon-192.png?v=20261229-3" />
-    <link rel="stylesheet" href="./styles.css?v=20261229-3" />
+    <link rel="icon" href="./icon.svg?v=20261229-4" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png?v=20261229-4" />
+    <link rel="stylesheet" href="./styles.css?v=20261229-4" />
     <script>
       (function () {
         try {
@@ -257,7 +257,7 @@
             360px Mobile · VICE FM
           </button>
           <button type="button" class="gallery-tab" data-shot="menubar" role="tab" aria-selected="false" data-i18n="shot_menubar">
-            macOS Menu Bar App
+            Desktop Tray / Menu Bar
           </button>
         </div>
 
@@ -443,7 +443,7 @@
             <ul class="check-list">
               <li data-i18n="m1_l1">Zero <code>pip install</code> required (pure Python 3.10+ stdlib)</li>
               <li data-i18n="m1_l2">Instant millisecond live reload across all tabs</li>
-              <li data-i18n="m1_l3">Native Swift macOS Menu Bar app (<code>./tools/start_menubar.sh --install</code>) + offline fallback</li>
+              <li data-i18n="m1_l3">Desktop Tray / Menu Bar companion for macOS (native Swift), Windows &amp; Linux + offline fallback</li>
             </ul>
           </div>
 
@@ -455,7 +455,7 @@
             </p>
             <ul class="check-list">
               <li data-i18n="m2_l1">Zero-cold-start Cloudflare Pages Functions edge backend (TypeScript)</li>
-              <li data-i18n="m2_l2">Installable 360px mobile PWA + native macOS Menu Bar sync via Cloud URL</li>
+              <li data-i18n="m2_l2">Installable 360px mobile PWA + macOS / Windows / Linux tray sync via Cloud URL</li>
               <li data-i18n="m2_l3">Works with single-repo or optional dual-repo <code>HUD_FINANCE_REPO</code></li>
             </ul>
           </div>
@@ -478,14 +478,13 @@
             <pre id="localSnippet"><code>git clone https://github.com/caseclose/vice-life-hud.git
 cd vice-life-hud
 
-# 1. Build frontend once (~15s)
-cd hud/web && npm ci && npm run build && cd ../..
+# 1. Start local real-time HUD (auto-builds frontend on first run)
+./tools/start_hud.sh               # macOS / Linux
+.\tools\start_hud.ps1              # Windows PowerShell (or: python tools/start_hud.py)
 
-# 2. Launch real-time HUD at http://127.0.0.1:8765
-./tools/start_hud.sh
-
-# 3. (macOS) Install native Menu Bar companion app (~180 KB Swift)
-./tools/start_menubar.sh --install</code></pre>
+# 2. Launch Desktop Tray / Menu Bar companion (macOS · Windows · Linux)
+./tools/start_tray.sh              # macOS (native Swift) &amp; Linux
+.\tools\start_tray.ps1             # Windows PowerShell</code></pre>
           </div>
 
           <div class="code-card">
@@ -559,6 +558,6 @@ HUD_BRANCH=main                      # Default branch</code></pre>
       <img id="lightboxImg" src="" alt="Zoomed screenshot" />
     </div>
 
-    <script src="./app.js?v=20261229-3"></script>
+    <script src="./app.js?v=20261229-4"></script>
   </body>
 </html>

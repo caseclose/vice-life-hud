@@ -47,22 +47,42 @@ if [ "$NEED_BUILD" -eq 1 ]; then
   (cd "$WEB_DIR" && npm run build)
 fi
 
+open_url_in_browser() {
+  local target="$1"
+  if command -v open >/dev/null 2>&1; then
+    open "$target"
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$target" >/dev/null 2>&1 &
+  fi
+}
+
+find_port_pids() {
+  local p="$1"
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -tiTCP:"$p" -sTCP:LISTEN 2>/dev/null || true
+  elif command -v ss >/dev/null 2>&1; then
+    ss -tlnp "sport = :$p" 2>/dev/null | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u || true
+  elif command -v fuser >/dev/null 2>&1; then
+    fuser "$p"/tcp 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+$' || true
+  fi
+}
+
 # 2. 检查端口是否已有运行中的 HUD 实例
-EXISTING_PIDS="$(lsof -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null || true)"
+EXISTING_PIDS="$(find_port_pids "$PORT")"
 if [ -n "$EXISTING_PIDS" ]; then
   if [ "$RESTART" -eq 1 ] || [ "$NEED_BUILD" -eq 1 ]; then
     echo "[hud] 正在平滑重启端口 ${PORT} 上的旧实例 (${EXISTING_PIDS//$'\n'/, })..."
     echo "$EXISTING_PIDS" | xargs kill 2>/dev/null || true
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-      if ! lsof -tiTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+      if [ -z "$(find_port_pids "$PORT")" ]; then
         break
       fi
       sleep 0.2
     done
   else
     echo "[hud] VICE LIFE HUD 已在 ${URL} 运行中（无需重复启动；加 --restart 可强制重启）。"
-    if [ "$NO_OPEN" -eq 0 ] && command -v open >/dev/null 2>&1; then
-      open "$URL"
+    if [ "$NO_OPEN" -eq 0 ]; then
+      open_url_in_browser "$URL"
     fi
     exit 0
   fi
@@ -87,11 +107,12 @@ with open(log_file, "ab", buffering=0) as log:
 print(p.pid)
 PY
 )"
+  printf '%s\n' "$NEW_PID" > "$RUNTIME_DIR/server-${PORT}.pid"
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
     if curl -sS -o /dev/null -f "${URL}/api/state" 2>/dev/null; then
       echo "[hud] 已在后台启动 (PID ${NEW_PID}) → ${URL}"
-      if [ "$NO_OPEN" -eq 0 ] && command -v open >/dev/null 2>&1; then
-        open "$URL"
+      if [ "$NO_OPEN" -eq 0 ]; then
+        open_url_in_browser "$URL"
       fi
       exit 0
     fi

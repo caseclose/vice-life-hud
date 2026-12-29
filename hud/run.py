@@ -16,6 +16,11 @@ from hud.server.app import run_server
 
 
 def main() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     ap = argparse.ArgumentParser(description="VICE LIFE HUD 实时人生控制台")
     ap.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765）")
     ap.add_argument("--no-open", action="store_true", help="启动后不自动打开浏览器")

@@ -1,0 +1,59 @@
+name: Cross-Platform CI (macOS · Windows · Linux)
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  verify:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check Python & launcher syntax
+        run: |
+          python -m py_compile hud/run.py tools/start_hud.py tools/start_tray.py tools/build_dashboard.py tools/test_cross_platform.py
+
+      - name: Run cross-platform backend & server smoke test
+        run: python tools/test_cross_platform.py
+
+      - name: Build Web HUD (local + demo sandbox)
+        working-directory: hud/web
+        run: |
+          npm install
+          npm run build
+        shell: bash
+
+      - name: Build Demo Sandbox bundle
+        working-directory: hud/web
+        env:
+          VITE_DEMO_MODE: "1"
+        run: npm run build
+        shell: bash
+
+      - name: Check Cross-Platform Desktop Tray syntax
+        working-directory: hud/desktop
+        run: npm run check
+
+      - name: Verify native Swift macOS menu bar build
+        if: runner.os == 'macOS'
+        run: bash hud/macos/build_app.sh --rebuild

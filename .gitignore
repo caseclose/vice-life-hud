@@ -12,6 +12,8 @@ _site/
 hud/web/node_modules/
 hud/web/dist/
 hud/web/public/demo-bundle.json
+hud/desktop/node_modules/
+hud/desktop/dist/
 hud/.runtime/
 .vercel/
 .env

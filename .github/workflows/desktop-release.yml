@@ -1,0 +1,88 @@
+name: Build Desktop Tray Companions (Windows · Linux · macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows (.exe NSIS + Portable)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install & Package Windows Tray Companion
+        working-directory: hud/desktop
+        run: |
+          npm install
+          npm run check
+          npx electron-builder --win nsis portable --x64
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vice-life-hud-windows
+          path: hud/desktop/dist/*.exe
+
+  build-linux:
+    name: Linux (.AppImage + .deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install & Package Linux Tray Companion
+        working-directory: hud/desktop
+        run: |
+          npm install
+          npm run check
+          npx electron-builder --linux AppImage deb --x64
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vice-life-hud-linux
+          path: |
+            hud/desktop/dist/*.AppImage
+            hud/desktop/dist/*.deb
+
+  build-macos:
+    name: macOS (Native Swift Menu Bar .app)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Native Swift Menu Bar App
+        run: |
+          bash hud/macos/build_app.sh --rebuild
+          mkdir -p hud/desktop/dist
+          ditto -c -k --sequesterRsrc --keepParent "hud/.runtime/VICE LIFE HUD.app" "hud/desktop/dist/VICE-LIFE-HUD-macOS-native.zip"
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vice-life-hud-macos
+          path: hud/desktop/dist/VICE-LIFE-HUD-macOS-native.zip
+
+  publish-release:
+    name: Attach Installers to GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Create / Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release-assets/* \
+            --title "VICE LIFE HUD ${GITHUB_REF_NAME}" \
+            --generate-notes || \
+          gh release upload "${GITHUB_REF_NAME}" release-assets/* --clobber

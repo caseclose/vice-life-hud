@@ -57,7 +57,7 @@ def load(path):
     head["rethink"] = sec.get("如果重来", "")
     m = DUE_MARK.search(head["result"])
     head["due"] = (int(m.group(1)), int(m.group(2))) if m else None
-    head["path"] = str(path.relative_to(DECISIONS.parent))
+    head["path"] = path.relative_to(DECISIONS.parent).as_posix()
     return head
 
 

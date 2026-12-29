@@ -468,6 +468,8 @@ def _rebuild_personal_finance_readme(pf_root: Path) -> Tuple[bool, str]:
         cwd=str(pf_root),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if proc.returncode == 0:
         return True, (proc.stdout or "OK").strip()

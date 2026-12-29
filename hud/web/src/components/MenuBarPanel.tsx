@@ -42,6 +42,10 @@ declare global {
         };
       };
     };
+    viceHudBridge?: {
+      postMessage: (msg: Record<string, any>) => void;
+      platform?: string;
+    };
     __viceMenubarRefresh?: () => void;
   }
 }
@@ -69,19 +73,26 @@ const MODE_ORDER: HudMode[] = ['system', 'light', 'dark'];
 
 function postNative(payload: Record<string, any>): boolean {
   try {
+    if (window.viceHudBridge?.postMessage) {
+      window.viceHudBridge.postMessage(payload);
+      return true;
+    }
     const handler = window.webkit?.messageHandlers?.viceHud;
     if (handler) {
       handler.postMessage(payload);
       return true;
     }
   } catch {
-    // ignore outside native WKWebView
+    // ignore outside native desktop shell
   }
   return false;
 }
 
 function isNativeMenubarShell(): boolean {
-  return Boolean(typeof window !== 'undefined' && window.webkit?.messageHandlers?.viceHud);
+  return Boolean(
+    typeof window !== 'undefined' &&
+      (window.viceHudBridge?.postMessage || window.webkit?.messageHandlers?.viceHud)
+  );
 }
 
 function formatShortTime(iso: string | null | undefined): string {

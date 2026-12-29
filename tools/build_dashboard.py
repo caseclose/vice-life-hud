@@ -43,7 +43,7 @@ def _git_snapshot():
     commit_ts = {}
     log = subprocess.run(
         ["git", "-c", "core.quotepath=false", "log", "--format=%x00%ct", "--name-only"],
-        cwd=ROOT, capture_output=True, text=True)
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if log.returncode == 0:
         for block in log.stdout.split("\0")[1:]:
             head, _, paths = block.partition("\n")
@@ -59,7 +59,7 @@ def _git_snapshot():
     dirty = set()
     status = subprocess.run(
         ["git", "-c", "core.quotepath=false", "status", "--porcelain"],
-        cwd=ROOT, capture_output=True, text=True)
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if status.returncode == 0:
         for line in status.stdout.splitlines():
             if len(line) > 3:  # 跳过 "XY " 状态位；重命名取 "a -> b" 的后半
@@ -82,7 +82,7 @@ def file_ts(p: Path) -> float:
     if _GIT is None:
         _GIT = _git_snapshot()
     commit_ts, dirty = _GIT
-    rel = str(p.relative_to(ROOT))
+    rel = p.relative_to(ROOT).as_posix()
     if rel in commit_ts and rel not in dirty:
         return commit_ts[rel]
     return p.stat().st_mtime
@@ -224,7 +224,7 @@ def collect_journal():
             "words": words,
             "read_min": read_minutes(words),
             "excerpt": extract_excerpt(text, max_len=125),
-            "path": str(p.relative_to(ROOT)),
+            "path": p.relative_to(ROOT).as_posix(),
             "text": text,
             "ts": file_ts(p),
         }
@@ -315,7 +315,7 @@ def collect_thoughts():
         out.append({
             "id": p.stem,
             "title": doc_title(text, p.stem),
-            "path": str(p.relative_to(ROOT)),
+            "path": p.relative_to(ROOT).as_posix(),
             "mtime": datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M"),
             "date": datetime.fromtimestamp(ts).strftime("%Y-%m-%d"),
             "ts": ts,
@@ -386,7 +386,7 @@ def collect_decisions():
 
         out.append({
             "title": doc_title(text, p.stem),
-            "path": str(p.relative_to(ROOT)),
+            "path": p.relative_to(ROOT).as_posix(),
             "date": dec_date,
             "mtime": datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M"),
             "ts": ts,
@@ -418,7 +418,7 @@ def collect_docs(subdir, skip=(), keep_index=False):
         words = count_words(text)
         out.append({
             "title": doc_title(text, p.stem),
-            "path": str(p.relative_to(ROOT)),
+            "path": p.relative_to(ROOT).as_posix(),
             "mtime": datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M"),
             "date": datetime.fromtimestamp(ts).strftime("%Y-%m-%d"),
             "ts": ts,
@@ -3255,4 +3255,9 @@ def main():
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     sys.exit(main())

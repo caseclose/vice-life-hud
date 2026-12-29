@@ -151,7 +151,7 @@ def load_events(root: Path) -> List[Dict[str, Any]]:
                 continue
             if not isinstance(ev, dict):
                 continue
-            ev.setdefault("_file", str(p.relative_to(root)))
+            ev.setdefault("_file", p.relative_to(root).as_posix())
             ev.setdefault("_line", idx)
             ev_id = ev.get("id")
             if ev_id:
@@ -219,7 +219,7 @@ def parse_journals(root: Path) -> List[Dict[str, Any]]:
             continue
         text = p.read_text(encoding="utf-8")
         d_str = p.stem
-        rel = str(p.relative_to(root))
+        rel = p.relative_to(root).as_posix()
         entries.append(
             {
                 "date": d_str,
@@ -285,7 +285,7 @@ def parse_decisions(root: Path, today: date) -> List[Dict[str, Any]]:
                 "rethink_filled": not _is_backfill_blank(rethink_body),
                 "excerpt": first_excerpt(sec.get("选了哪个，为什么", "") or sec.get("背景", "") or text, 130),
                 "words": count_words(text),
-                "path": str(p.relative_to(root)),
+                "path": p.relative_to(root).as_posix(),
                 "content": text,
             }
         )
@@ -313,7 +313,7 @@ def parse_thoughts(root: Path) -> List[Dict[str, Any]]:
                 "date": m_date.group(1) if m_date else "",
                 "words": count_words(text),
                 "excerpt": first_excerpt(text, 140),
-                "path": str(p.relative_to(root)),
+                "path": p.relative_to(root).as_posix(),
                 "mtime": p.stat().st_mtime,
                 "content": text,
             }
@@ -441,7 +441,7 @@ def parse_values(root: Path) -> List[Dict[str, Any]]:
                 "slug": p.stem,
                 "words": count_words(text),
                 "excerpt": first_excerpt(text, 140),
-                "path": str(p.relative_to(root)),
+                "path": p.relative_to(root).as_posix(),
                 "content": text,
             }
         )
@@ -541,7 +541,7 @@ def safe_read_doc(root: Path, rel_path: str) -> Optional[Dict[str, Any]]:
         return None
     text = target.read_text(encoding="utf-8")
     return {
-        "path": str(target.relative_to(root_res)),
+        "path": target.relative_to(root_res).as_posix(),
         "title": doc_title(text, target.stem),
         "words": count_words(text),
         "content": text,
