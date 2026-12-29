@@ -42,6 +42,13 @@
   <img src="./docs/screenshots/zh/mobile-vice-fm.png" alt="VICE LIFE HUD - 360px 移动端 VICE FM（中文）" width="360" />
 </p>
 
+#### macOS 原生顶部状态栏看板（`VICE LIFE HUD.app`）
+<p align="center">
+  <a href="https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=zh">
+    <img src="./docs/screenshots/zh/menubar-vice-dark.png" alt="VICE LIFE HUD - macOS 原生顶部状态栏看板（中文）" width="384" />
+  </a>
+</p>
+
 </details>
 
 ---

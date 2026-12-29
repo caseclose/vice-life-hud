@@ -24,6 +24,7 @@ import {
 import { IS_DEMO_MODE } from '../api';
 import { useLang } from '../i18n';
 import { HudMode, HudStyle, ResolvedHudMode, TabId } from '../types';
+import { ViceLogo } from './ViceLogo';
 
 interface Props {
   tab: TabId;
@@ -148,6 +149,7 @@ export const TopBar: React.FC<Props> = ({
   return (
     <header className="topbar">
       <div className="brand">
+        <ViceLogo size={24} className="brand-emblem" />
         <span className="brand-badge">VICE LIFE</span>
         <span
           className={`live-pill ${online ? '' : 'offline'}`}

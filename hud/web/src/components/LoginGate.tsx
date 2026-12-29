@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { api } from '../api';
+import { ViceLogo } from './ViceLogo';
 
 interface Props {
   configured: boolean;
@@ -35,6 +36,7 @@ export const LoginGate: React.FC<Props> = ({ configured, configError, onUnlocked
     <div className="login-shell">
       <div className="hud-card login-card">
         <div className="login-brand">
+          <ViceLogo size={28} className="brand-emblem" />
           <span className="brand-badge">VICE LIFE</span>
           <span className="pill pill-accent">
             <Lock size={11} /> PRIVATE CLOUD VAULT
@@ -149,6 +151,16 @@ export const LoginGate: React.FC<Props> = ({ configured, configError, onUnlocked
             </button>
           </form>
         )}
+
+        <div className="login-project-links">
+          <a href="https://caseclose.github.io/vice-life-hud/" target="_blank" rel="noopener noreferrer">
+            Homepage ↗
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer">
+            GitHub ↗
+          </a>
+        </div>
       </div>
     </div>
   );

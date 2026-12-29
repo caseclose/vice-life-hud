@@ -116,6 +116,12 @@ export default function App() {
 
   useEffect(() => subscribeSystemMode(setSystemMode), []);
 
+  useEffect(() => {
+    if (!isMenuBar) return;
+    document.documentElement.classList.add('is-menubar');
+    return () => document.documentElement.classList.remove('is-menubar');
+  }, [isMenuBar]);
+
   const [selectedAttrId, setSelectedAttrId] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickPreset, setQuickPreset] = useState<QuickPresetId>('workout');
@@ -256,8 +262,12 @@ export default function App() {
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [session, loadState]);
+    const timer = isMenuBar ? window.setInterval(() => loadState(true), 5 * 60_000) : null;
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      if (timer !== null) window.clearInterval(timer);
+    };
+  }, [session, loadState, isMenuBar]);
 
   const handleUnlocked = () => {
     setSession((prev) =>
@@ -538,6 +548,20 @@ export default function App() {
       {state && <RadioDock soundOn={soundOn} today={state.today} onUpdated={setState} />}
 
       <MobileBottomNav tab={tab} onTab={setTab} />
+
+      <footer className="hud-mini-footer">
+        <a
+          href={`https://caseclose.github.io/vice-life-hud/?lang=${lang}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('Homepage ↗', '项目主页 ↗')}
+        </a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </footer>
 
       <EvidenceDrawer attr={selectedAttr} onClose={() => setSelectedAttrId(null)} onOpenDoc={setDocPath} />
 

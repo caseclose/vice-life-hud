@@ -42,6 +42,13 @@
   <img src="./docs/screenshots/en/mobile-vice-fm.png" alt="VICE LIFE HUD - Mobile VICE FM 360px (English)" width="360" />
 </p>
 
+#### Native macOS Menu Bar Companion (`VICE LIFE HUD.app`)
+<p align="center">
+  <a href="https://caseclose.github.io/vice-life-hud/demo/?surface=menubar&lang=en">
+    <img src="./docs/screenshots/en/menubar-vice-dark.png" alt="VICE LIFE HUD - Native macOS Menu Bar Companion (English)" width="384" />
+  </a>
+</p>
+
 </details>
 
 ---

@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   Footprints,
+  Globe,
   Monitor,
   Moon,
   Palette,
@@ -30,6 +31,7 @@ import { FM_STATIONS, playTuneStatic, updateMediaSession } from '../radioEngine'
 import { playHudSound } from '../sound';
 import { HudMode, HudState, HudStyle, ResolvedHudMode } from '../types';
 import { WantedStars } from './CoreRing';
+import { ViceLogo } from './ViceLogo';
 
 declare global {
   interface Window {
@@ -488,21 +490,7 @@ export const MenuBarPanel: React.FC<Props> = ({
       <header className="mb-header">
         <div className="mb-brand">
           <div className="mb-logo-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
-              <path
-                d="M12 2.5L21 8.5L17.5 19.5H6.5L3 8.5L12 2.5Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M8.5 9.8L12 15.8L15.5 9.8"
-                stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <ViceLogo size={26} progress={state?.profile.progress_pct ?? 72} />
           </div>
           <div className="mb-brand-text">
             <div className="mb-title-row">
@@ -943,13 +931,37 @@ export const MenuBarPanel: React.FC<Props> = ({
       )}
 
       <footer className="mb-footer">
-        <span className="mb-foot-sync">
-          {IS_DEMO_MODE
-            ? t(`DEMO · ${styleLabel[style]}`, `演示沙盒 · ${styleLabel[style]}`)
-            : syncing
-            ? t('Syncing...', '正在同步...')
-            : t(`Synced ${syncTime} · ${styleLabel[style]}`, `同步于 ${syncTime} · ${styleLabel[style]}`)}
-        </span>
+        <div className="mb-foot-left">
+          <span className="mb-foot-sync">
+            {IS_DEMO_MODE
+              ? t(`DEMO · ${styleLabel[style]}`, `沙盒 · ${styleLabel[style]}`)
+              : syncing
+              ? t('Syncing...', '同步中...')
+              : `${syncTime} · ${styleLabel[style]}`}
+          </span>
+          <a
+            href={`https://caseclose.github.io/vice-life-hud/?lang=${lang}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-foot-ico"
+            title={t('VICE LIFE HUD Homepage', '项目主页')}
+            aria-label={t('Homepage', '项目主页')}
+          >
+            <Globe size={12} />
+          </a>
+          <a
+            href="https://github.com/caseclose/vice-life-hud"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-foot-ico"
+            title="GitHub"
+            aria-label="GitHub"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+            </svg>
+          </a>
+        </div>
         <div className="mb-foot-links">
           <button type="button" className="mb-foot-link is-primary" onClick={() => openFullDashboard()}>
             {t('Full HUD', '完整看板')} <ExternalLink size={11} />

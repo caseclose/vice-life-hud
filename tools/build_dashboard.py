@@ -3143,7 +3143,7 @@ def main():
 
   <footer>
     <span>纯本地生成，无外网请求，个人数据不离开本机。</span>
-    <span>刷新命令：<code>python3 tools/build_dashboard.py</code></span>
+    <span>刷新命令：<code>python3 tools/build_dashboard.py</code> · <a href="https://caseclose.github.io/vice-life-hud/" target="_blank" rel="noopener noreferrer" style="color:inherit">Homepage ↗</a> · <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer" style="color:inherit">GitHub ↗</a></span>
   </footer>
 </div>
 

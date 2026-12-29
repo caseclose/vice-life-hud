@@ -37,12 +37,14 @@
       shot_study: 'Warm Study Light',
       shot_finance: 'Finance Pulse & Runway',
       shot_mobile: '360px Mobile · VICE FM',
+      shot_menubar: 'macOS Menu Bar App',
       shot_open: 'Open Live ↗',
       shot_hint: 'Click image to zoom · Synthetic Alex demo data',
       cap_vice: 'Vice Neon Dark · Six-Axis RPG Attributes, Overload Wanted Stars, Core Rings & Daily Vitals (+1 Cup / +1x).',
       cap_study: 'Warm Study Light · Eye-friendly archival palette for calm daily journaling, mission review, and reading.',
       cap_finance: 'Finance Pulse · Interactive Freedom Runway Simulator, Asset Mix Donut, Net Worth Trend & Monthly Leisure Hard Cap.',
       cap_mobile: '360px Mobile PWA · VICE FM 49 curated live global stations, instant search, shuffle & offline procedural Rain Layer.',
+      cap_menubar: 'Native macOS Menu Bar App (~180 KB Swift) · Sculpted XP-ring status icon, one-tap Daily Vitals, Runway & Mission pulse, and background VICE FM.',
       feat_eyebrow: 'WHY VICE LIFE HUD',
       feat_title: 'Built for 20-Year Longevity, Not SaaS Lock-In',
       f1_title: 'Plain-Text Git Truth',
@@ -85,13 +87,13 @@
         'Binds strictly to 127.0.0.1:8765. Watches both your main repo and optional sibling ../personal-finance directory, pushing instant Server-Sent Events whenever you or your AI agent edits a file.',
       m1_l1: 'Zero pip install required (pure Python 3.10+ stdlib)',
       m1_l2: 'Instant millisecond live reload across all tabs',
-      m1_l3: 'Offline single-file HTML fallback via build_dashboard.py',
+      m1_l3: 'Native Swift macOS Menu Bar app (./tools/start_menubar.sh --install) + offline fallback',
       m2_badge: 'MODE B · CLOUD PRIVATE PWA',
       m2_title: 'Cloudflare Pages / Vercel / Render / Docker',
       m2_desc:
         'Zero personal data baked into the frontend bundle. Locks all APIs behind a passphrase + HMAC-SHA256 HttpOnly cookie, then reads/writes your private GitHub repos via Fine-Grained PAT with optimistic concurrency retry.',
       m2_l1: 'Zero-cold-start Cloudflare Pages Functions edge backend (TypeScript)',
-      m2_l2: 'Installable 360px mobile PWA with one-tap Water / Stand logging',
+      m2_l2: 'Installable 360px mobile PWA + native macOS Menu Bar sync via Cloud URL',
       m2_l3: 'Works with single-repo or optional dual-repo HUD_FINANCE_REPO',
       qs_eyebrow: '1-MINUTE SETUP',
       qs_title: 'Clone, Build, Launch — Zero Config Required',
@@ -103,6 +105,7 @@
       footer_note:
         'Released under the MIT License · Local-first, Git-backed, AI-native Personal OS Template.',
       footer_demo: 'Live Sandbox',
+      footer_home: 'Homepage',
     },
     zh: {
       page_title: 'VICE LIFE HUD — 本地优先、Git 驱动、AI 原生的实时人生控制台',
@@ -135,17 +138,19 @@
       stat_python: '零 pip 依赖 Python 后端',
       show_eyebrow: '实机界面画廊',
       show_title: '6 套主题、财务护城河与移动端电台 — 开箱即用',
-      show_sub: '在顶部一键切换 EN / 中文 时，下方全部 4 张实机界面截图也会随语言自动联动切换。',
+      show_sub: '在顶部一键切换 EN / 中文 时，下方全部 5 张实机界面截图（含 macOS 状态栏看板）也会随语言自动联动切换。',
       shot_vice: 'Vice 霓虹深色',
       shot_study: '温润书房浅色',
       shot_finance: '财务护城河看板',
       shot_mobile: '360px 移动端 · VICE FM',
+      shot_menubar: 'macOS 状态栏看板',
       shot_open: '打开在线沙盒 ↗',
       shot_hint: '点击大图缩放查看 · 全程采用虚构角色 Alex 示例数据',
       cap_vice: 'Vice 霓虹深色 · 六维 RPG 属性、过载警星、核心状态环与 Daily Vitals 一键 +1杯 / +1次。',
       cap_study: '温润书房浅色 · 护眼纸感书房配色，适合沉静复盘、日记阅读与主线任务整理。',
       cap_finance: '财务护城河看板 · 自由底气缓冲滑块模拟器、资产结构甜甜圈、净值走势与月度娱乐硬顶血条。',
       cap_mobile: '360px 移动端 PWA · VICE FM 49 台全球高清电台、关键词秒搜、随机切台与离线雨声叠底。',
+      cap_menubar: 'macOS 原生顶部状态栏看板（~180 KB Swift）· 雕塑霓虹 XP 进度环图标、一键速打今日四项、财务与主线速览及后台常驻 VICE FM。',
       feat_eyebrow: '为什么选择 VICE LIFE HUD',
       feat_title: '面向二十年的纯文本长期主义，拒绝 SaaS 锁死',
       f1_title: '纯文本 Git 唯一真相源',
@@ -182,12 +187,12 @@
       m1_desc: '严格监听 127.0.0.1:8765，同时监控主仓与同级 ../personal-finance 财务仓，你或 AI 改完任意文件即刻毫秒刷新页面。',
       m1_l1: '无需 pip install，纯 Python 3.10+ 标准库即可运行',
       m1_l2: 'SSE 实时推送状态变更与升级音效',
-      m1_l3: '附带 build_dashboard.py 一键生成离线单文件静态页',
+      m1_l3: '内置原生 Swift macOS 状态栏应用 (./tools/start_menubar.sh --install) 与离线单文件兜底',
       m2_badge: '模式 B · 云端私有加密 PWA',
       m2_title: 'Cloudflare Pages / Vercel / Render / Docker',
       m2_desc: '前端构建物不含任何个人明文，所有接口由访问口令 + HMAC-SHA256 HttpOnly Cookie 保护，通过 Fine-Grained Token 并发安全读写你的私有仓库。',
       m2_l1: '内置 Cloudflare Pages Functions 全球边缘 TypeScript 后端',
-      m2_l2: '360px 移动端可安装 PWA，单手一键记喝水与起立',
+      m2_l2: '360px 移动端可安装 PWA + macOS 状态栏看板直连云端实时同步',
       m2_l3: '支持纯单仓运行，也可随时配置 HUD_FINANCE_REPO 启用双仓财务',
       qs_eyebrow: '1 分钟极速上手',
       qs_title: 'Clone、构建、启动 — 内置全套虚构 Demo 开箱即玩',
@@ -198,6 +203,7 @@
         '本开源仓库内置的所有角色（Alex @alex）、日记与 sample-finance/*.csv 均为 100% 虚构数据。在你录入任何真实生活或财务记录前，请务必先新建 Private（私有）仓库。',
       footer_note: '基于 MIT 协议开源 · 本地优先、Git 驱动、AI 原生协作的个人操作系统模板。',
       footer_demo: '在线沙盒',
+      footer_home: '项目主页',
     },
   };
 
@@ -206,6 +212,7 @@
     study: { file: 'desktop-study-light.png', capKey: 'cap_study', mobile: false },
     finance: { file: 'desktop-finance.png', capKey: 'cap_finance', mobile: false },
     mobile: { file: 'mobile-vice-fm.png', capKey: 'cap_mobile', mobile: true },
+    menubar: { file: 'menubar-vice-dark.png', capKey: 'cap_menubar', mobile: true, query: 'surface=menubar&' },
   };
 
   function detectLang() {
@@ -309,11 +316,14 @@
   function renderShot() {
     const meta = SHOTS[currentShot] || SHOTS.vice;
     const src = `./screenshots/${lang}/${meta.file}`;
+    const qPrefix = meta.query || '';
     stageImg.src = src;
     stageImg.alt = I18N[lang][meta.capKey];
     stageFrame.classList.toggle('is-mobile', Boolean(meta.mobile));
     shotCaption.textContent = I18N[lang][meta.capKey];
-    shotUrl.textContent = `https://caseclose.github.io/vice-life-hud/demo/?lang=${lang}`;
+    shotUrl.textContent = `https://caseclose.github.io/vice-life-hud/demo/?${qPrefix}lang=${lang}`;
+    const shotOpenLink = document.getElementById('shotOpenLink');
+    if (shotOpenLink) shotOpenLink.setAttribute('href', `./demo/?${qPrefix}lang=${lang}`);
     document.querySelectorAll('.gallery-tab').forEach((btn) => {
       const active = btn.getAttribute('data-shot') === currentShot;
       btn.classList.toggle('active', active);

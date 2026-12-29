@@ -3048,14 +3048,28 @@ html.is-menubar body {
 .mb-logo-mark {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--on-primary);
-  background: linear-gradient(135deg, var(--primary), var(--accent));
-  box-shadow: var(--glow-primary);
   flex-shrink: 0;
+  filter: drop-shadow(0 0 8px var(--primary-soft));
+}
+
+.brand-emblem {
+  filter: drop-shadow(0 0 7px var(--primary-soft));
+}
+
+html.is-menubar .login-shell {
+  min-height: 100vh;
+  padding: 16px 14px;
+  align-items: center;
+}
+
+html.is-menubar .login-card {
+  width: 100%;
+  max-width: 356px;
+  padding: 18px 16px;
 }
 
 .mb-brand-text {
@@ -3790,6 +3804,67 @@ html.is-menubar body {
   border-top: 1px solid var(--border);
   background: var(--bg-elev);
   font-size: 11px;
+}
+
+.mb-foot-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mb-foot-ico {
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.mb-foot-ico:hover {
+  color: var(--primary);
+  background: var(--bg-subtle);
+}
+
+.hud-mini-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.hud-mini-footer a,
+.login-project-links a {
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+
+.hud-mini-footer a:hover,
+.login-project-links a:hover {
+  color: var(--primary);
+}
+
+.login-project-links {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
 }
 
 .mb-foot-sync {

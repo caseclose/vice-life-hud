@@ -18,9 +18,9 @@
     <meta property="og:url" content="https://caseclose.github.io/vice-life-hud/" />
     <meta property="og:image" content="https://caseclose.github.io/vice-life-hud/screenshots/en/desktop-vice-dark.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icon-192.png" />
-    <link rel="stylesheet" href="./styles.css?v=20261229-2" />
+    <link rel="icon" href="./icon.svg?v=20261229-3" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png?v=20261229-3" />
+    <link rel="stylesheet" href="./styles.css?v=20261229-3" />
     <script>
       (function () {
         try {
@@ -47,6 +47,17 @@
     <header class="site-header">
       <div class="container header-inner">
         <a href="#top" class="brand" aria-label="VICE LIFE HUD Home">
+          <svg class="site-brand-emblem" width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="siteLogoNav" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--primary)"/>
+                <stop offset="100%" stop-color="var(--accent)"/>
+              </linearGradient>
+            </defs>
+            <circle cx="16" cy="16" r="12" stroke="var(--primary)" stroke-opacity="0.22" stroke-width="2.8"/>
+            <circle cx="16" cy="16" r="12" stroke="url(#siteLogoNav)" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="75.4" stroke-dashoffset="19.6" transform="rotate(-90 16 16)"/>
+            <path d="M9.84 10.83 H13.04 L16 17.37 L18.96 10.83 H22.16 L17.03 21.32 H14.97 Z" fill="url(#siteLogoNav)"/>
+          </svg>
           <span class="brand-badge">VICE LIFE</span>
           <span class="brand-sub">HUD</span>
         </a>
@@ -245,6 +256,9 @@
           <button type="button" class="gallery-tab" data-shot="mobile" role="tab" aria-selected="false" data-i18n="shot_mobile">
             360px Mobile · VICE FM
           </button>
+          <button type="button" class="gallery-tab" data-shot="menubar" role="tab" aria-selected="false" data-i18n="shot_menubar">
+            macOS Menu Bar App
+          </button>
         </div>
 
         <div class="gallery-stage">
@@ -253,7 +267,7 @@
             <span class="dot y"></span>
             <span class="dot g"></span>
             <span class="chrome-url" id="shotUrl">https://caseclose.github.io/vice-life-hud/demo/?lang=en</span>
-            <a href="./demo/?lang=en" class="chrome-open demo-link" data-i18n="shot_open">Open Live ↗</a>
+            <a href="./demo/?lang=en" id="shotOpenLink" class="chrome-open demo-link" data-i18n="shot_open">Open Live ↗</a>
           </div>
           <div class="stage-frame" id="stageFrame">
             <img
@@ -429,7 +443,7 @@
             <ul class="check-list">
               <li data-i18n="m1_l1">Zero <code>pip install</code> required (pure Python 3.10+ stdlib)</li>
               <li data-i18n="m1_l2">Instant millisecond live reload across all tabs</li>
-              <li data-i18n="m1_l3">Offline single-file HTML fallback via <code>build_dashboard.py</code></li>
+              <li data-i18n="m1_l3">Native Swift macOS Menu Bar app (<code>./tools/start_menubar.sh --install</code>) + offline fallback</li>
             </ul>
           </div>
 
@@ -441,7 +455,7 @@
             </p>
             <ul class="check-list">
               <li data-i18n="m2_l1">Zero-cold-start Cloudflare Pages Functions edge backend (TypeScript)</li>
-              <li data-i18n="m2_l2">Installable 360px mobile PWA with one-tap Water / Stand logging</li>
+              <li data-i18n="m2_l2">Installable 360px mobile PWA + native macOS Menu Bar sync via Cloud URL</li>
               <li data-i18n="m2_l3">Works with single-repo or optional dual-repo <code>HUD_FINANCE_REPO</code></li>
             </ul>
           </div>
@@ -468,7 +482,10 @@ cd vice-life-hud
 cd hud/web && npm ci && npm run build && cd ../..
 
 # 2. Launch real-time HUD at http://127.0.0.1:8765
-./tools/start_hud.sh</code></pre>
+./tools/start_hud.sh
+
+# 3. (macOS) Install native Menu Bar companion app (~180 KB Swift)
+./tools/start_menubar.sh --install</code></pre>
           </div>
 
           <div class="code-card">
@@ -499,6 +516,17 @@ HUD_BRANCH=main                      # Default branch</code></pre>
       <div class="container footer-inner">
         <div class="footer-brand-col">
           <div class="footer-brand-row">
+            <svg class="site-brand-emblem" width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="siteLogoFoot" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="var(--primary)"/>
+                  <stop offset="100%" stop-color="var(--accent)"/>
+                </linearGradient>
+              </defs>
+              <circle cx="16" cy="16" r="12" stroke="var(--primary)" stroke-opacity="0.22" stroke-width="2.8"/>
+              <circle cx="16" cy="16" r="12" stroke="url(#siteLogoFoot)" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="75.4" stroke-dashoffset="19.6" transform="rotate(-90 16 16)"/>
+              <path d="M9.84 10.83 H13.04 L16 17.37 L18.96 10.83 H22.16 L17.03 21.32 H14.97 Z" fill="url(#siteLogoFoot)"/>
+            </svg>
             <span class="brand-badge">VICE LIFE HUD</span>
             <a
               href="https://github.com/caseclose"
@@ -514,8 +542,9 @@ HUD_BRANCH=main                      # Default branch</code></pre>
           </p>
         </div>
         <div class="footer-links">
+          <a href="https://caseclose.github.io/vice-life-hud/" data-i18n="footer_home">Homepage</a>
           <a href="./demo/?lang=en" class="demo-link" data-i18n="footer_demo">Live Sandbox</a>
-          <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer" data-i18n="cta_star_hero">Star on GitHub</a>
+          <a href="https://github.com/caseclose/vice-life-hud" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/caseclose" target="_blank" rel="noopener noreferrer">@caseclose</a>
           <a href="https://github.com/caseclose/vice-life-hud/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
           <a href="https://github.com/caseclose/vice-life-hud/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">中文文档</a>
@@ -530,6 +559,6 @@ HUD_BRANCH=main                      # Default branch</code></pre>
       <img id="lightboxImg" src="" alt="Zoomed screenshot" />
     </div>
 
-    <script src="./app.js?v=20261229-2"></script>
+    <script src="./app.js?v=20261229-3"></script>
   </body>
 </html>
